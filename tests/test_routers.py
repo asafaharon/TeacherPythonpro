@@ -275,3 +275,45 @@ def test_pda_page_uses_first_choice_demo_and_boolean_selectors(client):
     # cytoscape [attr] matches false too; [?attr] matches only truthy values
     assert 'node[?accepting]' in html and 'node[?dead]' in html
     assert 'node[accepting]' not in html and 'node[dead]' not in html
+
+
+# ================= /tm/languages (ready-made machines) =================
+
+def test_tm_languages_list(client):
+    body = client.get("/tm/languages").json()
+    assert body["ok"] is True
+    assert [l["id"] for l in body["languages"]] == ["astar", "even_a", "anbn", "anbncn"]
+    assert all("spec" not in l for l in body["languages"])
+
+
+def test_tm_language_detail(client):
+    body = client.get("/tm/languages/anbn").json()
+    assert body["ok"] and body["type"] == "TM" and body["spec"]["start_state"] == "qS"
+    assert "abab" in body["examples"]["rejected"]
+
+
+def test_tm_language_unknown_404(client):
+    r = client.get("/tm/languages/nope")
+    assert r.status_code == 404 and r.json()["ok"] is False
+
+
+def test_tm_language_spec_is_a_copy(client):
+    first = client.get("/tm/languages/astar").json()["spec"]
+    first["states"].append("mutated")
+    from services.tm_language_library import get_language
+    assert "mutated" not in get_language("astar").spec["states"]
+
+
+@pytest.mark.parametrize("lang_id", ["astar", "even_a", "anbn", "anbncn"])
+def test_loaded_example_runs_through_api(client, lang_id):
+    """The 'load example' flow end to end: fetch spec, then run every example word via /tm/run."""
+    lang = client.get(f"/tm/languages/{lang_id}").json()
+    for word, expected in [(w, True) for w in lang["examples"]["accepted"]] + [(w, False) for w in lang["examples"]["rejected"]]:
+        run = client.post("/tm/run", json={"spec": lang["spec"], "input_str": word, "max_steps": 5000}).json()
+        assert run["ok"] and run["halted"] and run["accepted"] is expected, word
+
+
+def test_tm_page_has_example_loader(client):
+    html = client.get("/tm").text
+    for marker in ('id="exampleSelect"', 'id="loadExampleBtn"', "/tm/languages", 'id="exampleWords"'):
+        assert marker in html

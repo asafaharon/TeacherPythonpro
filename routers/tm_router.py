@@ -1,4 +1,5 @@
 # routers/tm_router.py
+import copy
 import logging
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -9,6 +10,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from services.rate_limit import LIMIT_MESSAGE, request_limited
+from services.tm_language_library import get_language, list_languages
 from services.tm_service import generate_tm_from_nl
 from services.tm_simulator import (
     init_config,
@@ -20,9 +22,9 @@ from services.tm_simulator import (
 
 logger = logging.getLogger(__name__)
 
-# חייב להיקרא router כדי שה-import ב-main.py יעבוד
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# חייב להיקרא router כדי שה-import ב-main.py יעבוד
 router = APIRouter(prefix="/tm", tags=["TM"])
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
@@ -54,6 +56,36 @@ class RunRequest(BaseModel):
 @router.get("", response_class=HTMLResponse)
 async def tm_page(request: Request):
     return templates.TemplateResponse(request, "tm.html")
+
+
+@router.get("/languages")
+async def tm_languages():
+    """
+    Ready-made, hand-written TMs (no LLM). List view: metadata and examples, no specs.
+    """
+    return {"ok": True, "languages": list_languages()}
+
+
+@router.get("/languages/{language_id}")
+async def tm_language(language_id: str):
+    """
+    One ready-made TM, including its spec, in the same shape /tm/generate returns.
+    """
+    try:
+        lang = get_language(language_id)
+    except ValueError:
+        return JSONResponse({"ok": False, "message": "שפה לא קיימת"}, status_code=404)
+    return {
+        "ok": True,
+        "type": "TM",
+        "id": lang.id,
+        "title": lang.title,
+        "description": lang.description,
+        "alphabet_hint": lang.alphabet_hint,
+        "spec": copy.deepcopy(lang.spec),
+        "explanation_he": lang.description,
+        "examples": {"accepted": lang.examples_accept, "rejected": lang.examples_reject},
+    }
 
 
 @router.post("/generate")
