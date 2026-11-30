@@ -2,7 +2,7 @@ import json
 import logging
 from typing import Any, Dict, List
 
-from services.models_config import model_for
+from services.ai_errors import AIServiceError, chat_completion
 from services.openai_client import make_openai_client
 
 from services.pda_simulator import run_pda
@@ -210,8 +210,8 @@ async def generate_pda(description: str) -> Dict[str, Any]:
     )
 
     try:
-        response = await client.chat.completions.create(
-            model=model_for("pda_build"),
+        response = await chat_completion(
+            client, "pda_build",
             temperature=0.0,
             response_format={"type": "json_object"},
             messages=[
@@ -228,6 +228,8 @@ async def generate_pda(description: str) -> Dict[str, Any]:
         logger.info("PDA normalized successfully. Type=%s", normalized.get("type"))
         return normalized
 
+    except AIServiceError:
+        raise  # the router answers with a clear 502/503
     except Exception as exc:
         logger.exception("Error while calling OpenAI for PDA generation: %s", exc)
         return {

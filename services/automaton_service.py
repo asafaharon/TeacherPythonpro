@@ -1,7 +1,7 @@
 import json
 import logging
 from fastapi.responses import JSONResponse
-from services.models_config import model_for
+from services.ai_errors import chat_completion
 from services.openai_client import make_openai_client
 from services.language_spec_service import build_language_spec, check_language_regularity
 from services.dfa_validator import validate_dfa_against_spec
@@ -118,8 +118,8 @@ async def build_dfa_from_spec(spec: dict) -> dict:
         "}\n"
     )
 
-    response = await client.chat.completions.create(
-        model=model_for("dfa_build"),
+    response = await chat_completion(
+        client, "dfa_build",
         temperature=0.0,
         response_format={"type": "json_object"},
         messages=[
@@ -152,8 +152,8 @@ async def repair_dfa(description: str, spec: dict, dfa: dict, errors: list) -> d
         "The explanation and logic MUST be in Hebrew."
     )
 
-    response = await client.chat.completions.create(
-        model=model_for("dfa_build"),
+    response = await chat_completion(
+        client, "dfa_build",
         temperature=0.0,
         response_format={"type": "json_object"},
         messages=[

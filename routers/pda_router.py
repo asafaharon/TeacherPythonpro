@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from typing import Any, Dict
 import logging
 
+from services.ai_errors import AIServiceError, ai_error_response
 from services.pda_service import generate_pda, simulate_pda_word
 from services.rate_limit import LIMIT_MESSAGE, request_limited
 from services.npda_tree_engine import run_npda_with_tree
@@ -82,6 +83,10 @@ async def generate_pda_endpoint(request: Request, description: str = Form(...)) 
         pda = await generate_pda(description)
         return JSONResponse(pda)
 
+    except AIServiceError as exc:
+        return ai_error_response(
+            exc, type="none", explanation=exc.message, source="ai_error", logic="", accuracy=0,
+        )
     except Exception as exc:
         logger.exception("Error while generating PDA: %s", exc)
         return JSONResponse(
@@ -228,6 +233,8 @@ async def generate_and_simulate_pda_tree_endpoint(
             }
         )
 
+    except AIServiceError as exc:
+        return ai_error_response(exc, accepted=False, error=exc.message)
     except Exception as exc:
         logger.exception(
             "Error while generating/simulating NPDA tree: %s", exc

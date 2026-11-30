@@ -224,15 +224,15 @@
         body: new URLSearchParams({ description }),
       });
 
-      if (res.status === 429) {
+      // 429 (request limit) and 502/503 (AI service / model not available) carry a Hebrew message
+      if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        const message = body.detail || body.message;
+        if (!message) throw new Error("Response not OK: " + res.status + " " + res.statusText);
         loadingEl.classList.add("hidden");
-        errorBox.textContent = body.detail || "חרגת ממגבלת הבקשות. נסה שוב מאוחר יותר.";
+        errorBox.textContent = message;
         errorBox.classList.remove("hidden");
         return;
-      }
-      if (!res.ok) {
-        throw new Error("Response not OK: " + res.status + " " + res.statusText);
       }
 
 const data = await res.json();

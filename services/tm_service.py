@@ -4,7 +4,7 @@ import logging
 import re
 from typing import Any, Dict, Tuple
 
-from services.models_config import model_for
+from services.ai_errors import AIServiceError, chat_completion
 from services.openai_client import make_openai_client
 
 from services.tm_simulator import validate_tm_spec, TMSpecError
@@ -84,8 +84,8 @@ async def generate_tm_from_nl(language_description: str, alphabet_hint: str | No
     system_prompt, user_prompt = _build_prompts(language_description, alphabet_hint)
 
     async def call(messages):
-        resp = await client.chat.completions.create(
-            model=model_for("tm_build"),
+        resp = await chat_completion(
+            client, "tm_build",
             messages=messages,
             temperature=0.2,
             max_tokens=1200,
@@ -143,6 +143,8 @@ async def generate_tm_from_nl(language_description: str, alphabet_hint: str | No
             data2.setdefault("start_state", "q0")
             validate_tm_spec(data2)
             return data2
+        except AIServiceError:
+            raise
         except Exception as e2:
             logger.exception("TM repair attempt failed")
             return {
@@ -150,6 +152,8 @@ async def generate_tm_from_nl(language_description: str, alphabet_hint: str | No
                 "explanation_he": "לא הצלחתי לייצר מכונת טיורינג תקינה מהתיאור. נסה לתאר את השפה בצורה יותר פורמלית (אלפבית, תנאי קבלה, דוגמאות).",
                 "error": str(e2),
             }
+    except AIServiceError:
+        raise  # the router answers with a clear 502/503
     except Exception as e:
         logger.exception("Unexpected TM generation error")
         return {

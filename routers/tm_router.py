@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
+from services.ai_errors import AIServiceError, ai_error_response
 from services.rate_limit import LIMIT_MESSAGE, request_limited
 from services.tm_language_library import get_language, list_languages
 from services.tm_service import generate_tm_from_nl
@@ -114,6 +115,8 @@ async def tm_generate(payload: GenerateRequest, request: Request):
             "examples": spec.get("examples", {}),
         }
 
+    except AIServiceError as exc:
+        return ai_error_response(exc, ok=False)  # message is added by ai_error_response
     except Exception:
         logger.exception("Unexpected TM generate error")
         return {"ok": False, "message": "שגיאה לא צפויה ביצירת TM"}

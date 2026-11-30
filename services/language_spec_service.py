@@ -1,5 +1,5 @@
 import json
-from services.models_config import model_for
+from services.ai_errors import chat_completion
 from services.openai_client import make_openai_client
 
 client = make_openai_client()
@@ -33,8 +33,8 @@ async def check_language_regularity(description: str) -> dict:
         "}\n"
     )
 
-    response = await client.chat.completions.create(
-        model=model_for("regularity_check"),
+    response = await chat_completion(
+        client, "regularity_check",
         temperature=0.0,
         response_format={"type": "json_object"},
         messages=[
@@ -102,8 +102,8 @@ async def build_language_spec(description: str) -> dict:
     # -----------------------------
     # GPT CALL
     # -----------------------------
-    response = await client.chat.completions.create(
-        model=model_for("language_spec"),
+    response = await chat_completion(
+        client, "language_spec",
         temperature=0.0,
         response_format={"type": "json_object"},
         messages=[
