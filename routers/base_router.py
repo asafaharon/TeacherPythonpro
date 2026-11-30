@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from pathlib import Path
 
@@ -21,3 +21,9 @@ async def modules_page(request: Request):
 async def module_page(request: Request, module_id: int):
     # כאן מעבירים משתנים נוספים בתוך מילון בסוף, ללא המילה request
     return templates.TemplateResponse(request, "module.html", {"module_id": module_id})
+
+
+@router.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    # no icon yet; answer 204 so browsers do not log a 404 on every page
+    return Response(status_code=204)

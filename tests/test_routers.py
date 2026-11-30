@@ -340,3 +340,7 @@ def test_automaton_page_shows_warnings_and_note(client):
     html = client.get("/automaton").text
     for marker in ('id="qualityBox"', 'id="warningsList"', 'id="noteText"', "renderQuality(data)", "false_accept"):
         assert marker in html
+
+
+def test_favicon_is_204(client):
+    assert client.get("/favicon.ico").status_code == 204

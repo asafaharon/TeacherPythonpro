@@ -1,13 +1,12 @@
-import os
 import json
 import logging
 from fastapi.responses import JSONResponse
-from openai import AsyncOpenAI
+from services.openai_client import make_openai_client
 from services.language_spec_service import build_language_spec, check_language_regularity
 from services.dfa_validator import validate_dfa_against_spec
 
 logger = logging.getLogger(__name__)
-client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = make_openai_client()
 
 """
 ====================================================================

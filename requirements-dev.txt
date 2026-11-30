@@ -2,3 +2,7 @@
 pytest==8.3.5
 pytest-cov==6.1.1
 httpx==0.28.1
+# end-to-end (browser) tests; after installing run: python -m playwright install chromium
+playwright==1.49.1
+pytest-playwright==0.6.2
+axe-playwright-python==0.1.4

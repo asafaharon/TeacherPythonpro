@@ -1,15 +1,14 @@
-import os
 import json
 import logging
 from typing import Any, Dict, List
 
-from openai import AsyncOpenAI
+from services.openai_client import make_openai_client
 
 from services.pda_simulator import run_pda
 
 logger = logging.getLogger(__name__)
 
-client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = make_openai_client()
 
 
 def _normalize_symbol(symbol: Any, allow_epsilon: bool = True) -> str:

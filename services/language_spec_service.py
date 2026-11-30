@@ -1,8 +1,7 @@
 import json
-import os
-from openai import AsyncOpenAI
+from services.openai_client import make_openai_client
 
-client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = make_openai_client()
 
 """
 --------------------------------------------------------------------

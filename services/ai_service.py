@@ -1,10 +1,9 @@
 from fastapi.responses import JSONResponse
 from services.module_service import build_module_summary
 from services.rate_limit import LIMIT_MESSAGE, client_ip, rate_limited
-import os
-from openai import AsyncOpenAI
+from services.openai_client import make_openai_client
 
-client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = make_openai_client()
 
 async def process_ai_question(req, data):
     question = (data.get("question") or "").strip()

@@ -5,12 +5,12 @@ import os
 import re
 from typing import Any, Dict, Tuple
 
-from openai import AsyncOpenAI
+from services.openai_client import make_openai_client
 
 from services.tm_simulator import validate_tm_spec, TMSpecError
 
 logger = logging.getLogger(__name__)
-client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = make_openai_client()
 
 MODEL_NAME = os.getenv("TM_MODEL", "gpt-4o-mini")
 
