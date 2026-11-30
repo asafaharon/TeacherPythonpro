@@ -10,7 +10,9 @@
 
 --------------------------------------------------------------------
 """
-from services.language_spec_service import check_language_regularity
+import logging
+
+logger = logging.getLogger(__name__)
 
 def run_dfa(dfa: dict, input_word: str) -> bool:
     """
@@ -29,7 +31,7 @@ def run_dfa(dfa: dict, input_word: str) -> bool:
         return current in dfa["accept_states"]
 
     except Exception as e:
-        print("[Validator] Error while running DFA:", e)
+        logger.warning("Error while running DFA: %s", e)
         # כאן עדיף לזרוק חריגה, כדי שלא תיספר “סתם” כדחייה:
         raise
 

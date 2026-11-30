@@ -1,5 +1,6 @@
 import os
 import json
+import logging
 from fastapi.responses import JSONResponse
 from openai import OpenAI
 from services.language_spec_service import check_language_regularity
@@ -7,6 +8,7 @@ from services.language_spec_service import check_language_regularity
 from services.language_spec_service import build_language_spec
 from services.dfa_validator import validate_dfa_against_spec
 
+logger = logging.getLogger(__name__)
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 """
@@ -223,14 +225,13 @@ REPAIR_THRESHOLD = 85       # שווה לנסות Repair
 STRICT_THRESHOLD = 95       # אוטומט “כמעט מושלם”
 
 async def generate_automaton_html(description: str) -> JSONResponse:
-    print("\n========== New Automaton Request ==========")
-    print("[Input]", description)
+    logger.info("New automaton request: %s", description)
 
     # ====================================================
     # 0️⃣ בדיקת רגולריות – דרך ה־API (שלב חדש!)
     # ====================================================
     regularity = check_language_regularity(description)
-    print("[Regularity Check]", regularity)
+    logger.info("Regularity check: %s", regularity)
 
     if not regularity.get("is_regular", False):
         return JSONResponse({
@@ -248,19 +249,19 @@ async def generate_automaton_html(description: str) -> JSONResponse:
     # 1️⃣ בניית SPEC
     # ====================================================
     spec = build_language_spec(description)
-    print("[SPEC Built]")
+    logger.debug("SPEC built")
 
     # ====================================================
     # 2️⃣ בניית DFA ראשוני
     # ====================================================
     dfa = build_dfa_from_spec(spec)
-    print("[DFA Built]")
+    logger.debug("DFA built")
 
     # ====================================================
     # 3️⃣ אימות (רך)
     # ====================================================
     validation = validate_dfa_against_spec(dfa, spec)
-    print("[Validation Result]", validation)
+    logger.info("Validation result: %s", validation)
 
     score = validation.get("score", 0)
 
@@ -282,10 +283,10 @@ async def generate_automaton_html(description: str) -> JSONResponse:
 
     # 🔵 ניסיון Repair (רשות)
     if score >= REPAIR_THRESHOLD:
-        print("[Repair Attempt]")
+        logger.info("Repair attempt")
         repaired = repair_dfa(description, spec, dfa, validation.get("errors", []))
         validation2 = validate_dfa_against_spec(repaired, spec)
-        print("[Re-Validation Result]", validation2)
+        logger.info("Re-validation result: %s", validation2)
 
         score2 = validation2.get("score", 0)
 
