@@ -4,15 +4,15 @@ The only place that names OpenAI models. Every service asks model_for(<use>).
 Each use has a default and an environment variable that overrides it, read on every
 call (no restart of the code path needed, but the server reads .env only at start-up):
 
-    MODEL_REGULARITY=gpt-4.1   # in .env, or in the shell before starting the server
+    MODEL_REGULARITY=<model name>   # in .env, or in the shell before starting the server
 
 A test (tests/test_models_config.py) fails if a model name appears in any other file
-under services/ or routers/.
+under services/, routers/, templates/ or static/js/.
 """
 import os
 
 DEFAULT_MODELS = {
-    "regularity_check": "o3-mini",
+    "regularity_check": "gpt-4.1",
     "language_spec": "gpt-4.1",
     "dfa_build": "gpt-4.1",
     "pda_build": "gpt-4.1",
