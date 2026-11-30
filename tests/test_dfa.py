@@ -1,0 +1,180 @@
+import asyncio
+import json
+from unittest.mock import MagicMock
+
+import pytest
+
+from services import automaton_service
+from services.automaton_service import validate_and_fix_dfa
+from services.dfa_validator import run_dfa, validate_dfa_against_spec
+
+
+# ================= dfa_validator =================
+
+@pytest.mark.parametrize("word, ok", [("1", True), ("01", True), ("", False), ("10", False)])
+def test_run_dfa(ends_with_1_dfa, word, ok):
+    assert run_dfa(ends_with_1_dfa, word) is ok
+
+
+def test_run_dfa_symbol_outside_alphabet_rejects(ends_with_1_dfa):
+    assert run_dfa(ends_with_1_dfa, "12") is False
+
+
+def test_run_dfa_missing_transition_raises(ends_with_1_dfa):
+    del ends_with_1_dfa["transitions"]["q1"]
+    with pytest.raises(KeyError):
+        run_dfa(ends_with_1_dfa, "11")
+
+
+def test_score_perfect(ends_with_1_dfa):
+    res = validate_dfa_against_spec(ends_with_1_dfa, {"accepted_examples": ["1", "01"], "rejected_examples": ["0", ""]})
+    assert res == {"valid": True, "errors": [], "score": 100}
+
+
+def test_score_deducts_15_per_error(ends_with_1_dfa):
+    spec = {"accepted_examples": ["0"], "rejected_examples": ["1"]}
+    res = validate_dfa_against_spec(ends_with_1_dfa, spec)
+    assert res["score"] == 70 and res["valid"] is False
+    assert [e["type"] for e in res["errors"]] == ["false_reject", "false_accept"]
+
+
+def test_score_floors_at_zero(ends_with_1_dfa):
+    res = validate_dfa_against_spec(ends_with_1_dfa, {"accepted_examples": ["0"] * 10})
+    assert res["score"] == 0
+
+
+def test_out_of_alphabet_example_counts_as_reject(ends_with_1_dfa):
+    res = validate_dfa_against_spec(ends_with_1_dfa, {"accepted_examples": ["a"]})
+    assert res["errors"][0]["type"] == "false_reject"
+
+
+def test_no_examples_is_invalid(ends_with_1_dfa):
+    res = validate_dfa_against_spec(ends_with_1_dfa, {})
+    assert res["valid"] is False and res["score"] == 0 and res["errors"][0]["type"] == "no_examples"
+
+
+# ================= automaton_service.validate_and_fix_dfa =================
+
+def test_fix_completes_missing_transitions_with_trap():
+    fixed = validate_and_fix_dfa({
+        "alphabet": ["a", "b"], "states": ["q0", "q0", "q1"], "start_state": "q0",
+        "accept_states": ["q1", "ghost"], "transitions": {"q0": {"a": "q1"}},
+    })
+    assert fixed["states"] == ["q0", "q1", "TRAP"]
+    assert fixed["transitions"]["q0"] == {"a": "q1", "b": "TRAP"}
+    assert fixed["transitions"]["q1"] == {"a": "TRAP", "b": "TRAP"}
+    assert fixed["transitions"]["TRAP"] == {"a": "TRAP", "b": "TRAP"}
+    assert fixed["accept_states"] == ["q1"]
+    assert fixed["type"] == "DFA"
+
+
+def test_fix_adds_undeclared_target_as_sink_and_inserts_start():
+    fixed = validate_and_fix_dfa({
+        "alphabet": ["0"], "states": ["q1"], "start_state": "q0",
+        "transitions": {"q0": {"0": "qX"}, "q1": {"0": "q1"}},
+    })
+    assert fixed["states"][0] == "q0" and "qX" in fixed["states"]
+    assert fixed["transitions"]["qX"] == {"0": "qX"}
+
+
+def test_fix_defaults():
+    fixed = validate_and_fix_dfa({})
+    assert fixed["alphabet"] == ["0", "1"] and fixed["states"][0] == "q0" and fixed["start_state"] == "q0"
+
+
+@pytest.mark.xfail(strict=True, reason="sink filter `referenced_states - set(states)` is always empty, so an accepting TRAP stays accepting")
+def test_fix_sink_is_never_accepting():
+    fixed = validate_and_fix_dfa({
+        "alphabet": ["0"], "states": ["q0"], "start_state": "q0",
+        "accept_states": ["TRAP"], "transitions": {},
+    })
+    assert "TRAP" not in fixed["accept_states"]
+
+
+# ================= automaton_service.generate_automaton_html =================
+
+SPEC_ONE_ERROR = {"accepted_examples": ["1", "01", "0"], "rejected_examples": ["", "10"]}  # "0" is wrong -> 85
+
+
+@pytest.fixture
+def pipeline(monkeypatch, ends_with_1_dfa):
+    mocks = {
+        "check_language_regularity": MagicMock(return_value={"is_regular": True, "reason": ""}),
+        "build_language_spec": MagicMock(return_value={"accepted_examples": ["1"], "rejected_examples": ["0"]}),
+        "build_dfa_from_spec": MagicMock(return_value=dict(ends_with_1_dfa)),
+        "repair_dfa": MagicMock(return_value=dict(ends_with_1_dfa)),
+    }
+    for name, m in mocks.items():
+        monkeypatch.setattr(automaton_service, name, m)
+    return mocks
+
+
+def _run(desc="מילים שמסתיימות ב-1"):
+    return json.loads(asyncio.run(automaton_service.generate_automaton_html(desc)).body)
+
+
+def test_pipeline_non_regular(pipeline):
+    pipeline["check_language_regularity"].return_value = {"is_regular": False, "reason": "pumping"}
+    out = _run()
+    assert out["status"] == "non_regular_language" and out["details"] == "pumping"
+    pipeline["build_language_spec"].assert_not_called()
+
+
+def test_pipeline_high_confidence(pipeline):
+    out = _run()
+    assert out["status"] == "high_confidence" and out["accuracy"] == 100 and out["source"] == "model"
+
+
+def test_pipeline_low_confidence(pipeline):
+    pipeline["build_language_spec"].return_value = {"accepted_examples": ["0", "00", "10"], "rejected_examples": []}
+    out = _run()
+    assert out["status"] == "low_confidence" and out["accuracy"] == 55 and "note" in out
+
+
+def test_pipeline_score_85_is_returned_as_approximate_without_repair(pipeline):
+    """Documents ACTUAL behaviour: score 85 (between 85 and 95) is shown as-is."""
+    pipeline["build_language_spec"].return_value = SPEC_ONE_ERROR
+    out = _run()
+    assert out["accuracy"] == 85 and out["status"] == "approximate" and len(out["warnings"]) == 1
+    pipeline["repair_dfa"].assert_not_called()
+
+
+@pytest.mark.xfail(strict=True, reason="BUG: repair branch (score >= 85) sits after `score >= 70: return`, so it is unreachable")
+def test_pipeline_score_85_attempts_repair(pipeline):
+    pipeline["build_language_spec"].return_value = SPEC_ONE_ERROR
+    _run()
+    pipeline["repair_dfa"].assert_called_once()
+
+
+@pytest.mark.parametrize("n_errors", range(0, 8))
+def test_repair_never_called_at_any_score(pipeline, n_errors):
+    """Documents that repair_dfa is dead code for every reachable score (100, 85, 70, ... 0)."""
+    pipeline["build_language_spec"].return_value = {"accepted_examples": ["0"] * n_errors + ["1"], "rejected_examples": []}
+    _run()
+    pipeline["repair_dfa"].assert_not_called()
+
+
+# ================= LLM-backed helpers (mocked) =================
+
+def test_build_dfa_from_spec_fixes_model_output(fake_openai):
+    fake_openai["automaton_service"].queue({"alphabet": ["0"], "states": ["q0"], "start_state": "q0", "transitions": {}})
+    dfa = automaton_service.build_dfa_from_spec({"alphabet": ["0"]})
+    assert dfa["transitions"]["q0"] == {"0": "TRAP"}
+
+
+def test_language_spec_defaults(fake_openai):
+    from services.language_spec_service import build_language_spec
+    fake_openai["language_spec_service"].queue({"alphabet": ["a"]})
+    spec = build_language_spec("x")
+    assert spec["accepted_examples"] == [] and spec["formal_rules"] == [] and spec["alphabet"] == ["a"]
+
+
+def test_check_regularity_uses_o_model_params(fake_openai):
+    from services.language_spec_service import check_language_regularity
+    fake = fake_openai["language_spec_service"].queue({"is_regular": True, "reason": "r"})
+    assert check_language_regularity("x") == {"is_regular": True, "reason": "r"}
+    call = fake.calls[0]
+    assert call["model"] == "o3-mini"
+    assert call["reasoning_effort"] == "low"
+    assert call["messages"][0]["role"] == "developer"
+    assert "temperature" not in call and "max_tokens" not in call
