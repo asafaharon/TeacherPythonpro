@@ -2,6 +2,7 @@
 (function () {
   'use strict';
 
+  const root = window;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
@@ -103,6 +104,12 @@
       b.setAttribute('aria-selected', active ? 'true' : 'false');
     });
     renderTab(tab);
+    showFormulasLtr($('#tab-content'));
+  }
+
+  // automata track: formulas such as {p, q} or δ(q, a) read left-to-right inside Hebrew (formula-dir.js)
+  function showFormulasLtr(node) {
+    if (TRACK === 'automata' && root.FormulaDir) root.FormulaDir.wrapFormulas(node);
   }
 
   // ---- automata track: exercise cards (automata-exercise.js) and the "try in the lab" tab ----
@@ -376,6 +383,7 @@ function renderNavButtons(currentId) {
     html += `<button id="finish-quiz" class="tp-btn tp-btn--primary">סיים שאלון</button>`;
     html += `<p id="quiz-result"></p>`;
     container.innerHTML = html;
+    showFormulasLtr(container);
 
     // חישוב ציון + פידבק
     const finishBtn = document.getElementById("finish-quiz");
@@ -396,11 +404,13 @@ function renderNavButtons(currentId) {
           } else {
             feedback.textContent = `לא נכון ❌. התשובה הנכונה: ${q.options[correct]}`;
             feedback.style.color = "red";
+            showFormulasLtr(feedback);
           }
           const explanation = document.getElementById(`explanation-${i}`);
           if (explanation && q.explanation) {
             explanation.textContent = `הסבר: ${q.explanation}`;
             explanation.hidden = false;
+            showFormulasLtr(explanation);
           }
         });
         const result = document.getElementById("quiz-result");

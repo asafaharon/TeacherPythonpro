@@ -1,5 +1,6 @@
 """Automata track pages: /automata, /automata/exercises, unit tabs (hints, NFA editor, fix, lab, quiz)."""
 import json
+import re
 from pathlib import Path
 from urllib.parse import quote
 
@@ -223,3 +224,38 @@ def test_python_module_has_no_lab_tab(page, server):
     expect(page.locator("#tab-content > *").first).to_be_visible()
     expect(page.locator('.tp-tab[data-tab="lab"]')).to_be_hidden()
     expect(page.locator('.tp-tab[data-tab="ai"]')).to_be_visible()
+
+
+# ---------------- formulas left-to-right inside Hebrew ----------------
+
+HEBREW = r"[֐-׿]"
+
+
+def test_formulas_are_ltr_islands_in_theory_solution_and_hints(page, server, console_errors):
+    page.goto(server + "/automata/module/2")
+    theory = page.locator("#tab-content")
+    formula = theory.locator("bdi.tp-math", has_text="δ(p, 1) = {p, q}").first
+    expect(formula).to_be_visible()
+    assert formula.get_attribute("dir") == "ltr"
+    assert formula.evaluate("el => getComputedStyle(el).direction") == "ltr"
+    assert theory.evaluate("el => getComputedStyle(el).direction") == "rtl"
+    texts = theory.locator("bdi.tp-math").all_inner_texts()
+    assert len(texts) > 10 and not any(re.search(HEBREW, t) for t in texts)
+    # the surrounding Hebrew sentence is unchanged as text
+    assert "δ(p, 1) = {p, q}, או δ(q, 0) = ∅" in theory.inner_text()
+
+    page.goto(server + "/automata/exercises?q=a1-01")
+    c = card(page, "a1-01")
+    c.locator(".show-solution").click()
+    expect(c.locator("#solution-a1-01 bdi.tp-math", has_text="δ(s,0) = dead").first).to_be_visible()
+    page.goto(server + "/automata/exercises?q=a2-12")
+    c = card(page, "a2-12")
+    c.locator(".show-hint").click()
+    expect(c.locator(".tp-hint-item bdi.tp-math").first).to_contain_text("δ_N*({q0}, w)")
+    assert console_errors == []
+
+
+def test_python_modules_are_not_rewritten(page, server):
+    page.goto(server + "/module/1")
+    expect(page.locator("#tab-content > *").first).to_be_visible()
+    assert page.locator("bdi.tp-math").count() == 0

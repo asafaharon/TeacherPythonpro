@@ -267,6 +267,8 @@ pre code{direction:ltr; text-align:left;}
 .tp-ex-filters{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:flex-end;}
 .tp-ex-filters label{display:flex; flex-direction:column; gap:4px; font-weight:600;}
 .tp-ex-search{flex:1 1 220px;}
+/* formulas inside Hebrew text (formula-dir.js) */
+.tp-math{unicode-bidi:isolate; direction:ltr; white-space:pre-wrap;}
 
 /* Quiz selector + footer */
 .tp-quiz-select{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;}

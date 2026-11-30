@@ -83,3 +83,27 @@ def test_progress_text_and_solved_prefix():
                 p.solvedWithPrefix('a1-'), p.getLastTab('x'), p.setLastTab('x', 'lab'), p.getLastTab('x')];
     """)
     assert out == ["", "✓ נפתחה · שאלון 7/10 · 2 תרגילים נפתרו", "תרגיל אחד נפתר", True, False, 1, "theory", True, "lab"]
+
+
+def test_split_formulas():
+    script = (
+        f"const F = require({json.dumps(str(JS / 'formula-dir.js'))});"
+        "const cases = ['הקבוצה {p, q} מקבלת', 'δ(s,0) = dead   δ(s,1) = yes', 'ε (המילה הריקה)',"
+        " 'תרגיל 1 – בנו DFA', 'L(A) = { w ∈ Σ* | δ*(q0, w) ∈ F }.',"
+        " 'מ-{p,q} על 1: δ(p,1) ∪ δ(q,1) = {p,q}. הקבוצות', 'שימו לב (δ(q, a) = ∅) כאן', 'print(x)'];"
+        "process.stdout.write(JSON.stringify(cases.map(c => F.splitFormulas(c))));"
+    )
+    res = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout)
+    math = [[p["text"] for p in parts if p["math"]] for parts in out]
+    assert math == [
+        ["{p, q}"], ["δ(s,0) = dead   δ(s,1) = yes"], ["ε"], [], ["L(A) = { w ∈ Σ* | δ*(q0, w) ∈ F }"],
+        ["{p,q}", "δ(p,1) ∪ δ(q,1) = {p,q}"], ["(δ(q, a) = ∅)"], [],
+    ]
+    # nothing is lost or reordered, and no formula contains Hebrew
+    cases = ["הקבוצה {p, q} מקבלת", "δ(s,0) = dead   δ(s,1) = yes", "ε (המילה הריקה)", "תרגיל 1 – בנו DFA",
+             "L(A) = { w ∈ Σ* | δ*(q0, w) ∈ F }.", "מ-{p,q} על 1: δ(p,1) ∪ δ(q,1) = {p,q}. הקבוצות",
+             "שימו לב (δ(q, a) = ∅) כאן", "print(x)"]
+    assert ["".join(p["text"] for p in parts) for parts in out] == cases
+    assert not any(any("֐" <= ch <= "׿" for ch in t) for row in math for t in row)

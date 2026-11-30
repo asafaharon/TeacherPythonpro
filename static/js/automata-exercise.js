@@ -66,7 +66,9 @@
     };
     btn.addEventListener('click', () => {
       if (shown >= hints.length) return;
-      list.append(el('li', { class: 'tp-hint-item', text: hints[shown] }));
+      const item = el('li', { class: 'tp-hint-item', text: hints[shown] });
+      list.append(item);
+      if (root.FormulaDir) root.FormulaDir.wrapFormulas(item);
       shown += 1;
       label();
     });
@@ -157,6 +159,7 @@
     }
 
     card.append(...solutionBlock(ex));
+    if (root.FormulaDir) root.FormulaDir.wrapFormulas(card);  // formulas read left-to-right (formula-dir.js)
     return card;
   }
 
