@@ -1,6 +1,7 @@
 """services/dfa_check.py (DFA and NFA checking) and the /automata routes."""
 import copy
 import json
+import random
 import shutil
 import subprocess
 from pathlib import Path
@@ -8,9 +9,10 @@ from pathlib import Path
 import pytest
 
 from services.dfa_check import (
-    DfaCheckError, accepts, check_exercise, epsilon_closure, first_difference, validate_student,
-    validate_student_dfa, words_up_to,
+    DfaCheckError, accepts, check_exercise, epsilon_closure, first_difference, separating_word,
+    validate_student, validate_student_dfa, words_up_to,
 )
+import services.dfa_check as dfa_check
 
 ROOT = Path(__file__).resolve().parent.parent
 B = ["0", "1"]
@@ -64,7 +66,7 @@ def test_empty_select_is_ignored():
 
 
 def test_check_exercise_correct_and_wrong():
-    assert check_exercise(1, "a1-01", STARTS_WITH_1) == {"correct": True, "checked_up_to": 8, "counterexample": None}
+    assert check_exercise(1, "a1-01", STARTS_WITH_1) == {"correct": True, "method": "equivalence", "counterexample": None}
     wrong = copy.deepcopy(STARTS_WITH_1)
     wrong["accept_states"] = ["yes", "s"]
     assert check_exercise(1, "a1-01", wrong)["counterexample"] == {"word": "", "expected": "reject"}
@@ -135,6 +137,111 @@ def test_validate_student_nfa():
     assert validate_student(dup, B, "NFA")["transitions"]["p"]["0"] == ["p"]
 
 
+# ---------------- full equivalence ----------------
+
+def mod_k(k, accept=(0,)):
+    """DFA over {0,1} counting the length mod k."""
+    return {"states": [f"r{i}" for i in range(k)], "start_state": "r0", "accept_states": [f"r{i}" for i in accept],
+            "transitions": {f"r{i}": {"0": f"r{(i + 1) % k}", "1": f"r{(i + 1) % k}"} for i in range(k)}}
+
+
+def test_equivalent_machines_with_different_structure():
+    # even length: 2 states vs 4 states (length mod 4 in {0, 2}) vs an NFA
+    nfa = {"states": ["a", "b"], "start_state": "a", "accept_states": ["a"],
+           "transitions": {"a": {"0": ["b"], "1": ["b"]}, "b": {"0": ["a"], "1": ["a"]}}}
+    assert separating_word(mod_k(4, (0, 2)), mod_k(2), B) is None
+    assert separating_word(nfa, mod_k(2), B) is None
+    # implicit trap (missing transitions) vs an explicit dead state
+    partial = copy.deepcopy(STARTS_WITH_1)
+    del partial["transitions"]["dead"]
+    partial["transitions"]["s"] = {"1": "yes"}
+    assert separating_word(partial, STARTS_WITH_1, B) is None
+
+
+def test_separating_word_can_be_longer_than_8():
+    """Length divisible by 10 vs by 5: they first differ on a word of length 5, then 10 vs 15 ..."""
+    assert separating_word(mod_k(10), mod_k(5), B) == {"word": "00000", "expected": "accept"}
+    # all words vs "all words except those of length 11": the old length-8 check said "equal"
+    all_but_11 = {"states": [f"r{i}" for i in range(13)], "start_state": "r0",
+                  "accept_states": [f"r{i}" for i in range(13) if i != 11],
+                  "transitions": {f"r{i}": {"0": f"r{min(i + 1, 12)}", "1": f"r{min(i + 1, 12)}"} for i in range(13)}}
+    sigma_star = {"states": ["x"], "start_state": "x", "accept_states": ["x"], "transitions": {"x": {"0": "x", "1": "x"}}}
+    assert first_difference(sigma_star, all_but_11, B, 8) is None
+    assert separating_word(sigma_star, all_but_11, B) == {"word": "0" * 11, "expected": "reject"}
+
+
+def test_separating_word_with_epsilon_and_empty_word():
+    accept_eps_only = {"states": ["s"], "start_state": "s", "accept_states": ["s"], "transitions": {}}
+    empty = {"states": ["s"], "start_state": "s", "accept_states": [], "transitions": {}}
+    assert separating_word(accept_eps_only, empty, B) == {"word": "", "expected": "reject"}
+    assert separating_word(UNION_EPS, UNION_EPS, B) is None
+    assert separating_word(SECOND_LAST_1, UNION_EPS, B) == {"word": "0", "expected": "accept"}
+
+
+def _random_automaton(rng, n, nfa):
+    states = [f"s{i}" for i in range(n)]
+    tr = {}
+    for s in states:
+        row = {}
+        for a in B + (["ε"] if nfa else []):
+            if nfa:
+                targets = [t for t in states if rng.random() < 0.3]
+                if targets:
+                    row[a] = targets
+            elif rng.random() < 0.85:
+                row[a] = rng.choice(states)
+        tr[s] = row
+    return {"states": states, "start_state": "s0", "accept_states": [s for s in states if rng.random() < 0.4],
+            "transitions": tr}
+
+
+@pytest.mark.parametrize("nfa", [False, True], ids=["dfa", "nfa"])
+def test_separating_word_matches_brute_force(nfa):
+    """
+    For DFAs with n1 and n2 states (plus a trap each), any difference shows up on a word of
+    length < n1 + n2 + 2, so brute force up to that length is exact. For NFAs, compare
+    whenever brute force finds a difference within 10 symbols.
+    """
+    rng = random.Random(20261130 + nfa)
+    for _ in range(300):
+        a = _random_automaton(rng, rng.randint(1, 4), nfa)
+        b = _random_automaton(rng, rng.randint(1, 4), nfa)
+        sep = separating_word(a, b, B)
+        bound = len(a["states"]) + len(b["states"]) + 2 if not nfa else 10
+        brute = first_difference(a, b, B, bound)
+        if not nfa:
+            assert sep == brute
+        elif brute is not None:
+            assert sep == brute  # same shortest, alphabetically first word
+        else:
+            assert sep is None or len(sep["word"]) > bound
+        if sep is not None:  # the word really separates them
+            assert accepts(a, sep["word"]) != accepts(b, sep["word"])
+            assert accepts(b, sep["word"]) == (sep["expected"] == "accept")
+
+
+def test_size_limit(monkeypatch):
+    monkeypatch.setattr(dfa_check, "MAX_PAIRS", 3)
+    with pytest.raises(DfaCheckError, match="גדול מדי"):
+        separating_word(mod_k(5), mod_k(7), B)
+
+
+def test_check_exercise_uses_full_equivalence():
+    # a 6-state student DFA for "starts with 1" (redundant states) is accepted
+    big = {"states": ["s", "y1", "y2", "y3", "d1", "d2"], "start_state": "s", "accept_states": ["y1", "y2", "y3"],
+           "transitions": {"s": {"0": "d1", "1": "y1"}, "y1": {"0": "y2", "1": "y3"}, "y2": {"0": "y3", "1": "y1"},
+                           "y3": {"0": "y1", "1": "y2"}, "d1": {"0": "d2", "1": "d2"}, "d2": {"0": "d1", "1": "d1"}}}
+    assert check_exercise(1, "a1-01", big)["correct"] is True
+    # wrong only on words of length 9: accepted by the old length-8 check, rejected now
+    nine = {"states": [f"c{i}" for i in range(11)], "start_state": "c0",
+            "accept_states": [f"c{i}" for i in range(1, 11) if i != 9],
+            "transitions": {**{f"c{i}": {"0": f"c{i + 1}", "1": f"c{i + 1}"} for i in range(1, 10)},
+                            "c0": {"1": "c1"}, "c10": {"0": "c10", "1": "c10"}}}
+    assert first_difference(nine, STARTS_WITH_1, B, 8) is None
+    res = check_exercise(1, "a1-01", nine)
+    assert res["correct"] is False and res["counterexample"] == {"word": "100000000", "expected": "accept"}
+
+
 # ---------------- routes ----------------
 
 def test_automata_module_page(client):
@@ -163,7 +270,7 @@ def test_track_pages(client):
 
 def test_check_endpoint_correct(client):
     body = check(client, STARTS_WITH_1).json()
-    assert body == {"ok": True, "correct": True, "checked_up_to": 8, "counterexample": None}
+    assert body == {"ok": True, "correct": True, "method": "equivalence", "counterexample": None}
 
 
 def test_check_endpoint_counterexample_without_leaking_reference(client):
@@ -198,7 +305,7 @@ def test_dfa_editor_helpers_in_node():
         " states: E.parseStates(' q0, q1  q2,,q0 '),"
         " dfa: E.buildDfa({states: ['a','b'], start: 'zz', accept: ['b','ghost'],"
         "                  transitions: {a: {'0': 'b', '1': ''}, b: {'0': 'ghost'}}}),"
-        " ok: E.describeResult({ok: true, correct: true, checked_up_to: 8}),"
+        " ok: E.describeResult({ok: true, correct: true, method: 'equivalence'}),"
         " acc: E.describeResult({ok: true, correct: false, counterexample: {word: '10', expected: 'accept'}}),"
         " rej: E.describeResult({ok: true, correct: false, counterexample: {word: '', expected: 'reject'}}),"
         " err: E.describeResult({ok: false, message: 'צריך לבחור מצב התחלה'}),"
@@ -217,7 +324,7 @@ def test_dfa_editor_helpers_in_node():
     assert out["states"] == ["q0", "q1", "q2"]
     assert out["dfa"] == {"states": ["a", "b"], "start_state": None, "accept_states": ["b"],
                           "transitions": {"a": {"0": "b"}, "b": {}}}
-    assert out["ok"].startswith("✅") and "עד אורך 8" in out["ok"]
+    assert out["ok"] == "✅ נכון! האוטומט שלך מקבל בדיוק את אותה שפה כמו הפתרון."
     assert 'המילה "10" צריכה להתקבל' in out["acc"]
     assert "ε (המילה הריקה) צריכה להידחות" in out["rej"]
     assert out["err"] == "⚠️ צריך לבחור מצב התחלה"

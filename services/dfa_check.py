@@ -5,13 +5,16 @@ automaton_check.type is "DFA" (one target per state and symbol) or "NFA" (a list
 targets per state and symbol, plus "ε" moves when the exercise allows them). The
 reference may be either kind; acceptance is computed the same way for both.
 
-The student's machine is compared with the reference on every word up to
-`exhaustive_up_to` symbols, in shortlex order, so the first difference is also the
-shortest counterexample. A transition the student did not define means "reject"
-(an implicit trap state), which is friendlier for beginners than forcing a total DFA.
+The check is a full language-equivalence test (separating_word): a breadth-first search
+over pairs of states of the two machines, after determinising NFAs on the fly (subset
+construction). It either proves the languages equal or returns the shortest separating
+word – shortest first, then alphabetical. A transition the student did not define means
+"reject" (an implicit trap state = the empty set of states), which is friendlier for
+beginners than forcing a total DFA.
 """
 import itertools
 import json
+from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -20,7 +23,7 @@ AUTOMATA_DIR = Path(__file__).resolve().parent.parent / "static" / "content" / "
 EPSILON = "ε"
 MAX_STATES = 20
 MAX_NAME_LEN = 20
-MAX_CHECK_LEN = 12
+MAX_PAIRS = 100_000  # pairs of (student, reference) state sets explored before giving up
 
 
 class DfaCheckError(ValueError):
@@ -140,6 +143,49 @@ def first_difference(student: Dict[str, Any], reference: Dict[str, Any],
     return None
 
 
+def _move(automaton: Dict[str, Any], states: frozenset, sym: str) -> frozenset:
+    transitions = automaton.get("transitions") or {}
+    return epsilon_closure(automaton, {t for s in states for t in _targets(transitions.get(s) or {}, sym)})
+
+
+def separating_word(student: Dict[str, Any], reference: Dict[str, Any],
+                    alphabet: List[str]) -> Optional[Dict[str, Any]]:
+    """
+    None if L(student) = L(reference); otherwise the shortlex-first word on which they
+    disagree, with what the reference does on it.
+
+    BFS over pairs (S, R) of state sets, one per machine, starting from the ε-closures of
+    the start states and trying symbols in alphabet order. Every pair is reached first by
+    its shortlex-least word, so the first pair dequeued whose acceptance differs gives the
+    shortlex-least separating word. Finitely many pairs exist, so the search ends; when
+    it ends without a difference, no word separates the machines.
+    """
+    accept_s = set(student.get("accept_states") or [])
+    accept_r = set(reference.get("accept_states") or [])
+    start = (epsilon_closure(student, [student["start_state"]]), epsilon_closure(reference, [reference["start_state"]]))
+    parent: Dict[tuple, Optional[tuple]] = {start: None}
+    queue = deque([start])
+    while queue:
+        pair = queue.popleft()
+        s_set, r_set = pair
+        expected = bool(r_set & accept_r)
+        if bool(s_set & accept_s) != expected:
+            letters = []
+            node = pair
+            while parent[node] is not None:
+                node, sym = parent[node]
+                letters.append(sym)
+            return {"word": "".join(reversed(letters)), "expected": "accept" if expected else "reject"}
+        for sym in alphabet:
+            nxt = (_move(student, s_set, sym), _move(reference, r_set, sym))
+            if nxt not in parent:
+                parent[nxt] = (pair, sym)
+                if len(parent) > MAX_PAIRS:
+                    raise DfaCheckError("האוטומט גדול מדי לבדיקה. נסו אוטומט עם פחות מצבים או פחות מעברים.")
+                queue.append(nxt)
+    return None
+
+
 def load_module(module_id: int) -> Dict[str, Any]:
     path = AUTOMATA_DIR / f"module-{module_id}" / "module.json"
     if not path.exists():
@@ -159,7 +205,6 @@ def load_check(module_id: int, exercise_id: str) -> Dict[str, Any]:
 def check_exercise(module_id: int, exercise_id: str, automaton: Any) -> Dict[str, Any]:
     check = load_check(module_id, exercise_id)
     alphabet = check["alphabet"]
-    max_len = min(int(check.get("exhaustive_up_to", 8)), MAX_CHECK_LEN)
     student = validate_student(automaton, alphabet, check.get("type", "DFA"), bool(check.get("epsilon")))
-    diff = first_difference(student, check["reference"], alphabet, max_len)
-    return {"correct": diff is None, "checked_up_to": max_len, "counterexample": diff}
+    diff = separating_word(student, check["reference"], alphabet)
+    return {"correct": diff is None, "method": "equivalence", "counterexample": diff}

@@ -82,11 +82,11 @@
     return w === '' ? 'ε (המילה הריקה)' : `"${w}"`;
   }
 
-  /** Server response -> Hebrew message. */
+  /** Server response -> Hebrew message. A wrong answer names a word that separates the two languages. */
   function describeResult(res) {
     if (!res || res.ok === false) return '⚠️ ' + ((res && res.message) || 'הבדיקה נכשלה. נסו שוב.');
     if (res.correct) {
-      return `✅ נכון! האוטומט שלך מתנהג כמו הפתרון על כל המילים עד אורך ${res.checked_up_to}.`;
+      return '✅ נכון! האוטומט שלך מקבל בדיוק את אותה שפה כמו הפתרון.';
     }
     const { word, expected } = res.counterexample;
     return expected === 'accept'

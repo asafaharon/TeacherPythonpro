@@ -64,7 +64,7 @@ def test_build_dfa_in_editor_and_check(page, server, console_errors):
 
     set_transition(editor, "yes", "1", "yes")
     editor.locator(".dfa-check").click()
-    expect(result).to_have_text("✅ נכון! האוטומט שלך מתנהג כמו הפתרון על כל המילים עד אורך 8.")
+    expect(result).to_have_text("✅ נכון! האוטומט שלך מקבל בדיוק את אותה שפה כמו הפתרון.")
 
     # adding a state keeps the existing choices; s->0 stays empty (= trap) and is still correct
     editor.locator(".dfa-states").fill("s, yes, dead")
