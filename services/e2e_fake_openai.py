@@ -10,12 +10,16 @@ import json
 import os
 from types import SimpleNamespace
 
+import httpx
+import openai
+
 from services.tm_language_library import get_language
 
 # Description keywords that select scenarios in the browser tests
 NON_REGULAR_HINTS = ("a^n b^n", "anbn", "אותו מספר")
 PALINDROME_HINTS = ("פלינדרום", "wwr", "ww^r")
 XSS_HINT = "xss"
+MODEL_MISSING_HINT = "e2e-model-missing"  # any call whose prompt contains it fails like a retired model
 
 XSS_ANSWER = (
     'תשובה עם קוד זדוני: <script>window.__xss = 1</script>'
@@ -112,12 +116,22 @@ def respond(messages) -> str:
     raise ValueError("e2e fake: unrecognised prompt")
 
 
+def model_not_found(model) -> openai.NotFoundError:
+    """The error OpenAI returns for a retired or unknown model."""
+    request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+    body = {"message": f"The model `{model}` does not exist", "code": "model_not_found"}
+    return openai.NotFoundError(f"Error code: 404 - {body}", response=httpx.Response(404, request=request), body=body)
+
+
 class _Completions:
     async def create(self, **kwargs):
         delay = float(os.getenv("E2E_FAKE_DELAY", "0") or 0)
         if delay:
             await asyncio.sleep(delay)
-        content = respond(kwargs.get("messages", []))
+        messages = kwargs.get("messages", [])
+        if MODEL_MISSING_HINT in _text(messages):
+            raise model_not_found(kwargs.get("model"))
+        content = respond(messages)
         return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
 
 
