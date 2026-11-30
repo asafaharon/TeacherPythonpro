@@ -1,6 +1,7 @@
 import json
 import logging
 from fastapi.responses import JSONResponse
+from services.models_config import model_for
 from services.openai_client import make_openai_client
 from services.language_spec_service import build_language_spec, check_language_regularity
 from services.dfa_validator import validate_dfa_against_spec
@@ -118,7 +119,7 @@ async def build_dfa_from_spec(spec: dict) -> dict:
     )
 
     response = await client.chat.completions.create(
-        model="gpt-4.1",
+        model=model_for("dfa_build"),
         temperature=0.0,
         response_format={"type": "json_object"},
         messages=[
@@ -152,7 +153,7 @@ async def repair_dfa(description: str, spec: dict, dfa: dict, errors: list) -> d
     )
 
     response = await client.chat.completions.create(
-        model="gpt-4.1",
+        model=model_for("dfa_build"),
         temperature=0.0,
         response_format={"type": "json_object"},
         messages=[

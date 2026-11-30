@@ -73,6 +73,15 @@ def fake_openai(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def default_models(monkeypatch):
+    """Ignore MODEL_* / TM_MODEL from the developer's shell or .env: tests see the defaults."""
+    from services import models_config
+
+    for var in [*models_config.ENV_VARS.values(), *models_config.LEGACY_ENV_VARS.values()]:
+        monkeypatch.delenv(var, raising=False)
+
+
+@pytest.fixture(autouse=True)
 def reset_in_memory_state():
     from services import module_service, rate_limit
 

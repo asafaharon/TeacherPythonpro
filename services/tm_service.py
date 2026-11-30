@@ -1,18 +1,16 @@
 # services/tm_service.py
 import json
 import logging
-import os
 import re
 from typing import Any, Dict, Tuple
 
+from services.models_config import model_for
 from services.openai_client import make_openai_client
 
 from services.tm_simulator import validate_tm_spec, TMSpecError
 
 logger = logging.getLogger(__name__)
 client = make_openai_client()
-
-MODEL_NAME = os.getenv("TM_MODEL", "gpt-4o-mini")
 
 
 def _extract_json(text: str) -> Dict[str, Any]:
@@ -87,7 +85,7 @@ async def generate_tm_from_nl(language_description: str, alphabet_hint: str | No
 
     async def call(messages):
         resp = await client.chat.completions.create(
-            model=MODEL_NAME,
+            model=model_for("tm_build"),
             messages=messages,
             temperature=0.2,
             max_tokens=1200,

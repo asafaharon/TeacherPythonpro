@@ -2,6 +2,7 @@ import json
 import logging
 from typing import Any, Dict, List
 
+from services.models_config import model_for
 from services.openai_client import make_openai_client
 
 from services.pda_simulator import run_pda
@@ -210,7 +211,7 @@ async def generate_pda(description: str) -> Dict[str, Any]:
 
     try:
         response = await client.chat.completions.create(
-            model="gpt-4.1",
+            model=model_for("pda_build"),
             temperature=0.0,
             response_format={"type": "json_object"},
             messages=[

@@ -55,11 +55,12 @@ def test_ask_ai_ok(client, fake_openai):
     assert "מה עושה print?" in user_msg and "Module:" in user_msg
 
 
-def test_ask_ai_uses_gpt_4o_mini(client, fake_openai):
+def test_ask_ai_uses_chat_model(client, fake_openai):
+    from services.models_config import DEFAULT_MODELS
     fake = fake_openai["ai_service"].queue("x")
     client.post("/ask_ai", json={"question": "q", "module_id": 1})
     call = fake.calls[0]
-    assert call["model"] == "gpt-4o-mini" and call["max_tokens"] == 400
+    assert call["model"] == DEFAULT_MODELS["ai_chat"] and call["max_tokens"] == 400
 
 
 def test_ask_ai_empty_question_400(client):

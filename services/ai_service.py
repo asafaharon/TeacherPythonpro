@@ -1,6 +1,7 @@
 from fastapi.responses import JSONResponse
 from services.module_service import build_module_summary
 from services.rate_limit import LIMIT_MESSAGE, client_ip, rate_limited
+from services.models_config import model_for
 from services.openai_client import make_openai_client
 
 client = make_openai_client()
@@ -24,7 +25,7 @@ async def process_ai_question(req, data):
 
     try:
         resp = await client.chat.completions.create(
-            model="gpt-4o-mini",
+            model=model_for("ai_chat"),
             messages=[
                 {"role": "system", "content": system_msg},
                 {"role": "user", "content": user_msg}

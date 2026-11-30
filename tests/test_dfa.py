@@ -239,10 +239,11 @@ def test_language_spec_defaults(fake_openai):
 
 def test_check_regularity_uses_o_model_params(fake_openai):
     from services.language_spec_service import check_language_regularity
+    from services.models_config import DEFAULT_MODELS
     fake = fake_openai["language_spec_service"].queue({"is_regular": True, "reason": "r"})
     assert asyncio.run(check_language_regularity("x")) == {"is_regular": True, "reason": "r"}
     call = fake.calls[0]
-    assert call["model"] == "o3-mini"
+    assert call["model"] == DEFAULT_MODELS["regularity_check"]
     assert call["reasoning_effort"] == "low"
     assert call["messages"][0]["role"] == "developer"
     assert "temperature" not in call and "max_tokens" not in call
