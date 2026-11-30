@@ -8,10 +8,11 @@ pytestmark = pytest.mark.e2e
 def test_home_lists_automata_track(page, server, console_errors):
     page.goto(server + "/")
     item = page.locator("#automata-list .tp-list-item")
-    expect(item).to_have_count(1)
-    expect(item.locator("a")).to_have_attribute("href", "/automata/module/1")
-    expect(item).to_contain_text("אוטומט סופי דטרמיניסטי (DFA)")
-    expect(item).to_contain_text("תיכון + תואר ראשון")
+    expect(item).to_have_count(2)
+    expect(item.first.locator("a")).to_have_attribute("href", "/automata/module/1")
+    expect(item.first).to_contain_text("אוטומט סופי דטרמיניסטי (DFA)")
+    expect(item.nth(1)).to_contain_text("NFA")
+    expect(item.first).to_contain_text("תיכון + תואר ראשון")
     # the Python list and its filters are unaffected
     expect(page.locator("#modules-list .tp-list-item")).to_have_count(19)
     assert console_errors == []

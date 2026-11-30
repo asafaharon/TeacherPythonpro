@@ -11,5 +11,18 @@
       "high_school": 8,
       "university": 8
     }
+  },
+  {
+    "id": 2,
+    "title": "אוטומט לא-דטרמיניסטי (NFA) ומעברי ε",
+    "summary": "ניחוש וריצה במקביל, מעברי ε, ובניית תת-הקבוצות שהופכת כל NFA ל-DFA.",
+    "levels": [
+      "high_school",
+      "university"
+    ],
+    "exercises": {
+      "high_school": 8,
+      "university": 8
+    }
   }
 ]
