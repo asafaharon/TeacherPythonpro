@@ -312,14 +312,8 @@ function renderNavButtons(currentId) {
 
   // שמירה על כיוון LTR כברירת מחדל לקוד
   if (role === 'ai') {
-    // החלפת ```...``` לבלוק קוד
-    text = text
-      .replace(/```(\w+)?\n([\s\S]*?)```/g, (m, lang, code) => {
-        return `<pre dir="ltr"><code>${code.replace(/</g,"&lt;")}</code></pre>`;
-      })
-      // החלפת שורות רגילות
-      .replace(/\n/g, "<br>");
-    el.innerHTML = `<div dir="ltr">${text}</div>`;
+    // formatAIAnswer (ai-format.js) מבצע escape לכל ה-HTML ומאפשר רק בלוקי קוד ושבירות שורה
+    el.innerHTML = `<div dir="ltr">${formatAIAnswer(text)}</div>`;
   } else {
     el.textContent = text;
   }
