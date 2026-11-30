@@ -1,4 +1,5 @@
 import copy
+import re
 import json
 import warnings
 from unittest.mock import AsyncMock
@@ -316,4 +317,22 @@ def test_loaded_example_runs_through_api(client, lang_id):
 def test_tm_page_has_example_loader(client):
     html = client.get("/tm").text
     for marker in ('id="exampleSelect"', 'id="loadExampleBtn"', "/tm/languages", 'id="exampleWords"'):
+        assert marker in html
+
+
+# ================= lab pages: shared navigation and DFA quality box =================
+
+@pytest.mark.parametrize("path", ["/automaton", "/pda", "/tm"])
+def test_lab_pages_have_shared_nav_with_home_link(client, path):
+    html = client.get(path).text
+    assert 'aria-label="ניווט ראשי"' in html and 'href="/"' in html and "חזרה לדף הבית" in html
+    current = re.search(r'<a href="([^"]+)" aria-current="page"', html)
+    assert current and current.group(1) == path
+    for other in {"/automaton", "/pda", "/tm"} - {path}:
+        assert f'href="{other}"' in html
+
+
+def test_automaton_page_shows_warnings_and_note(client):
+    html = client.get("/automaton").text
+    for marker in ('id="qualityBox"', 'id="warningsList"', 'id="noteText"', "renderQuality(data)", "false_accept"):
         assert marker in html
