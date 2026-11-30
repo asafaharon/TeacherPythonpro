@@ -1,23 +1,22 @@
 # PROJECT_OVERVIEW — TeacherPythonpro
 
-> **עדכון אחרון:** branch `chore/stabilize-and-tests`, אחרי שלבים 1–2 ושלב 3 סעיפים 1–7. כל השינויים שמורים ב-commits; לא בוצע push ו-main לא שונה.
-> **מצב הבדיקות:** 531 עוברות, 4 xfail (רק האבטחה של `/run`, ממתינה לסעיף 8), 0 נכשלות, כיסוי 95%. השרת עצמו לא הורם, ולא בוצעה אף קריאה אמיתית ל-OpenAI.
+> **עדכון אחרון:** branch `chore/stabilize-and-tests`. נכלל כל העבודה עד חלק ד (פיילוט ה-DFA). לא בוצע push ולא בוצע merge ל-main.
+>
+> **מצב הבדיקות:**
+> - **676 בדיקות יחידה ו-API ו-68 בדיקות E2E בדפדפן (Chromium headless) עוברות.** אין xfail ואין כישלונות. כיסוי השרת: **95%**.
+> - **נגישות:** סריקות axe של 14 מצבי דף מחזירות **0 הפרות** בכללים האוטומטיים.
+> - **OpenAI:** לא בוצעה אף קריאה אמיתית. כל הבדיקות רצות מול fake.
 
 ---
 
 ## 1. תקציר
 
-**TeacherPythonpro** (בממשק: "TeacherPython") היא אפליקציית ווב בעברית (RTL) ללימוד מדעי המחשב. יש בה שני חלקים:
+**TeacherPythonpro** ("TeacherPython") היא אפליקציית ווב בעברית (RTL) ללימוד מדעי המחשב. **קהל היעד:** תלמידי מגמת מדמ"ח 5 יח"ל וסטודנטים לתואר ראשון.
 
-1. **קורס פייתון**: 19 מודולים (מתחילים, בינוני, מתקדם). בכל מודול: תיאוריה, דוגמאות, 10 תרגילים עם פתרון, 2 שאלונים של 10 שאלות, עורך קוד, וצ'אט "שאל את ה-AI".
-2. **מעבדת אוטומטים**: המשתמש מתאר שפה בשפה טבעית ו-OpenAI בונה ממנה מודל:
-   - **DFA** (`/automaton`)
-   - **NPDA** עם עץ חישוב והדגמת אי-דטרמיניזם (`/pda`)
-   - **מכונת טיורינג** (`/tm`), עם ספריית מכונות מוכנות שנבדקו (בלי LLM)
-
-   הסימולציה של כל המודלים רצה בקוד דטרמיניסטי שלנו.
-
-**קהל יעד (הוחלט):** תלמידי מגמת מדמ"ח 5 יח"ל, וסטודנטים לתואר ראשון. התוכן והממשק צריכים לשרת את שתי הרמות. כרגע תכני הפייתון כתובים לרמת תיכון.
+- **קורס פייתון:** 19 מודולים. בכל מודול תיאוריה, דוגמאות, 10 תרגילים, 2 שאלונים, עורך קוד שמריץ פייתון **בדפדפן** (Pyodide), וצ'אט AI.
+- **מסלול אוטומטים (פיילוט):** מודול DFA לרמת תיכון, עם הרחבה לתואר ראשון, ועורך DFA שבודק את התשובה מול פתרון ייחוס.
+- **מעבדת אוטומטים מבוססת AI:** DFA (`/automaton`), NPDA עם עץ חישוב והדגמת אי-דטרמיניזם (`/pda`), ומכונת טיורינג (`/tm`) עם 4 מכונות מוכנות שנבדקו.
+- **התקדמות הלומד:** נשמרת בדפדפן בלבד (`localStorage`): מודולים שנפתחו, ציוני שאלונים והטאב האחרון. אין משתמשים ואין שרת.
 
 ---
 
@@ -25,30 +24,30 @@
 
 | שכבה | טכנולוגיה | גרסה |
 |---|---|---|
-| שפה | Python | 3.13.0 (`.venv`) |
-| Web | FastAPI / Starlette / pydantic | 0.116.2 / 0.48.0 / 2.11.9 |
-| שרת | uvicorn[standard] | 0.35.0 |
-| תבניות | Jinja2 | 3.1.6 |
-| LLM | `openai` SDK, `AsyncOpenAI` בכל הקריאות | 1.109.1. מודלים: `gpt-4.1` (DFA, PDA), `gpt-4o-mini` (צ'אט, TM), `o3-mini` (בדיקת רגולריות) |
-| env / forms | python-dotenv / python-multipart | 1.1.1 / 0.0.20 |
-| בדיקות | pytest / pytest-cov / httpx (`requirements-dev.txt`); Node (אם מותקן) לבדיקות JS | 8.3.5 / 6.1.1 / 0.28.1 |
-| צד לקוח | Vanilla JS, Tailwind (CDN, בלי גרסה), Cytoscape.js (unpkg, **בלי גרסה**), Ace 1.32.9 | אין build |
-
-הגרסאות ב-`requirements.txt` נעוצות, ובדיקה מוודאת שהן זהות למה שמותקן ב-`.venv`. התלויות `motor`, `python-jose`, `passlib`, `graphviz`, `requests` ו-`aiofiles` הוסרו.
+| שרת | Python 3.13, FastAPI 0.116.2, Starlette 0.48.0, pydantic 2.11.9, uvicorn 0.35.0, Jinja2 3.1.6 | נעוצות ב-`requirements.txt` |
+| LLM | `openai` 1.109.1 (`AsyncOpenAI` דרך `services/openai_client.py`) | `gpt-4.1` (DFA, PDA), `gpt-4o-mini` (צ'אט, TM), `o3-mini` (רגולריות) |
+| פייתון בדפדפן | Pyodide **0.26.4** (jsDelivr) בתוך Web Worker | נעוצה |
+| צד לקוח | Vanilla JS; Tailwind CDN ו-Cytoscape (unpkg) **בלי גרסה נעוצה**; Ace 1.32.9 | |
+| בדיקות | pytest 8.3.5, pytest-cov 6.1.1, httpx 0.28.1, playwright 1.49.1, pytest-playwright 0.6.2, axe-playwright-python 0.1.4; Node לבדיקות JS | `requirements-dev.txt` |
 
 ---
 
 ## 3. איך מריצים
 
 ```bash
-python -m venv .venv && .venv\Scripts\activate
-pip install -r requirements.txt
-copy .env.example .env            # למלא OPENAI_API_KEY (ו-TM_MODEL אופציונלי)
-python main.py                    # http://127.0.0.1:8000
-pip install -r requirements-dev.txt
-pytest                            # כל הבדיקות
-pytest --cov=services --cov=routers --cov=main --cov-report=term
+pip install -r requirements.txt && copy .env.example .env   # למלא OPENAI_API_KEY
+python main.py                                              # http://127.0.0.1:8000
 ```
+
+```powershell
+.\run_tests.ps1 -Install   # פעם ראשונה: התקנת dev ו-Chromium
+.\run_tests.ps1            # יחידה, API וכיסוי, ואחריהם E2E
+.\run_tests.ps1 -SkipE2E
+```
+
+- `pytest` בלי פרמטרים מריץ את בדיקות היחידה בלבד.
+- `pytest -m e2e tests/e2e` מריץ את בדיקות הדפדפן.
+- הדוחות נוצרים בכל הרצה: `reports/coverage/index.html` ו-`reports/a11y-report.md`. התיקייה `reports/` לא נשמרת ב-git.
 
 ---
 
@@ -56,229 +55,210 @@ pytest --cov=services --cov=routers --cov=main --cov-report=term
 
 ```
 TeacherPythonpro/
-├── main.py                 # FastAPI, mount ל-static ו-routers
-├── requirements.txt / requirements-dev.txt / pytest.ini
-├── README.md, .env.example, PROJECT_OVERVIEW.md
-├── routers/                # base, ai, run, automaton, pda, tm
-├── services/               # OpenAI, נרמול, סימולטורים, rate_limit, ספריית TM
-├── templates/              # Jinja2; ה-JS של דפי האוטומטים כתוב inline
+├── main.py                  # FastAPI + 7 routers
+├── run_tests.ps1            # הרצת כל הבדיקות
+├── requirements*.txt, pytest.ini, README.md, .env.example
+├── routers/                 # base, ai, run(410), automaton, pda, tm, automata
+├── services/                # LLM, סימולטורים, rate_limit, dfa_check, openai_client, e2e_fake_openai
+├── templates/               # module(s).html, automaton/pda/tm.html, _lab_nav.html
 ├── static/
-│   ├── content/            # index.json + module-N/module.json (19)
+│   ├── content/             # 19 מודולי פייתון + automata/ (מסלול אוטומטים)
 │   ├── css/style.css
-│   └── js/                 # modules.js, module.js, ai-format.js
-└── tests/                  # 14 קבצי בדיקה + conftest.py
+│   └── js/                  # module(s).js, ai-format, progress, py-errors/runner/worker, dfa-editor
+└── tests/                   # 22 קבצי יחידה ו-API + e2e/ (9 קבצים)
 ```
 
 ---
 
-## 5. פירוט קובץ-קובץ
+## 5. רכיבים עיקריים
 
-### 5.1 `routers/`
+### 5.1 Routers
 
-| קובץ | נתיבים | הערות |
-|---|---|---|
-| `base_router.py` | `GET /`, `/modules`, `/module/{id}`, `/dashboard` | נתוני ה-dashboard כתובים קבוע בקוד |
-| `ai_router.py` | `POST /ask_ai` | JSON פגום, גוף שאינו אובייקט, או `module_id` לא מספרי מחזירים **400** |
-| `run_router.py` | `POST /run` | `exec()` בתוך השרת, **בלי בידוד** (סעיף 8, ממתין לאישור) |
-| `automaton_router.py` | `GET /automaton`, `POST /generate_automaton` | rate limit (bucket `automaton`) |
-| `pda_router.py` | `GET /pda`, `POST /pda/generate`, `/pda/simulate`, `/pda/simulate/first-choice`, `/pda/simulate/tree`, `/pda/generate_and_simulate/tree` | rate limit (bucket `pda`) על שני נתיבי היצירה |
-| `tm_router.py` | `GET /tm`, `GET /tm/languages`, `GET /tm/languages/{id}`, `POST /tm/generate`, `/tm/init`, `/tm/step`, `/tm/run` | rate limit (bucket `tm`) על `generate`; `/tm/init` עדיין לא מוודא שה-spec תקין |
+| נתיב | תפקיד |
+|---|---|
+| `GET /`, `/modules`, `/module/{id}` | הקורס |
+| `GET /automata/module/{id}`, `POST /automata/check` | מסלול האוטומטים, ובדיקת ה-DFA של התלמיד (הפתרון לא יוצא מהשרת) |
+| `POST /ask_ai` | צ'אט: 400 על גוף פגום, rate limit, `gpt-4o-mini` |
+| `POST /run` | **410**: הרצת קוד עברה לדפדפן, ואין `exec` בשרת |
+| `/automaton`, `/generate_automaton` | DFA מ-LLM; ניסיון Repair אחד מתחת ל-95 |
+| `/pda/*` | NPDA: יצירה, סימולציה, `first-choice` ועץ |
+| `/tm/*` | TM: יצירה, init, step, run; `GET /tm/languages[/{id}]` |
+| `/favicon.ico` | 204 |
+| `/dashboard` | **הוסר (404)** עד שיהיו נתונים אמיתיים |
 
-### 5.2 `services/`
+### 5.2 Services (עיקרי)
 
-- **`rate_limit.py`** (חדש): חלון זמן נע, 10 בקשות ל-5 דקות לכל IP, ב-bucket נפרד לכל יכולת (`ask_ai`, `automaton`, `pda`, `tm`). הנתונים נשמרים בזיכרון התהליך.
-- **`ai_service.py`**: `gpt-4o-mini` עם `max_tokens=400`. משתמש ב-limiter המשותף.
-- **`language_spec_service.py`**: `check_language_regularity` (o3-mini) ו-`build_language_spec` (gpt-4.1). שתיהן async.
-- **`automaton_service.py`**:
-  - `validate_and_fix_dfa`: משלים את ה-DFA לטוטאלי. מצבי sink, וכל מצב בשם `TRAP`, **לעולם לא מקבלים**. סדר ה-sinks יציב.
-  - `generate_automaton_html`: כשהציון נמוך מ-95 מתבצע **ניסיון Repair אחד**, ונשמרת התוצאה עם הציון הגבוה מבין השתיים. אם ה-Repair נכשל, נשמר המקורי.
-  - הקוד המת הוסר.
-- **`dfa_validator.py`**: `run_dfa`, `validate_dfa_against_spec` (100 פחות 15 לכל טעות).
-- **`pda_service.py`**: נרמול ו-`generate_pda`. **מוסכמת ה-push אחידה עכשיו בפרומפט, בהערות ובקוד:** האיבר הראשון ברשימה הוא ראש המחסנית החדש (`AZ` פירושו A למעלה).
-- **`pda_simulator.py`**:
-  - `run_pda`: BFS.
-  - **`run_pda_first_choice`** (חדש): מסלול דטרמיניסטי יחיד שבוחר תמיד את המעבר הראשון. מחזיר `stop_reason`: `accepted`, `no_transition`, `loop` או `max_steps`.
-- **`npda_tree_engine.py`**: עץ חישוב. קונפיגורציות כפולות נשארות כעלים לא מורחבים (מתועד בבדיקה).
-- **`tm_service.py`**: יצירת TM, עם ניסיון תיקון אחד שמקבל את הפלט המקורי של המודל.
-- **`tm_simulator.py`**: סימולטור TM דטרמיניסטי.
-- **`tm_language_library.py`**: 4 מכונות שנכתבו ידנית: `a*`, מספר זוגי של a, `aⁿbⁿ`, `aⁿbⁿcⁿ`. ב-`aⁿbⁿ` וב-`aⁿbⁿcⁿ` **נוסף שלב בדיקת פורמט** (`a⁺b⁺` / `a⁺b⁺c⁺`) ואחריו חזרה לתחילת הסרט, כי קודם הן קיבלו `abab` ו-`abcabc`. כל המכונות נבדקות מול פרדיקט Python על כל המילים עד אורך 8.
+- **`openai_client.py`:** יוצר את הלקוח לכל ה-services. עם `E2E_FAKE_OPENAI=1` נוצר `e2e_fake_openai.FakeAsyncOpenAI`, ובכל מצב אחר `AsyncOpenAI`.
+- **`rate_limit.py`:** 10 בקשות ל-5 דקות, לכל IP ולכל bucket (`ask_ai`, `automaton`, `pda`, `tm`).
+- **`dfa_check.py`:**
+  - ולידציה של ה-DFA של התלמיד, עם הודעות בעברית.
+  - מעבר שלא הוגדר נחשב בור.
+  - השוואה לפתרון על כל המילים עד אורך N, ו**החזרת המילה הקצרה ביותר שמראה את הטעות**.
+- **`automaton_service.py`:** `TRAP` ומצבי sink לעולם לא מקבלים. ניסיון Repair יחיד, ונשמרת התוצאה הטובה מבין השתיים.
+- **`pda_simulator.py`:** `run_pda` (BFS) ו-`run_pda_first_choice` (מסלול דטרמיניסטי יחיד). מוסכמת ה-push אחידה: האיבר הראשון הוא ראש המחסנית.
+- **`tm_language_library.py`:** 4 מכונות. `aⁿbⁿ` ו-`aⁿbⁿcⁿ` בודקות סדר אותיות (תוקן).
 
-### 5.3 `templates/` ו-`static/js/`
+### 5.3 Frontend (עיקרי)
 
-- **`module.html` + `module.js`**: תשובות ה-AI מוצגות דרך **`ai-format.js`**, שמבצע escape לכל ה-HTML ומאפשר רק בלוקי קוד (` ``` `) ושבירות שורה.
-- **`pda.html`**:
-  - הדגמת "למה חייבים אי-דטרמיניזם": משווה מסלול first-choice לעץ החישוב, מסמנת אותו בכתום בעץ, ומסבירה איפה ולמה נעצר.
-  - בכל התצוגות המחסנית מוצגת **מראש לתחתית**.
-  - תוקן באג Cytoscape שבו כל צומת בעץ צויר כ"מת" (`node[?attr]`).
-- **`tm.html`**: בחירת מכונה מוכנה עם כפתור "טען דוגמה", ומילות דוגמה (מתקבלות ונדחות) שאפשר ללחוץ עליהן.
-- **`automaton.html`**: מציג את הודעת ה-429.
-- ה-JS בכל התבניות וב-`static/js` עובר `node --check` בבדיקות.
+- **`ai-format.js`:** `formatAIAnswer` ו-`escapeHtml`. כל טקסט שמגיע מהמודל ומוכנס ל-`innerHTML` עובר escape; בדיקה סטטית אוכפת את זה.
+- **`py-worker.js` / `py-runner.js` / `py-errors.js`:**
+  - Pyodide רץ ב-Worker.
+  - timeout של 10 שניות, וכפתור עצירה.
+  - `input()` קורא מהשדה "קלט לתוכנית", שורה לכל קריאה.
+  - הודעות השגיאה בעברית.
+- **`progress.js`:** שמירת התקדמות ב-`localStorage`. לא נשבר כשה-storage חסום או כשהנתונים פגומים.
+- **`dfa-editor.js`:** עורך DFA (מצבים, התחלה, מקבלים, טבלת מעברים, בדיקה). ה-DOM נבנה בלי `innerHTML`.
+- **`_lab_nav.html`:** ניווט אחיד וקישור לדף הבית בשלושת דפי המעבדה.
 
 ---
 
 ## 6. ארכיטקטורה
 
 ```
-Browser (HTML + Vanilla JS)
-   │  GET page            │  fetch JSON
-   ▼                      ▼
-FastAPI ── routers/* ── rate_limit ── services/* ── AsyncOpenAI
-                                          └── סימולטורים (Python טהור)
-   └── /static  (content JSON, JS, CSS)
+Browser ── HTML/JS ──► FastAPI routers ──► rate_limit ──► services ──► make_openai_client()
+   │  Pyodide (Worker) runs student code               │                 ├─ AsyncOpenAI (prod)
+   │  localStorage progress                            │                 └─ FakeAsyncOpenAI (E2E_FAKE_OPENAI=1)
+   └── /static/content (JSON)                          └── simulators (DFA/PDA/TM, dfa_check)
 ```
 
-- אין מסד נתונים ואין משתמשים. ה-state נשמר בזיכרון התהליך או בדפדפן.
-- **קריאות ל-OpenAI:** כולן `await` על `AsyncOpenAI`, ולכן כבר לא חוסמות את ה-event loop. בדיקה מוודאת ששתי בקשות במקביל חופפות בזמן.
-- **DFA:** 3 קריאות LLM, ועוד אחת (Repair) כשהציון נמוך מ-95.
-- **PDA:** קריאת LLM אחת.
-- **TM:** קריאת LLM אחת, ועוד אחת לתיקון אם צריך; או מכונה מוכנה, בלי LLM בכלל.
+אין מסד נתונים ואין משתמשים. כל קריאות ה-LLM אסינכרוניות, ובדיקה מוודאת שבקשות במקביל חופפות.
 
 ---
 
 ## 7. התוכן הלימודי
 
 ### 7.1 פייתון
-19 מודולים בסכמה אחידה, שנאכפת ב-`test_content_schema.py`:
-- `id` זהה למספר התיקייה, ו-`title` זהה ל-`index.json`.
-- `theoryHTML`.
-- `examples[]`: מחרוזות HTML.
-- `exercises[10]`: כל תרגיל `{question, solution}`.
-- `quizzes[2]`, עם 10 שאלות בכל שאלון.
-- `answer` בטווח של `options`, ואין אפשרויות כפולות.
-- בכל בלוק קוד ההזחה היא כפולה של 4.
+19 מודולים בסכמה אחידה, שנאכפת ב-`test_content_schema.py`. כותרות `###` בדוגמאות מוצגות עכשיו ככותרות.
 
-### 7.2 אוטומטים
-**עדיין אין תוכן לימודי.** הצעה לפורמט, ליחידות ולמודול פיילוט נמצאת בסעיף 10. היא ממתינה לאישור, ולא נכתב תוכן.
+### 7.2 אוטומטים: פיילוט (`static/content/automata/`)
+
+**מודול A1: "אוטומט סופי דטרמיניסטי (DFA)"** (`level: high_school`)
+
+- **תיאוריה:** הגדרה אינטואיטיבית, רכיבים (Σ, Q, q0, F, δ), דוגמה, סימולציה, ε, מצב בור, שלושה צעדים לבנייה. בלוק **הרחבה לתואר ראשון**: חמישייה, δ*, L(A), בניית מכפלה ומשלים.
+- **6 דוגמאות:** טבלאות מעברים וסימולציה צעד-אחר-צעד.
+- **10 תרגילי "בנה DFA":** 8 לתיכון; 2 לתואר ראשון (מספר בינארי שמתחלק ב-3 עם נימוק נכונות, ובניית מכפלה).
+  - לכל תרגיל `automaton_check` עם פתרון ייחוס, `exhaustive_up_to: 8`, `must_accept` ו-`must_reject`.
+  - הפתרון המוצג כולל רעיון וטבלת מעברים.
+- **2 שאלונים של 10 שאלות.**
+
+**פורמט** (תואם `module.json` של פייתון), עם שלוש תוספות:
+- `level` ברמת המודול וברמת התרגיל.
+- `automaton_check` בתרגיל.
+- מסלול נפרד: `index.json` משלו ו-URL `/automata/module/N`.
+
+**הבטחת נכונות:**
+- כל פתרון ייחוס נבדק מול הסימולטור של הפרויקט (`dfa_validator.run_dfa`) וגם מול פרדיקט Python עצמאי, על כל המילים עד אורך 8.
+- גם מחולל התוכן אימת זאת לפני הכתיבה.
+
+**ממתין לסקירה שלך ושל מורה לפני כתיבת יחידות נוספות.** ספריות DFA/PDA מוכנות לא נבנו, לפי ההנחיה.
 
 ---
 
-## 8. מצב נוכחי
+## 8. מה נעשה בסבב הזה
 
-### ✅ תוקן בשלב 3 (סעיפים 1–7)
-
-| # | תיקון | commit |
+| # | סעיף | commit |
 |---|---|---|
-| 1 | `/ask_ai` מחזיר 400 על גוף פגום | `029583d` |
-| 2 | מכונות `aⁿbⁿ` ו-`aⁿbⁿcⁿ` בודקות סדר, עם בדיקה ממצה עד אורך 8 | `9b8487a` |
-| 3 | escape לתשובות ה-AI (`ai-format.js`) | `f22ee1d` |
-| 4 | Repair ב-DFA: ניסיון אחד מתחת ל-95; `TRAP` לעולם לא מקבל; קוד מת נמחק | `2fbba7f` |
-| 5 | הדגמת אי-דטרמיניזם אמיתית, מוסכמת push אחידה, תצוגת מחסנית מראש לתחתית, תיקון צביעת העץ | `9670f73` |
-| 6 | `AsyncOpenAI` בכל הקריאות; rate limit לשלושת המחוללים | `182d081` |
-| 7 | `GET /tm/languages` וכפתור "טען דוגמה" | `450dc8b` |
+| 1 | escape לכל טקסט מהמודל ב-`innerHTML` (PDA) ובדיקה סטטית שתופסת הפרות | `3624388` |
+| 2 | Pyodide ב-Worker; `/run` מחזיר 410; 4 ה-xfail של האבטחה הפכו לבדיקות רגילות | `79e58c3` |
+| 3 | תיאוריה נטענת מיד; ה-playground רק בטאב התרגילים; כותרות `###` | `5e5bd41` |
+| 4 | ניווט אחיד ודף הבית בדפי המעבדה; הצגת warnings ו-note של ה-DFA | `8e4e903` |
+| 5 | CSS: מחלקות חסרות הוגדרו; כפילויות מוזגו בלי שינוי מראה | `2b7f810` |
+| 6 | שמירת התקדמות ב-`localStorage` | `7dd5691` |
+| 7 | `/dashboard` הוסר (404) | `8439b6b` |
+| 8 | תשתית E2E: Playwright ו-fake ל-OpenAI דרך `E2E_FAKE_OPENAI` | `fba2696` |
+| 10 | נגישות: סריקות axe ותיקון כל הממצאים | `cc820d1` |
+| 9 | תרחישי E2E: בית, מודולים, Pyodide, צ'אט, DFA, PDA, TM | `299bb58` |
+| 11 | בדיקת עומס קלה (20 בקשות במקביל, limit לכל IP) | `720f22b` |
+| 12 | `run_tests.ps1` ו-README | `43895ff` |
+| 13 | פיילוט DFA ועורך DFA | `5aa5d96` |
 
-### ⏳ ממתין לאישור
-- **סעיף 8, Pyodide ל-`/run`:** תוכנית בסעיף 10. 4 בדיקות ה-xfail של האבטחה יהפכו לבדיקות רגילות.
-- **תוכן לימודי לאוטומטים:** הצעה בסעיף 10.
-
-### ⚠️ פתוח (לא טופל)
-- ב-`pda.html` ההסבר (`explanation`) של ה-LLM נכנס ל-`innerHTML` כשלא נבנה PDA. זה פתח XSS דומה לזה שתוקן בצ'אט.
-- `/tm/init` לא מוודא שה-spec תקין.
-- הטאב "תיאוריה" ריק עד שלוחצים עליו.
-- ה-playground נשאר על המסך אחרי מעבר טאב.
-- כותרות `"###"` בדוגמאות מוצגות כטקסט גולמי.
-- `warnings` ו-`note` של ה-DFA לא מוצגים.
-- אין קישור חזרה לדף הבית מדפי האוטומטים.
-- ה-dashboard מזויף.
-- Cytoscape ו-Tailwind נטענים בלי גרסה נעוצה.
-- כפילויות ב-CSS.
+**הערות:**
+- סעיף 10 נשמר ב-commit לפני סעיף 9, כי בדיקות התרחישים מסתמכות על תיקון הכותרות (`h2`).
+- אף סעיף לא דולג ואף סעיף לא נתקע.
 
 ---
 
 ## 9. בדיקות ואיכות
 
-| קובץ | מה נבדק |
-|---|---|
-| `conftest.py` | מפתח דמה; fake **async** לכל `client` (עם `delay` אופציונלי); איפוס rate limit ו-cache |
-| `test_tm_simulator.py` | ולידציה, step, run, עצירות |
-| `test_tm_language_library.py` | כל הדוגמאות; מקרי סדר (`abab`, `abcabc`, `ba`, `aabbb`…); **בדיקה ממצה מול פרדיקט עד אורך 8** |
-| `test_pda_simulator.py` | BFS, עץ, ε, סדר push, מגבלות, כפילויות; `run_pda_first_choice` (נתקע ב-`ww^R`, לולאה, max_steps, התאמה לעץ) |
-| `test_pda_service.py` | נרמול; הפרומפט והסימולטור מסכימים על סדר ה-push |
-| `test_dfa.py` | ניקוד, `validate_and_fix_dfa` (TRAP, sinks), Repair (פעם אחת, בחירת התוצאה הטובה, כישלון), קוד מת הוסר |
-| `test_module_service.py`, `test_content_schema.py` | תקצירים וסכמת התוכן |
-| `test_routers.py` | כל הדפים וה-API, שגיאות 400/404/422, `/tm/languages`, זרימת "טען דוגמה" מקצה לקצה |
-| `test_rate_limit_async.py` | limiter (buckets, חלון), 429 בכל מחולל, הפרדה בין buckets, **חפיפה של בקשות במקביל**, שכל `create()` נעשה עם await |
-| `test_ai_format_js.py` | הסניטייזר דרך Node: escape, בלוקי קוד, גדר (` ``` `) לא סגורה, תגיות מותרות בלבד |
-| `test_templates_js.py` | `node --check` לכל JS inline ול-`static/js` |
-| `test_project_hygiene.py` | גרסאות נעוצות, אין `print`, נתיב תבניות מוחלט |
-| `test_run_security.py` | `/run`: 4 xfail (קריאת קבצים, `os`, מפתח API, לולאה אינסופית) |
+### יחידה ו-API: 676 בדיקות
+- **סימולטורים:** TM, PDA, NPDA, first-choice. כולל בדיקה ממצה של 4 מכונות ה-TM עד אורך 8.
+- **שירותים:** DFA וה-Repair, PDA, TM, צ'אט, rate limit, async, `dfa_check`.
+- **תוכן:** סכמת פייתון, סכמת מסלול האוטומטים, וכל `automaton_check` מול הסימולטור ומול פרדיקט.
+- **Routers:** כל הנתיבים, כולל שגיאות 400, 404, 410, 422 ו-429.
+- **אבטחה:** אין `exec`, `eval` או `compile` בשרת; `/run` מחזיר 410; בדיקה סטטית ל-escaping של `innerHTML`.
+- **JS דרך Node:** `ai-format`, `py-errors`, `progress`, `dfa-editor`, ו-`node --check` לכל JS inline.
+- **היגיינה:** גרסאות נעוצות, אין `print`, כל מחלקות ה-CSS מוגדרות, אין סלקטורים כפולים.
 
-**כיסוי:** 95% בסך הכול. 100% ב-`automaton_service`, `pda_simulator`, `npda_tree_engine`, `dfa_validator`, `rate_limit`, `ai_service`, `language_spec_service` ו-`tm_language_library`. `tm_router` 81%, `pda_router` 85% (ענפי except), `main` 70% (בלוק `__main__`).
+### E2E: 68 בדיקות (Chromium headless, שרת אמיתי עם fake)
+- **בית:** 19 מודולים, חיפוש לפי כותרת ו-id, סינון רמות, מסלול האוטומטים.
+- **מודולים 1, 11, 19:** 5 טאבים, בלי `[object Object]`, פתרונות, שאלון (ציון ופידבק), שמירת התקדמות, ניווט.
+- **Pyodide:** `print`, `input()`, קלט חסר, שגיאות בעברית, עצירה, timeout של 10 שניות.
+- **צ'אט:** תשובה עם קוד; `script` ו-`onerror` מוצגים כטקסט; הודעת rate limit.
+- **DFA:** גרף, סימולציה מהירה וצעד-אחר-צעד, שפה לא רגולרית.
+- **PDA:** מחסנית, עץ, הדגמת `wwᴿ` על `abba`, escape של HTML מהמודל.
+- **TM:** generate, step, run, stop, וכל 4 המכונות המוכנות.
+- **פיילוט:** בניית DFA בעורך, מילה נגדית, תיקון, "נכון", ושמות מצבים שלא מתפרשים כ-HTML.
+- **כל הדפים:** אין שגיאות קונסול, `dir=rtl` ו-`lang=he`, וקישור חזרה לדף הבית.
+- **עומס:** 20 בקשות במקביל ל-`/ask_ai` ול-`/generate_automaton`. הבקשות חופפות בזמן, דף אחר נטען תוך פחות משנייה בזמן העומס, ובדיוק 10 עוברות לכל IP.
 
-**לא מכוסה:** התנהגות הממשק בדפדפן (רק תחביר JS נבדק), ונכונות התשובות בשאלונים.
+### כיסוי (שרת)
+- **סה"כ:** 95%.
+- **100%:** `automaton_service`, `pda_simulator`, `npda_tree_engine`, `dfa_validator`, `rate_limit`, `tm_language_library`, `ai_service`, `language_spec_service`, `openai_client`, `automata_router`.
+- **הנמוכים ביותר:** `main` 71% (בלוק `__main__`), `tm_router` 81% ו-`pda_router` 85% (ענפי except), `ai_router` 91%, `tm_service` 90%.
+- כיסוי JS לא נמדד.
 
----
-
-## 10. תוכניות שממתינות לאישור
-
-### 10.1 סעיף 8: Pyodide במקום `exec` בשרת
-
-1. **`static/js/py-worker.js`** (חדש): Web Worker שטוען Pyodide בגרסה נעוצה מ-jsDelivr. הרצה ב-Worker משאירה את הדף רספונסיבי, ומאפשרת לעצור לולאה אינסופית עם `worker.terminate()` ואתחול מחדש.
-2. **`input()`:**
-   - **מומלץ:** שדה "קלט לתוכנית" ליד העורך, שבו כל שורה היא תשובה ל-`input()` אחד, דרך `pyodide.setStdin`. הטקסט של ה-prompt והקלט עצמו מודפסים בפלט, כמו בטרמינל. כשהקלט נגמר, `input()` זורק `EOFError` עם הודעה ברורה בעברית.
-   - חלופה ל-input אינטראקטיבי "אמיתי": `SharedArrayBuffer` ו-`Atomics`. היא דורשת את הכותרות COOP/COEP, שעלולות לשבור את הטעינה מ-CDN (Ace, Tailwind). לא מומלץ בשלב הזה.
-3. **ממשק:** כפתורים "הרץ", "עצור" ו"נקה". מוצג "טוען פייתון…" בהרצה הראשונה (הורדה של כ-10MB, נשמרת ב-cache של הדפדפן). timeout של 10 שניות שאחריו ה-Worker נעצר. הפלט (stdout/stderr) מוצג כשהוא מגיע.
-4. **שרת:** את `exec` מסירים לגמרי. `POST /run` מחזיר **410 Gone** עם הודעה שההרצה מתבצעת בדפדפן, בלי לגעת בקוד שנשלח.
-5. **בדיקות:**
-   - 4 ה-xfail הופכים לבדיקות רגילות: קובץ סודי לא נקרא, `os` לא רץ, המפתח לא נחשף, ולולאה אינסופית חוזרת מיד עם 410.
-   - בדיקה שב-`run_router` אין `exec` או `eval`.
-   - בדיקת תחביר ל-worker.
-   - **הרצה של Pyodide עצמו לא תיבדק אוטומטית.** זה דורש דפדפן; אציע בדיקה ידנית (או דרך Chrome) של `print`, `input`, שגיאה, לולאה אינסופית ועצירה.
-6. **השלכות:** פייתון רץ כ-WASM (CPython 3.12), בלי רשת ובלי גישה לקבצים אמיתיים. ההרצה הראשונה איטית יותר. הקורס לא משתמש בספריות חיצוניות, ולכן אין בעיה תוכנית.
-
-### 10.2 ספריות מוכנות ל-DFA ול-PDA (הצעה בלבד)
-
-כל מכונה תיבנה ידנית ותיבדק בבדיקה ממצה מול פרדיקט, כמו ב-TM.
-
-- **DFA, תיכון:** מסתיים ב-1; מכיל את `01`; מספר זוגי של 0; מתחיל ומסתיים באותו סימן; בלי שני 1 רצופים; אורך מתחלק ב-3.
-- **DFA, תואר:** מספר בינארי שמתחלק ב-3; מכפלה של שני DFA ("זוגי 0 **וגם** אי-זוגי 1"); זוג אוטומטים שקולים שאחד מהם מינימלי (להדגמת מזעור).
-- **PDA, תיכון:** `aⁿbⁿ`; סוגריים מאוזנים; `wcwᴿ` (דטרמיניסטי).
-- **PDA, תואר:** `wwᴿ` (חייב אי-דטרמיניזם, ומתאים במיוחד להדגמה החדשה); `#a = #b`; `aⁱbʲcᵏ` עם `i=j` או `j=k` (שפה חסרת-הקשר עם עמימות מובנית).
-
-### 10.3 תוכן לימודי לאוטומטים (הצעה בלבד, לא נכתב תוכן)
-
-**יחידות לפי רמה.** רמת התיכון מבוססת על מה שידוע לי על פרק "מודלים חישוביים" ב-5 יח"ל, וכדאי לאמת מול תוכנית הלימודים העדכנית.
-
-| # | יחידה | תיכון 5 יח"ל | תואר ראשון |
-|---|---|---|---|
-| A1 | אלפבית, מילים ושפות | ✔ | ✔ (חזרה) |
-| A2 | DFA: הגדרה, בנייה, סימולציה | ✔ | ✔ + הגדרה פורמלית (5-יה, δ*) |
-| A3 | NFA, מעברי ε ושקילות ל-DFA | ✔ (בנייה) | ✔ + בניית תת-הקבוצות |
-| A4 | פעולות סגירות (איחוד, חיתוך, משלים, שרשור) | ✔ (בניות) | ✔ + הוכחות |
-| A5 | ביטויים רגולריים ו-Kleene | — | ✔ |
-| A6 | למת הניפוח לשפות רגולריות; Myhill–Nerode ומזעור | — | ✔ |
-| A7 | אוטומט מחסנית | ✔ | ✔ + שקילות ל-CFG |
-| A8 | דקדוקים חסרי-הקשר, CNF, CYK, למת הניפוח ל-CFL | — | ✔ |
-| A9 | מכונת טיורינג | ✔ (בנייה וסימולציה) | ✔ + וריאנטים ושקילות |
-| A10 | כריעות ורדוקציות (בעיית העצירה) | — | ✔ |
-
-**פורמט:** מסלול נפרד, `static/content/automata/index.json` ו-`automata/module-N/module.json`. ההפרדה נחוצה כי הניווט ב-`module.js` מבוסס על id±1. הסכמה זהה לזו של פייתון, עם שלוש תוספות:
-- `"level"`: `"high_school"` או `"university"`, ברמת המודול, ואופציונלית ברמת תרגיל או שאלה. בממשק יהיה מסנן רמה.
-- `"automaton_check"` (אופציונלי) בתרגיל "בנה אוטומט":
-  ```json
-  "automaton_check": {
-    "type": "DFA",
-    "alphabet": ["0", "1"],
-    "reference": { "...": "spec שנבדק, אותו פורמט של הסימולטור" },
-    "exhaustive_up_to": 8,
-    "must_accept": ["1", "01"],
-    "must_reject": ["", "0"]
-  }
-  ```
-  התשובה של התלמיד נבדקת בסימולטורים הקיימים מול ה-`reference` על כל המילים עד האורך שנקבע. התשובה היא דוגמה נגדית מינימלית, למשל "המילה 10 צריכה להידחות".
-- בדיקות הסכמה יורחבו: `reference` תקין, ו-`must_accept`/`must_reject` מתאימים ל-`reference`.
-
-**מודול פיילוט להצגה למורה: A2, DFA (רמת תיכון, עם 2 תרגילי העמקה לתואר):**
-- תיאוריה: מה זה DFA, טבלת מעברים וגרף, סימולציה על מילה.
-- 6 דוגמאות (מתוך ספריית ה-DFA המוצעת), כל אחת עם קישור לפתיחה ב-`/automaton`.
-- 10 תרגילים: 8 "בנה DFA" עם `automaton_check`, ו-2 לרמת תואר (הוכחת נכונות; בניית מכפלה).
-- 2 שאלונים של 10 שאלות.
-- **נדרש לפיילוט:** עורך DFA פשוט בדף המודול (טבלת מעברים), ו-endpoint לבדיקה. כ-1–2 ימי עבודה, אחרי אישור הפורמט.
+### נגישות (axe)
+- **נסרקו 14 מצבים:** בית; מודול פייתון בכל 5 הטאבים; DFA לפני ואחרי יצירה; PDA לפני ואחרי סימולציה; TM לפני ואחרי טעינת דוגמה; פיילוט האוטומטים (תיאוריה ותרגילים עם העורך).
+- **תוקנו:**
+  - `label`: תוויות ב-TM; `aria-label` לעורך הקוד ולפקדי עורך ה-DFA.
+  - `aria-allowed-attr`.
+  - `color-contrast`: כותרות סעיפים, תגי רמה, צבעים בדפי המעבדה, ורקע לבן מתחת לגרדיאנט.
+  - `heading-order`.
+  - `scrollable-region-focusable`.
+- **המצב עכשיו:** 0 הפרות. הכללים שתוקנו נבדקים בכל ריצה ונכשלים על רגרסיה.
 
 ---
 
-## 11. שאלות פתוחות
+## 10. מה נשאר
 
-1. **`/dashboard`:** placeholder להצגה, או שמחברים אותו לנתונים אמיתיים?
-2. **פייתון לרמת תואר:** מודולים נפרדים, או שכבת "העמקה" בכל מודול?
-3. **השאלות שנוספו לשאלוני מודול 19, והכותרות שנבחרו לאינדקס:** כדאי שמורה יעבור עליהן.
-4. **תוכנית הלימודים של 5 יח"ל:** כדאי לאמת שרשימת יחידות התיכון בטבלה מתאימה לתוכנית העדכנית.
+### נגישות: מה ש-axe לא בודק (לא תוקן)
+- **גרפים:** הגרפים של DFA, PDA ועץ החישוב מצוירים ב-canvas (Cytoscape), ואין להם חלופה טקסטואלית מלאה לקוראי מסך. ב-PDA יש טבלת מעברים; ב-DFA אין.
+- **צבע בלבד:** בעץ החישוב צבע הוא הסימון היחיד (ירוק, אדום, כחול, כתום); בדף ה-DFA ההדגשה בצהוב.
+- **`alert()`:** משמש בדף ה-PDA להודעות.
+- **מקלדת:** לא נבדקה ידנית עבודה מלאה במקלדת בגרפים ובעורך הקוד (Ace).
+
+### טכני
+- **ספריות CDN לא נעוצות:** Tailwind ו-Cytoscape נטענים בלי גרסה.
+- **צ'אט במסלול האוטומטים:** מוסתר, כי `module_service` מסכם רק מודולי פייתון.
+- **`/tm/init`** לא מוודא שה-spec תקין.
+- **rate limit** נשמר בזיכרון התהליך: מתאפס באתחול ולא משותף בין workers.
+- **איכות הפלט של ה-LLM:** לא נבדקה מול OpenAI אמיתי. כל הבדיקות רצות מול fake.
+
+### תוכן (ממתין להחלטה שלך)
+- סקירת הפיילוט על ידי מורה.
+- יחידות A2–A10 ורמת תואר לפייתון: לא נכתבו.
+- ספריות DFA ו-PDA מוכנות: לא נבנו.
+
+---
+
+## 11. מה לא אומת בדפדפן אמיתי
+
+כל בדיקות הדפדפן רצו ב-**Chromium headless** בלבד, מול fake של OpenAI. לא נבדקו:
+
+- **דפדפנים אחרים:** Firefox, Safari ו-Edge, כולל Pyodide ו-Web Worker בהם.
+- **מראה:** לא נסקרו צילומי מסך, כולל שינויי הצבע מתיקוני הניגודיות ופריסת ה-RTL.
+- **מובייל ומסכים צרים.**
+- **גרפים:** איכות הפריסה של Cytoscape (נבדק רק שיש canvas), גרירה, ייצוא PNG ואנימציית המחסנית.
+- **Pyodide ברשת איטית:** טעינה ראשונה (כ-10MB), וחוויית השימוש כשה-CDN לא זמין.
+- **OpenAI אמיתי:** תשובות אמיתיות ב-DFA, PDA, TM והצ'אט, ושגיאות API אמיתיות.
+- **קוראי מסך וניווט מקלדת ידני.**
+- **`localStorage`** במצב גלישה פרטית בדפדפנים שונים (נבדק רק ב-Node עם storage שזורק שגיאות).
+
+---
+
+## 12. שאלות פתוחות
+
+1. **פיילוט ה-DFA:** האם הפורמט, רמת השפה ועורך ה-DFA מתאימים? אפשר להמשיך ליחידה A3 (NFA)?
+2. **צ'אט במסלול האוטומטים:** להוסיף תמיכה במסלול ב-`module_service` ובפרומפט?
+3. **ספריות CDN:** לנעוץ את Tailwind ואת Cytoscape, או להגיש אותם מקומית?
+4. **פייתון לרמת תואר:** מודולים נפרדים, או שכבת "העמקה" בכל מודול?
