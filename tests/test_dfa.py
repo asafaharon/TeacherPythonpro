@@ -82,13 +82,34 @@ def test_fix_defaults():
     assert fixed["alphabet"] == ["0", "1"] and fixed["states"][0] == "q0" and fixed["start_state"] == "q0"
 
 
-@pytest.mark.xfail(strict=True, reason="sink filter `referenced_states - set(states)` is always empty, so an accepting TRAP stays accepting")
-def test_fix_sink_is_never_accepting():
+def test_fix_trap_marked_accepting_is_not_accepting():
     fixed = validate_and_fix_dfa({
         "alphabet": ["0"], "states": ["q0"], "start_state": "q0",
-        "accept_states": ["TRAP"], "transitions": {},
+        "accept_states": ["TRAP", "q0"], "transitions": {},
     })
-    assert "TRAP" not in fixed["accept_states"]
+    assert fixed["accept_states"] == ["q0"]
+
+
+def test_fix_declared_trap_is_never_accepting():
+    fixed = validate_and_fix_dfa({
+        "alphabet": ["0"], "states": ["q0", "TRAP"], "start_state": "q0",
+        "accept_states": ["TRAP"], "transitions": {"q0": {"0": "TRAP"}, "TRAP": {"0": "TRAP"}},
+    })
+    assert fixed["accept_states"] == []
+
+
+def test_fix_undeclared_sink_marked_accepting_is_not_accepting():
+    fixed = validate_and_fix_dfa({
+        "alphabet": ["0"], "states": ["q0"], "start_state": "q0",
+        "accept_states": ["dead"], "transitions": {"q0": {"0": "dead"}},
+    })
+    assert "dead" in fixed["states"] and fixed["accept_states"] == []
+
+
+def test_fix_sinks_are_added_in_deterministic_order():
+    raw = {"alphabet": ["0", "1"], "states": ["q0"], "start_state": "q0",
+           "transitions": {"q0": {"0": "z_sink", "1": "a_sink"}}}
+    assert validate_and_fix_dfa(raw)["states"] == ["q0", "z_sink", "a_sink"]
 
 
 # ================= automaton_service.generate_automaton_html =================
@@ -131,27 +152,74 @@ def test_pipeline_low_confidence(pipeline):
     assert out["status"] == "low_confidence" and out["accuracy"] == 55 and "note" in out
 
 
-def test_pipeline_score_85_is_returned_as_approximate_without_repair(pipeline):
-    """Documents ACTUAL behaviour: score 85 (between 85 and 95) is shown as-is."""
+def test_pipeline_perfect_score_skips_repair(pipeline):
+    _run()
+    pipeline["repair_dfa"].assert_not_called()
+
+
+@pytest.fixture
+def wrong_dfa(ends_with_1_dfa):
+    """Accepts everything: fails every rejected example."""
+    return {**ends_with_1_dfa, "accept_states": ["q0", "q1"]}
+
+
+def test_pipeline_score_85_repairs_once_and_uses_better_result(pipeline, ends_with_1_dfa):
     pipeline["build_language_spec"].return_value = SPEC_ONE_ERROR
+    pipeline["repair_dfa"].return_value = {**ends_with_1_dfa, "accept_states": ["q0", "q1"]}  # worse
     out = _run()
-    assert out["accuracy"] == 85 and out["status"] == "approximate" and len(out["warnings"]) == 1
-    pipeline["repair_dfa"].assert_not_called()
-
-
-@pytest.mark.xfail(strict=True, reason="BUG: repair branch (score >= 85) sits after `score >= 70: return`, so it is unreachable")
-def test_pipeline_score_85_attempts_repair(pipeline):
-    pipeline["build_language_spec"].return_value = SPEC_ONE_ERROR
-    _run()
     pipeline["repair_dfa"].assert_called_once()
+    assert out["accuracy"] == 85 and out["source"] == "model" and out["status"] == "approximate"
 
 
-@pytest.mark.parametrize("n_errors", range(0, 8))
-def test_repair_never_called_at_any_score(pipeline, n_errors):
-    """Documents that repair_dfa is dead code for every reachable score (100, 85, 70, ... 0)."""
+def test_pipeline_repair_that_improves_is_used(pipeline, wrong_dfa, ends_with_1_dfa):
+    pipeline["build_dfa_from_spec"].return_value = dict(wrong_dfa)
+    pipeline["build_language_spec"].return_value = {"accepted_examples": ["1"], "rejected_examples": ["0", "10", ""]}
+    pipeline["repair_dfa"].return_value = dict(ends_with_1_dfa)
+    out = _run()
+    pipeline["repair_dfa"].assert_called_once()
+    args = pipeline["repair_dfa"].call_args.args
+    assert len(args[3]) == 3  # the validation errors are passed to the repair prompt
+    assert out == {**out, "accuracy": 100, "source": "repaired", "status": "high_confidence", "warnings": []}
+
+
+def test_pipeline_low_score_repaired_to_approximate(pipeline, wrong_dfa, ends_with_1_dfa):
+    pipeline["build_dfa_from_spec"].return_value = dict(wrong_dfa)
+    pipeline["build_language_spec"].return_value = {"accepted_examples": ["1"], "rejected_examples": ["0", "10", "", "00"]}
+    # "contains a 1": wrong only on "10"
+    pipeline["repair_dfa"].return_value = {**ends_with_1_dfa, "accept_states": ["q1"],
+                                           "transitions": {"q0": {"0": "q0", "1": "q1"}, "q1": {"0": "q1", "1": "q1"}}}
+    out = _run()
+    # original: 4 errors -> 40; repaired accepts "10" only -> 85
+    assert out["accuracy"] == 85 and out["source"] == "repaired" and out["status"] == "approximate"
+    assert "note" not in out
+
+
+def test_pipeline_repair_failure_keeps_original(pipeline):
+    pipeline["build_language_spec"].return_value = SPEC_ONE_ERROR
+    pipeline["repair_dfa"].side_effect = ValueError("bad json from model")
+    out = _run()
+    assert out["accuracy"] == 85 and out["source"] == "model"
+
+
+@pytest.mark.parametrize("n_errors", range(1, 8))
+def test_repair_attempted_at_most_once_for_any_imperfect_score(pipeline, n_errors):
     pipeline["build_language_spec"].return_value = {"accepted_examples": ["0"] * n_errors + ["1"], "rejected_examples": []}
+    pipeline["repair_dfa"].return_value = {"alphabet": ["0", "1"], "states": ["q0"], "start_state": "q0"}
     _run()
-    pipeline["repair_dfa"].assert_not_called()
+    assert pipeline["repair_dfa"].call_count == 1
+
+
+def test_repair_dfa_calls_model_and_fixes_output(fake_openai):
+    fake = fake_openai["automaton_service"].queue({"alphabet": ["0"], "states": ["q0"], "start_state": "q0", "accept_states": ["TRAP"]})
+    fixed = automaton_service.repair_dfa("desc", {"a": 1}, {"states": []}, [{"type": "false_accept"}])
+    assert fixed["transitions"]["q0"] == {"0": "TRAP"} and fixed["accept_states"] == []
+    assert "false_accept" in fake.calls[0]["messages"][1]["content"]
+
+
+def test_dead_code_removed():
+    for name in ("fallback_even_length_dfa", "is_non_regular_text", "check_regular_with_gpt",
+                 "NON_REGULAR_KEYWORDS", "REPAIR_THRESHOLD"):
+        assert not hasattr(automaton_service, name), name
 
 
 # ================= LLM-backed helpers (mocked) =================

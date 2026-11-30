@@ -3,9 +3,7 @@ import json
 import logging
 from fastapi.responses import JSONResponse
 from openai import OpenAI
-from services.language_spec_service import check_language_regularity
-
-from services.language_spec_service import build_language_spec
+from services.language_spec_service import build_language_spec, check_language_regularity
 from services.dfa_validator import validate_dfa_against_spec
 
 logger = logging.getLogger(__name__)
@@ -20,34 +18,14 @@ client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 """
 
 # -----------------------------------------------------------
-# Fallback DFA
-# -----------------------------------------------------------
-def fallback_even_length_dfa():
-    return {
-        "type": "DFA",
-        "alphabet": ["0", "1"],
-        "states": ["q_even", "q_odd"],
-        "start_state": "q_even",
-        "accept_states": ["q_even"],
-        "transitions": {
-            "q_even": {"0": "q_odd", "1": "q_odd"},
-            "q_odd": {"0": "q_even", "1": "q_even"},
-        },
-        "explanation": "האוטומט מקבל מילים שאורכן זוגי.",
-        "logic": "בכל פעם שנקלט תו, עוברים בין המצבים q_even ↔ q_odd.",
-        "source": "fallback",
-        "accuracy": 0
-    }
-
-
-# -----------------------------------------------------------
 # Validate and fix missing DFA fields
 # -----------------------------------------------------------
 def validate_and_fix_dfa(raw: dict) -> dict:
     """
     Makes the DFA formally TOTAL and safe to run.
-    Any referenced but undefined state (e.g. TRAP / reject)
-    becomes a closed sink state.
+    Missing transitions go to a closed sink state "TRAP"; any referenced but
+    undeclared state also becomes a sink. Sinks are never accepting, and neither
+    is a state named TRAP, even if the model marked it as accepting.
     """
 
     alphabet = raw.get("alphabet", ["0", "1"])
@@ -61,7 +39,7 @@ def validate_and_fix_dfa(raw: dict) -> dict:
     transitions = raw.get("transitions", {})
 
     fixed_transitions = {}
-    referenced_states = set(states)
+    referenced_states = dict.fromkeys(states)  # ordered set
 
     # --- Build transitions & collect referenced states ---
     for state in states:
@@ -74,20 +52,19 @@ def validate_and_fix_dfa(raw: dict) -> dict:
                 dst = "TRAP"
 
             fixed_transitions[state][sym] = dst
-            referenced_states.add(dst)
+            referenced_states[dst] = None
 
-    # --- Add missing referenced states as sink states ---
-    for state in referenced_states:
-        if state not in fixed_transitions:
-            fixed_transitions[state] = {}
-            for sym in alphabet:
-                fixed_transitions[state][sym] = state
-
-            if state not in states:
-                states.append(state)
+    # --- Add missing referenced states as sink states (in order of first reference) ---
+    sink_states = [s for s in referenced_states if s not in fixed_transitions]
+    for state in sink_states:
+        fixed_transitions[state] = {sym: state for sym in alphabet}
+        states.append(state)
 
     # --- Sink states must never be accepting ---
-    accept_states = [s for s in accept_states if s in states and s not in referenced_states - set(states)]
+    accept_states = [
+        s for s in dict.fromkeys(accept_states)
+        if s in states and s not in sink_states and s != "TRAP"
+    ]
 
     return {
         "type": "DFA",
@@ -189,47 +166,23 @@ def repair_dfa(description: str, spec: dict, dfa: dict, errors: list) -> dict:
     return validate_and_fix_dfa(fixed_raw)
 
 
-# -----------------------------------------------------------
-# Non-regular detection
-# -----------------------------------------------------------
-NON_REGULAR_KEYWORDS = [
-    "equal number", "same number", "count", "counts equal",
-    "שווה למספר", "מספר זהה", "aⁿbⁿ", "anbn"
-]
-
-
-def is_non_regular_text(description: str) -> bool:
-    return any(kw in description for kw in NON_REGULAR_KEYWORDS)
-
-
-def check_regular_with_gpt(description: str) -> bool:
-    try:
-        response = client.chat.completions.create(
-            model="gpt-4.1",
-            temperature=0.0,
-            response_format={"type": "json_object"},
-            messages=[
-                {"role": "system", "content": "Return {'regular': true/false} only."},
-                {"role": "user", "content": f"Language: {description}"}
-            ],
-        )
-        result = json.loads(response.choices[0].message.content)
-        return result.get("regular", True)
-    except Exception:
-        return True
-
-# automaton_service.py
 # ספי מוצר – אפשר לכוונן
-DISPLAY_THRESHOLD = 70      # מציגים אוטומט
-REPAIR_THRESHOLD = 85       # שווה לנסות Repair
-STRICT_THRESHOLD = 95       # אוטומט “כמעט מושלם”
+DISPLAY_THRESHOLD = 70      # מתחת לזה: low_confidence (עדיין מציגים)
+STRICT_THRESHOLD = 95       # מתחת לזה מנסים Repair אחד
+
+
+def _status_for(score: int) -> str:
+    if score >= STRICT_THRESHOLD:
+        return "high_confidence"
+    if score >= DISPLAY_THRESHOLD:
+        return "approximate"
+    return "low_confidence"
+
 
 async def generate_automaton_html(description: str) -> JSONResponse:
     logger.info("New automaton request: %s", description)
 
-    # ====================================================
-    # 0️⃣ בדיקת רגולריות – דרך ה־API (שלב חדש!)
-    # ====================================================
+    # 0️⃣ בדיקת רגולריות
     regularity = check_language_regularity(description)
     logger.info("Regularity check: %s", regularity)
 
@@ -237,73 +190,38 @@ async def generate_automaton_html(description: str) -> JSONResponse:
         return JSONResponse({
             "type": "none",
             "status": "non_regular_language",
-
-            # 👇 הודעה קצרה וברורה למשתמש
+            # הודעה קצרה וברורה למשתמש
             "user_message": "השפה שביקשת אינה שפה רגולרית ולכן לא ניתן לבנות עבורה אוטומט סופי.",
-
-            # 👇 הסבר ארוך יותר (לא חובה להציג ב־UI)
+            # הסבר ארוך יותר (לא חובה להציג ב־UI)
             "details": regularity.get("reason", "")
         })
 
-    # ====================================================
-    # 1️⃣ בניית SPEC
-    # ====================================================
+    # 1️⃣ בניית SPEC  2️⃣ בניית DFA ראשוני  3️⃣ אימות מול הדוגמאות
     spec = build_language_spec(description)
-    logger.debug("SPEC built")
-
-    # ====================================================
-    # 2️⃣ בניית DFA ראשוני
-    # ====================================================
     dfa = build_dfa_from_spec(spec)
-    logger.debug("DFA built")
-
-    # ====================================================
-    # 3️⃣ אימות (רך)
-    # ====================================================
     validation = validate_dfa_against_spec(dfa, spec)
     logger.info("Validation result: %s", validation)
+    source = "model"
 
-    score = validation.get("score", 0)
+    # 4️⃣ ניסיון Repair יחיד כשהציון נמוך מ-STRICT; שומרים את התוצאה הטובה מבין השתיים
+    if validation["score"] < STRICT_THRESHOLD:
+        try:
+            repaired = repair_dfa(description, spec, dfa, validation["errors"])
+            validation2 = validate_dfa_against_spec(repaired, spec)
+            logger.info("Repair result: %s", validation2)
+            if validation2["score"] > validation["score"]:
+                dfa, validation, source = repaired, validation2, "repaired"
+        except Exception:
+            logger.exception("DFA repair failed; keeping the original DFA")
 
-    # 🟢 אוטומט איכותי מאוד
-    if score >= STRICT_THRESHOLD:
-        dfa["source"] = "model"
-        dfa["accuracy"] = score
-        dfa["status"] = "high_confidence"
-        dfa["warnings"] = []
-        return JSONResponse(dfa)
-
-    # 🟡 אוטומט סביר – מציגים עם אזהרות
-    if score >= DISPLAY_THRESHOLD:
-        dfa["source"] = "model"
-        dfa["accuracy"] = score
-        dfa["status"] = "approximate"
-        dfa["warnings"] = validation.get("errors", [])
-        return JSONResponse(dfa)
-
-    # 🔵 ניסיון Repair (רשות)
-    if score >= REPAIR_THRESHOLD:
-        logger.info("Repair attempt")
-        repaired = repair_dfa(description, spec, dfa, validation.get("errors", []))
-        validation2 = validate_dfa_against_spec(repaired, spec)
-        logger.info("Re-validation result: %s", validation2)
-
-        score2 = validation2.get("score", 0)
-
-        if score2 >= DISPLAY_THRESHOLD:
-            repaired["source"] = "repaired"
-            repaired["accuracy"] = score2
-            repaired["status"] = "approximate"
-            repaired["warnings"] = validation2.get("errors", [])
-            return JSONResponse(repaired)
-
-    # 🔴 איכות נמוכה – עדיין מציגים (מדיניות מוצר)
-    dfa["source"] = "low_confidence"
+    score = validation["score"]
+    dfa["source"] = source
     dfa["accuracy"] = score
-    dfa["status"] = "low_confidence"
-    dfa["warnings"] = validation.get("errors", [])
-    dfa["note"] = (
-        "⚠️ האוטומט הוצג ברמת אמינות נמוכה. "
-        "ייתכן שאינו מייצג במדויק את השפה."
-    )
+    dfa["status"] = _status_for(score)
+    dfa["warnings"] = validation["errors"]
+    if dfa["status"] == "low_confidence":
+        dfa["note"] = (
+            "⚠️ האוטומט הוצג ברמת אמינות נמוכה. "
+            "ייתכן שאינו מייצג במדויק את השפה."
+        )
     return JSONResponse(dfa)
