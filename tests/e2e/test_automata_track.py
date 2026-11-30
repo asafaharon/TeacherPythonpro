@@ -45,6 +45,7 @@ def test_progress_marks_on_track_home(page, server, console_errors):
 
     # solve exercise a1-01 from the exercises page, then open unit 2
     page.goto(server + "/automata/exercises?q=a1-01")
+    card(page, "a1-01").locator(".open-editor").click()
     editor = page.locator("#dfa-editor-a1-01")
     editor.locator(".dfa-states").fill("s, yes")
     editor.locator(".dfa-apply").click()
@@ -128,6 +129,7 @@ def test_hints_open_one_at_a_time_then_solution(page, server, console_errors):
 
 def test_nfa_editor_checks_an_nfa(page, server, console_errors):
     page.goto(server + "/automata/exercises?q=a2-04")
+    card(page, "a2-04").locator(".open-editor").click()
     editor = page.locator("#dfa-editor-a2-04")
     expect(editor.locator(".tp-editor-kind")).to_have_text("עורך NFA")
     editor.locator(".dfa-states").fill("p q r")
@@ -156,11 +158,35 @@ def test_nfa_editor_checks_an_nfa(page, server, console_errors):
 
 def test_epsilon_column_only_when_allowed(page, server):
     page.goto(server + "/automata/exercises?q=a2-10")
+    card(page, "a2-10").locator(".open-editor").click()
     editor = page.locator("#dfa-editor-a2-10")
     expect(editor.locator(".tp-editor-kind")).to_have_text("עורך NFA (מותרים מעברי ε)")
     expect(editor.locator("thead th")).to_have_text(["מצב", "התחלה", "מקבל", "עם 0", "עם 1", "עם ε"])
     page.goto(server + "/automata/exercises?q=a2-04")
+    card(page, "a2-04").locator(".open-editor").click()
     expect(page.locator("#dfa-editor-a2-04 thead th")).to_have_count(5)
+
+
+def test_exercises_page_builds_editors_only_on_demand(page, server, console_errors):
+    page.goto(server + "/automata/exercises")
+    expect(page.locator("#exercises-list .tp-exercise")).to_have_count(len(ALL))
+    checked = sum("automaton_check" in ex for ex in ALL)
+    expect(page.locator(".open-editor")).to_have_count(checked)
+    assert page.locator(".tp-dfa-editor table").count() == 0  # nothing built yet
+    expect(page.locator("#dfa-editor-a1-03")).to_be_hidden()
+    open_btn = card(page, "a1-03").locator(".open-editor")
+    expect(open_btn).to_have_text("✏️ פתח עורך DFA")
+    open_btn.click()
+    expect(page.locator("#dfa-editor-a1-03 table")).to_have_count(1)
+    expect(page.locator("#dfa-editor-a1-03 .dfa-states")).to_be_focused()
+    expect(card(page, "a1-03").locator(".open-editor")).to_have_count(0)
+    assert page.locator(".tp-dfa-editor table").count() == 1
+    # the unit page still shows its editors directly
+    page.goto(server + "/automata/module/1")
+    page.locator('.tp-tab[data-tab="exercises"]').click()
+    expect(page.locator("#dfa-editor-a1-03 table")).to_have_count(1)
+    assert page.locator(".open-editor").count() == 0
+    assert console_errors == []
 
 
 # ---------------- unit page ----------------

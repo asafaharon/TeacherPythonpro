@@ -77,6 +77,8 @@ def _prepare(page, server, state):
         page.locator(".tp-unit").first.wait_for()
     elif state == "track-exercises":
         page.locator(".tp-exercise").first.wait_for()
+        page.locator(".open-editor").first.click()
+        page.locator(".tp-dfa-editor table").first.wait_for()
         if page.locator(".show-hint").count():
             page.locator(".show-hint").first.click()
         page.locator(".show-solution").first.click()

@@ -56,7 +56,7 @@
           return;
         }
         list.replaceChildren(...shown.map(({ ex, unitId, unitTitle, number }) =>
-          AutomataExercise.render(document.createElement('article'), ex, { moduleId: unitId, unitTitle, number })));
+          AutomataExercise.render(document.createElement('article'), ex, { moduleId: unitId, unitTitle, number, lazyEditor: true })));
       };
       ['unit', 'level', 'kind'].forEach(n => controls[n].addEventListener('change', update));
       controls.query.addEventListener('input', update);

@@ -106,10 +106,13 @@
   }
 
   /**
-   * Fill `card` (an empty element) with the exercise. opts: {moduleId, unitTitle?, number?, headingLevel?}
+   * Fill `card` (an empty element) with the exercise.
+   * opts: {moduleId, unitTitle?, number?, headingLevel?, lazyEditor?}
    * headingLevel keeps the page outline valid: 2 under the unit page's h1, 3 under an h2.
+   * lazyEditor: show a "פתח עורך" button and build the editor only when it is pressed
+   * (the all-exercises page has dozens of cards).
    */
-  function render(card, ex, { moduleId, unitTitle = '', number = null, headingLevel = 3 }) {
+  function render(card, ex, { moduleId, unitTitle = '', number = null, headingLevel = 3, lazyEditor = false }) {
     card.classList.add('tp-exercise');
     card.id = `ex-${ex.id}`;
     card.dataset.kind = ex.kind || '';
@@ -140,9 +143,8 @@
         class: 'tp-dfa-editor', id: `dfa-editor-${ex.id}`,
         'aria-label': `עורך ${check.type === 'NFA' ? 'NFA' : 'DFA'} לתרגיל ${number || ex.id}`,
       });
-      card.append(host);
       const ask = checkWithServer(moduleId, ex.id);
-      root.DfaEditor.mount(host, {
+      const mountEditor = () => root.DfaEditor.mount(host, {
         alphabet: check.alphabet,
         kind: check.type === 'NFA' ? 'NFA' : 'DFA',
         epsilon: Boolean(check.epsilon),
@@ -156,6 +158,24 @@
           return res;
         },
       });
+      if (lazyEditor) {
+        const open = el('button', {
+          class: 'tp-btn tp-btn--primary open-editor', type: 'button', 'aria-controls': host.id,
+          text: `✏️ פתח עורך ${check.type === 'NFA' ? 'NFA' : 'DFA'}`,
+        });
+        host.hidden = true;
+        open.addEventListener('click', () => {
+          host.hidden = false;
+          mountEditor();
+          open.remove();
+          const first = host.querySelector('input, button, select');
+          if (first) first.focus();
+        });
+        card.append(open, host);
+      } else {
+        card.append(host);
+        mountEditor();
+      }
     }
 
     card.append(...solutionBlock(ex));
