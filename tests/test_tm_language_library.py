@@ -1,3 +1,6 @@
+import itertools
+import re
+
 import pytest
 
 from services.tm_language_library import _LANGUAGES, get_language, list_languages
@@ -10,6 +13,12 @@ CASES = [
 ]
 
 
+def _accepts(lang_id, word):
+    res = run_tm(get_language(lang_id).spec, word, max_steps=5000)
+    assert res["halted"], f"{lang_id} did not halt on {word!r}"
+    return res["accepted"]
+
+
 def test_there_are_four_languages():
     assert [l.id for l in _LANGUAGES] == ["astar", "even_a", "anbn", "anbncn"]
 
@@ -19,31 +28,52 @@ def test_every_spec_is_valid(lang):
     validate_tm_spec(lang.spec)
 
 
-# Known bug: the a^n b^n c^n machine never checks that symbols are in order,
-# so it accepts "abcabc". See the xfail test below and PROJECT_OVERVIEW.md.
-KNOWN_WRONG = {("anbncn", "abcabc")}
-
-
-@pytest.mark.parametrize(
-    "lang_id, word, expected",
-    [
-        pytest.param(
-            *c,
-            marks=pytest.mark.xfail(strict=True, reason="anbncn TM accepts out-of-order input (abcabc)"),
-        ) if (c[0], c[1]) in KNOWN_WRONG else c
-        for c in CASES
-    ],
-    ids=lambda v: repr(v) if isinstance(v, str) else None,
-)
+@pytest.mark.parametrize("lang_id, word, expected", CASES, ids=lambda v: repr(v) if isinstance(v, str) else None)
 def test_examples_match_machine(lang_id, word, expected):
-    res = run_tm(get_language(lang_id).spec, word, max_steps=2000)
-    assert res["halted"], f"did not halt on {word!r}"
-    assert res["accepted"] is expected
+    assert _accepts(lang_id, word) is expected
 
 
-@pytest.mark.xfail(strict=True, reason="anbn TM does not enforce order either: accepts 'abab'")
-def test_anbn_rejects_interleaved():
-    assert run_tm(get_language("anbn").spec, "abab")["accepted"] is False
+# --- order must be enforced (regression for machines that only counted symbols) ---
+
+@pytest.mark.parametrize("word, expected", [
+    ("ab", True), ("aaabbb", True),
+    ("abab", False), ("ba", False), ("aabbb", False), ("aaabb", False),
+    ("bbaa", False), ("aabbab", False), ("abba", False), ("b", False), ("a", False),
+])
+def test_anbn_order(word, expected):
+    assert _accepts("anbn", word) is expected
+
+
+@pytest.mark.parametrize("word, expected", [
+    ("abc", True), ("aabbcc", True),
+    ("abcabc", False), ("acb", False), ("bac", False), ("cba", False), ("aabcbc", False),
+    ("abbc", False), ("aabbccc", False), ("aabbcca", False), ("ab", False), ("c", False),
+])
+def test_anbncn_order(word, expected):
+    assert _accepts("anbncn", word) is expected
+
+
+# --- exhaustive: every word up to length 8 against a reference predicate ---
+
+REFERENCE = {
+    "astar": ("ab", lambda w: set(w) <= {"a"}),
+    "even_a": ("ab", lambda w: set(w) <= {"a"} and len(w) % 2 == 0),
+    "anbn": ("ab", lambda w: (m := re.fullmatch(r"(a+)(b+)", w)) is not None and len(m[1]) == len(m[2])),
+    "anbncn": ("abc", lambda w: (m := re.fullmatch(r"(a+)(b+)(c+)", w)) is not None
+               and len(m[1]) == len(m[2]) == len(m[3])),
+}
+
+
+@pytest.mark.parametrize("lang_id", REFERENCE)
+def test_machine_matches_reference_exhaustively(lang_id):
+    alphabet, predicate = REFERENCE[lang_id]
+    max_len = 8 if len(alphabet) == 2 else 6
+    wrong = [
+        w for n in range(max_len + 1)
+        for w in map("".join, itertools.product(alphabet, repeat=n))
+        if _accepts(lang_id, w) != predicate(w)
+    ]
+    assert not wrong, wrong[:10]
 
 
 def test_list_languages_matches_get_language():

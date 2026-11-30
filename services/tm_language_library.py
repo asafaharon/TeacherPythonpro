@@ -57,16 +57,21 @@ def _spec_even_as() -> Dict[str, Any]:
     }
 
 
+def _t(frm: str, read: str, to: str, move: str, write: str | None = None) -> Dict[str, str]:
+    """Transition helper; write defaults to the symbol read (i.e. leave the cell unchanged)."""
+    return {"from": frm, "read": read, "to": to, "write": read if write is None else write, "move": move}
+
+
 def _spec_anbn() -> Dict[str, Any]:
     # L = { a^n b^n | n>=1 }.
-    # Strategy:
-    # 1) Mark leftmost unmarked a as X
-    # 2) Scan right to first unmarked b and mark as Y
-    # 3) Go back to left boundary and repeat
-    # 4) When no a left -> verify no unmarked b left -> accept
+    # Phase 1 (qS/qA/qB): verify the input has the form a+ b+, then rewind (qRew).
+    # Phase 2 (marking), correct only on inputs of that form:
+    #   q0: mark the leftmost unmarked a as X; if none is left, accept iff no unmarked b remains
+    #   q1: move right to the first unmarked b and mark it Y
+    #   qBack: return to the left boundary and repeat
     return {
         "type": "TM",
-        "states": ["qS", "q0", "q1", "qBack", "qCheck", "qa", "qr"],
+        "states": ["qS", "qA", "qB", "qRew", "q0", "q1", "qBack", "qa", "qr"],
         "input_alphabet": ["a", "b"],
         "tape_alphabet": ["a", "b", "X", "Y", "_"],
         "blank": "_",
@@ -74,53 +79,42 @@ def _spec_anbn() -> Dict[str, Any]:
         "accept_states": ["qa"],
         "reject_states": ["qr"],
         "transitions": [
-            # qS: enforce n>=1
-            {"from": "qS", "read": "a", "to": "q0", "write": "a", "move": "S"},
-            {"from": "qS", "read": "b", "to": "qr", "write": "b", "move": "S"},
-            {"from": "qS", "read": "_", "to": "qr", "write": "_", "move": "S"},
+            # qS: first symbol must be a (n >= 1)
+            _t("qS", "a", "qA", "R"), _t("qS", "b", "qr", "S"), _t("qS", "_", "qr", "S"),
+            # qA: inside the a-block
+            _t("qA", "a", "qA", "R"), _t("qA", "b", "qB", "R"), _t("qA", "_", "qr", "S"),
+            # qB: inside the b-block; an a after a b is out of order
+            _t("qB", "b", "qB", "R"), _t("qB", "a", "qr", "S"), _t("qB", "_", "qRew", "L"),
+            # qRew: rewind to the left boundary
+            _t("qRew", "a", "qRew", "L"), _t("qRew", "b", "qRew", "L"), _t("qRew", "_", "q0", "R"),
 
             # q0: find an unmarked a
-            {"from": "q0", "read": "X", "to": "q0", "write": "X", "move": "R"},
-            {"from": "q0", "read": "Y", "to": "q0", "write": "Y", "move": "R"},
-            {"from": "q0", "read": "a", "to": "q1", "write": "X", "move": "R"},
-            {"from": "q0", "read": "b", "to": "qr", "write": "b", "move": "S"},
-            {"from": "q0", "read": "_", "to": "qCheck", "write": "_", "move": "L"},
-
-            # q1: find matching unmarked b
-            {"from": "q1", "read": "a", "to": "q1", "write": "a", "move": "R"},
-            {"from": "q1", "read": "X", "to": "q1", "write": "X", "move": "R"},
-            {"from": "q1", "read": "Y", "to": "q1", "write": "Y", "move": "R"},
-            {"from": "q1", "read": "b", "to": "qBack", "write": "Y", "move": "L"},
-            {"from": "q1", "read": "_", "to": "qr", "write": "_", "move": "S"},
-
-            # qBack: go back to left boundary
-            {"from": "qBack", "read": "a", "to": "qBack", "write": "a", "move": "L"},
-            {"from": "qBack", "read": "b", "to": "qBack", "write": "b", "move": "L"},
-            {"from": "qBack", "read": "X", "to": "qBack", "write": "X", "move": "L"},
-            {"from": "qBack", "read": "Y", "to": "qBack", "write": "Y", "move": "L"},
-            {"from": "qBack", "read": "_", "to": "q0", "write": "_", "move": "R"},
-
-            # qCheck: ensure no unmarked b remains (we scan left to left blank)
-            {"from": "qCheck", "read": "X", "to": "qCheck", "write": "X", "move": "L"},
-            {"from": "qCheck", "read": "Y", "to": "qCheck", "write": "Y", "move": "L"},
-            {"from": "qCheck", "read": "a", "to": "qr", "write": "a", "move": "S"},
-            {"from": "qCheck", "read": "b", "to": "qr", "write": "b", "move": "S"},
-            {"from": "qCheck", "read": "_", "to": "qa", "write": "_", "move": "S"},
+            _t("q0", "X", "q0", "R"), _t("q0", "Y", "q0", "R"),
+            _t("q0", "a", "q1", "R", write="X"),
+            _t("q0", "b", "qr", "S"),  # more b's than a's
+            _t("q0", "_", "qa", "S"),  # everything matched
+            # q1: find the matching unmarked b
+            _t("q1", "a", "q1", "R"), _t("q1", "Y", "q1", "R"),
+            _t("q1", "b", "qBack", "L", write="Y"),
+            _t("q1", "_", "qr", "S"),  # more a's than b's
+            # qBack: return to the left boundary
+            _t("qBack", "a", "qBack", "L"), _t("qBack", "b", "qBack", "L"),
+            _t("qBack", "X", "qBack", "L"), _t("qBack", "Y", "qBack", "L"),
+            _t("qBack", "_", "q0", "R"),
         ],
     }
 
 
 def _spec_anbncn() -> Dict[str, Any]:
     # L = { a^n b^n c^n | n>=1 } (NOT CFL).
-    # Strategy:
-    # 1) Mark leftmost unmarked a as X
-    # 2) Find leftmost unmarked b and mark as Y
-    # 3) Find leftmost unmarked c and mark as Z
-    # 4) Return to left boundary and repeat
-    # 5) When no a left -> verify no unmarked b/c -> accept
+    # Phase 1 (qS/qA/qB/qC): verify the input has the form a+ b+ c+, then rewind (qRew).
+    # Phase 2 (marking), correct only on inputs of that form:
+    #   q0: mark the leftmost unmarked a as X; if none is left, accept iff no unmarked b/c remains
+    #   q1: find the first unmarked b, mark Y;  q2: find the first unmarked c, mark Z
+    #   qBack: return to the left boundary and repeat
     return {
         "type": "TM",
-        "states": ["qS", "q0", "q1", "q2", "qBack", "qCheck", "qa", "qr"],
+        "states": ["qS", "qA", "qB", "qC", "qRew", "q0", "q1", "q2", "qBack", "qa", "qr"],
         "input_alphabet": ["a", "b", "c"],
         "tape_alphabet": ["a", "b", "c", "X", "Y", "Z", "_"],
         "blank": "_",
@@ -128,56 +122,35 @@ def _spec_anbncn() -> Dict[str, Any]:
         "accept_states": ["qa"],
         "reject_states": ["qr"],
         "transitions": [
-            # qS: enforce n>=1 and correct first symbol
-            {"from": "qS", "read": "a", "to": "q0", "write": "a", "move": "S"},
-            {"from": "qS", "read": "b", "to": "qr", "write": "b", "move": "S"},
-            {"from": "qS", "read": "c", "to": "qr", "write": "c", "move": "S"},
-            {"from": "qS", "read": "_", "to": "qr", "write": "_", "move": "S"},
+            # qS: first symbol must be a (n >= 1)
+            _t("qS", "a", "qA", "R"), _t("qS", "b", "qr", "S"), _t("qS", "c", "qr", "S"), _t("qS", "_", "qr", "S"),
+            # qA: a-block, then b
+            _t("qA", "a", "qA", "R"), _t("qA", "b", "qB", "R"), _t("qA", "c", "qr", "S"), _t("qA", "_", "qr", "S"),
+            # qB: b-block, then c
+            _t("qB", "b", "qB", "R"), _t("qB", "c", "qC", "R"), _t("qB", "a", "qr", "S"), _t("qB", "_", "qr", "S"),
+            # qC: c-block until the end
+            _t("qC", "c", "qC", "R"), _t("qC", "a", "qr", "S"), _t("qC", "b", "qr", "S"), _t("qC", "_", "qRew", "L"),
+            # qRew: rewind to the left boundary
+            _t("qRew", "a", "qRew", "L"), _t("qRew", "b", "qRew", "L"), _t("qRew", "c", "qRew", "L"),
+            _t("qRew", "_", "q0", "R"),
 
-            # q0: find unmarked a
-            {"from": "q0", "read": "X", "to": "q0", "write": "X", "move": "R"},
-            {"from": "q0", "read": "Y", "to": "q0", "write": "Y", "move": "R"},
-            {"from": "q0", "read": "Z", "to": "q0", "write": "Z", "move": "R"},
-            {"from": "q0", "read": "a", "to": "q1", "write": "X", "move": "R"},
-            {"from": "q0", "read": "b", "to": "qr", "write": "b", "move": "S"},
-            {"from": "q0", "read": "c", "to": "qr", "write": "c", "move": "S"},
-            {"from": "q0", "read": "_", "to": "qCheck", "write": "_", "move": "L"},
-
-            # q1: find unmarked b
-            {"from": "q1", "read": "a", "to": "q1", "write": "a", "move": "R"},
-            {"from": "q1", "read": "X", "to": "q1", "write": "X", "move": "R"},
-            {"from": "q1", "read": "Y", "to": "q1", "write": "Y", "move": "R"},
-            {"from": "q1", "read": "b", "to": "q2", "write": "Y", "move": "R"},
-            {"from": "q1", "read": "Z", "to": "qr", "write": "Z", "move": "S"},
-            {"from": "q1", "read": "c", "to": "qr", "write": "c", "move": "S"},
-            {"from": "q1", "read": "_", "to": "qr", "write": "_", "move": "S"},
-
-            # q2: find unmarked c
-            {"from": "q2", "read": "b", "to": "q2", "write": "b", "move": "R"},
-            {"from": "q2", "read": "Y", "to": "q2", "write": "Y", "move": "R"},
-            {"from": "q2", "read": "Z", "to": "q2", "write": "Z", "move": "R"},
-            {"from": "q2", "read": "c", "to": "qBack", "write": "Z", "move": "L"},
-            {"from": "q2", "read": "a", "to": "qr", "write": "a", "move": "S"},
-            {"from": "q2", "read": "X", "to": "qr", "write": "X", "move": "S"},
-            {"from": "q2", "read": "_", "to": "qr", "write": "_", "move": "S"},
-
-            # qBack: go back to left boundary
-            {"from": "qBack", "read": "a", "to": "qBack", "write": "a", "move": "L"},
-            {"from": "qBack", "read": "b", "to": "qBack", "write": "b", "move": "L"},
-            {"from": "qBack", "read": "c", "to": "qBack", "write": "c", "move": "L"},
-            {"from": "qBack", "read": "X", "to": "qBack", "write": "X", "move": "L"},
-            {"from": "qBack", "read": "Y", "to": "qBack", "write": "Y", "move": "L"},
-            {"from": "qBack", "read": "Z", "to": "qBack", "write": "Z", "move": "L"},
-            {"from": "qBack", "read": "_", "to": "q0", "write": "_", "move": "R"},
-
-            # qCheck: scan left to left blank and ensure no unmarked b/c/a remain
-            {"from": "qCheck", "read": "X", "to": "qCheck", "write": "X", "move": "L"},
-            {"from": "qCheck", "read": "Y", "to": "qCheck", "write": "Y", "move": "L"},
-            {"from": "qCheck", "read": "Z", "to": "qCheck", "write": "Z", "move": "L"},
-            {"from": "qCheck", "read": "a", "to": "qr", "write": "a", "move": "S"},
-            {"from": "qCheck", "read": "b", "to": "qr", "write": "b", "move": "S"},
-            {"from": "qCheck", "read": "c", "to": "qr", "write": "c", "move": "S"},
-            {"from": "qCheck", "read": "_", "to": "qa", "write": "_", "move": "S"},
+            # q0: find an unmarked a
+            _t("q0", "X", "q0", "R"), _t("q0", "Y", "q0", "R"), _t("q0", "Z", "q0", "R"),
+            _t("q0", "a", "q1", "R", write="X"),
+            _t("q0", "b", "qr", "S"), _t("q0", "c", "qr", "S"),  # leftover b/c
+            _t("q0", "_", "qa", "S"),  # everything matched
+            # q1: find an unmarked b
+            _t("q1", "a", "q1", "R"), _t("q1", "Y", "q1", "R"),
+            _t("q1", "b", "q2", "R", write="Y"),
+            _t("q1", "Z", "qr", "S"), _t("q1", "c", "qr", "S"), _t("q1", "_", "qr", "S"),
+            # q2: find an unmarked c
+            _t("q2", "b", "q2", "R"), _t("q2", "Z", "q2", "R"),
+            _t("q2", "c", "qBack", "L", write="Z"),
+            _t("q2", "_", "qr", "S"),
+            # qBack: return to the left boundary
+            _t("qBack", "a", "qBack", "L"), _t("qBack", "b", "qBack", "L"), _t("qBack", "c", "qBack", "L"),
+            _t("qBack", "X", "qBack", "L"), _t("qBack", "Y", "qBack", "L"), _t("qBack", "Z", "qBack", "L"),
+            _t("qBack", "_", "q0", "R"),
         ],
     }
 
@@ -207,7 +180,7 @@ _LANGUAGES: List[TMLanguage] = [
         description="מספר ה-a שווה למספר ה-b, וכל ה-a לפני ה-b.",
         alphabet_hint="Σ = {a,b}",
         examples_accept=["ab", "aabb", "aaabbb"],
-        examples_reject=["", "abb", "aab", "ba", "aabbb"],
+        examples_reject=["", "abb", "aab", "ba", "aabbb", "abab"],
         spec=_spec_anbn(),
     ),
     TMLanguage(
@@ -216,7 +189,7 @@ _LANGUAGES: List[TMLanguage] = [
         description="מספר ה-a שווה למספר ה-b שווה למספר ה-c, לפי הסדר a...b...c. זו שפה שאינה חופשית־הקשר.",
         alphabet_hint="Σ = {a,b,c}",
         examples_accept=["abc", "aabbcc", "aaabbbccc"],
-        examples_reject=["", "aabbc", "aaabbbcc", "abcabc", "abcc"],
+        examples_reject=["", "aabbc", "aaabbbcc", "abcabc", "abcc", "acb"],
         spec=_spec_anbncn(),
     ),
 ]
