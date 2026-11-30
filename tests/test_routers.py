@@ -83,10 +83,19 @@ def test_ask_ai_api_error_500(client, fake_openai):
     assert r.status_code == 500 and "quota" in r.json()["detail"]
 
 
-@pytest.mark.xfail(strict=True, reason="malformed JSON body is caught by a broad except and returned as 500")
-def test_ask_ai_malformed_json_is_client_error(client):
-    r = client.post("/ask_ai", content=b"{not json", headers={"Content-Type": "application/json"})
-    assert r.status_code in (400, 422)
+@pytest.mark.parametrize("body", [b"{not json", b"", b"\xff\xfe"])
+def test_ask_ai_malformed_json_is_400(client, body):
+    r = client.post("/ask_ai", content=body, headers={"Content-Type": "application/json"})
+    assert r.status_code == 400 and "JSON" in r.json()["detail"]
+
+
+@pytest.mark.parametrize("payload", [["q"], "q", 5])
+def test_ask_ai_non_object_body_is_400(client, payload):
+    assert client.post("/ask_ai", json=payload).status_code == 400
+
+
+def test_ask_ai_bad_module_id_is_400(client):
+    assert client.post("/ask_ai", json={"question": "q", "module_id": "abc"}).status_code == 400
 
 
 # ================= /generate_automaton =================
