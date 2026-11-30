@@ -66,6 +66,11 @@ def _prepare(page, server, state):
         page.locator('.tp-tab[data-tab="exercises"]').click()
         page.locator("#dfa-editor-a2-10 tbody tr").first.wait_for()
         page.locator("#ex-a2-01 .show-hint").click()
+    elif state in ("automata-examples", "unit2-examples"):
+        page.locator('.tp-tab[data-tab="examples"]').click()
+        page.locator(".tp-graph canvas").first.wait_for()
+        page.locator(".tp-sim-word").first.fill("01")
+        page.locator(".tp-sim-step").first.click()
     elif state == "unit2-quiz":
         page.locator('.tp-tab[data-tab="quiz"]').click()
         page.locator("#finish-quiz").click()
@@ -111,6 +116,7 @@ SCANS = {
     "automata": "/automata/module/1", "automata-exercises": "/automata/module/1", "automata-lab": "/automata/module/1",
     "track-home": "/automata", "track-exercises": "/automata/exercises",
     "unit2-exercises": "/automata/module/2", "unit2-quiz": "/automata/module/2",
+    "automata-examples": "/automata/module/1", "unit2-examples": "/automata/module/2",
 }
 
 

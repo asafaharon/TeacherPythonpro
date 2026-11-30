@@ -60,6 +60,11 @@
   <script src="/static/js/py-errors.js"></script>
   <script src="/static/js/py-runner.js"></script>
   <script src="/static/js/formula-dir.js"></script>
+  {% if track == 'automata' %}
+  <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+  <script src="/static/js/automaton-graph.js"></script>
+  <script src="/static/js/automaton-view.js"></script>
+  {% endif %}
   <script src="/static/js/dfa-editor.js"></script>
   <script src="/static/js/automata-exercise.js"></script>
   <script src="/static/js/module.js"></script>

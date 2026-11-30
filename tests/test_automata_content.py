@@ -36,6 +36,7 @@ IDS = [m["id"] for m in INDEX]
 MODULES = {i: _load(TRACK / f"module-{i}" / "module.json") for i in IDS}
 EXERCISES = [(i, ex) for i, m in MODULES.items() for ex in m["exercises"]]
 CHECKS = [(i, ex) for i, ex in EXERCISES if "automaton_check" in ex]
+EXAMPLES = [(i, ex) for i, m in MODULES.items() for ex in m["examples"] if isinstance(ex, dict)]
 QUESTIONS = [(i, k, qu) for i, m in MODULES.items() for k, quiz in enumerate(m["quizzes"]) for qu in quiz["questions"]]
 
 
@@ -78,8 +79,10 @@ def test_unit_shape(i):
     theory = m["theoryHTML"]
     assert 'class="tp-extension"' in theory, "every unit has a university extension block"
     assert "טעויות נפוצות" in theory, "every unit lists common mistakes"
-    examples = [e for e in m["examples"] if not e.startswith("###")]
-    assert 4 <= len(examples) <= 6 and all(isinstance(e, str) and e.strip() for e in m["examples"])
+    examples = [e for e in m["examples"] if not (isinstance(e, str) and e.startswith("###"))]
+    assert 4 <= len(examples) <= 6
+    for e in m["examples"]:
+        assert (isinstance(e, str) and e.strip()) or ({"id", "html", "automaton"} <= set(e) and e["html"].strip())
     assert m["lab"] and all({"path", "label", "description"} <= set(x) for x in m["lab"])
     assert all(x["path"] in {"/automaton", "/pda", "/tm"} for x in m["lab"])
 
@@ -135,7 +138,8 @@ def test_quiz_shape(i):
 @pytest.mark.parametrize("i", IDS)
 def test_html_has_no_scripts_or_handlers(i):
     m = MODULES[i]
-    blob = m["theoryHTML"] + "".join(m["examples"]) + "".join(ex["question"] for ex in m["exercises"])
+    examples = [e if isinstance(e, str) else e["html"] for e in m["examples"]]
+    blob = m["theoryHTML"] + "".join(examples) + "".join(ex["question"] for ex in m["exercises"])
     assert not re.search(r"<script|\son\w+=|javascript:", blob, re.I)
 
 
@@ -217,6 +221,58 @@ def test_editor_starting_point(i, ex):
         filled = [(s, a) for s, row in initial["transitions"].items() for a in row]
         assert all(initial["transitions"][s][a] == ref["transitions"][s][a] for s, a in filled)
         assert len(filled) < sum(len(row) for row in ref["transitions"].values())
+
+
+# ---------------- examples with an automaton (graph in the unit page) ----------------
+
+# Independent statement of every example automaton, from the example's text.
+EXAMPLE_PREDICATES = {
+    "a1-x1": lambda w: w.endswith("1"),
+    "a1-x2": lambda w: w.count("0") % 2 == 0,
+    "a1-x3": lambda w: w.startswith("0"),
+    "a1-x4": lambda w: len(w) % 2 == 0,
+    "a1-x5": lambda w: "11" in w,
+    "a1-x6": lambda w: w.endswith("1"),
+    "a2-x1": lambda w: w.endswith("01"),
+    "a2-x2": lambda w: len(w) >= 2 and w[-2] == "1",
+    "a2-x3": lambda w: w.endswith("0") or len(w) % 2 == 1,
+    "a2-x4": lambda w: len(w) >= 2 and w[-2] == "1",
+    "a2-x5": lambda w: re.fullmatch("a*b*", w) is not None,
+    "a2-x6": lambda w: "101" in w,
+}
+
+
+def test_example_ids_unique():
+    ids = [ex["id"] for _, ex in EXAMPLES]
+    assert len(ids) == len(set(ids))
+
+
+@pytest.mark.parametrize("i, ex", EXAMPLES, ids=[ex["id"] for _, ex in EXAMPLES])
+def test_example_automaton_is_valid_and_matches_the_example(i, ex):
+    assert re.fullmatch(rf"a{i}-x\d+", ex["id"])
+    a = ex["automaton"]
+    assert a["type"] in {"DFA", "NFA"}
+    alphabet, states = a["alphabet"], a["states"]
+    assert alphabet and all(isinstance(s, str) and len(s) == 1 and s != EPSILON for s in alphabet)
+    assert states and len(set(states)) == len(states) and all(isinstance(s, str) and s for s in states)
+    assert a["start_state"] in states and set(a["accept_states"]) <= set(states)
+    symbols = set(alphabet) | ({EPSILON} if a["type"] == "NFA" else set())
+    for s, row in a["transitions"].items():
+        assert s in states and set(row) <= symbols, s
+        for t in row.values():
+            if a["type"] == "DFA":
+                assert isinstance(t, str) and t in states
+            else:
+                assert isinstance(t, list) and t and set(t) <= set(states)
+    if a["type"] == "DFA":  # the graph shows a complete DFA
+        assert all(set(a["transitions"].get(s, {})) == set(alphabet) for s in states)
+    wrong = [w for w in words(alphabet, 8) if accepts(a, w) != EXAMPLE_PREDICATES[ex["id"]](w)]
+    assert not wrong, wrong[:5]
+    assert "<table" not in ex["html"], "the view renders the transition table from the data"
+
+
+def test_every_example_automaton_has_a_predicate():
+    assert {ex["id"] for _, ex in EXAMPLES} == set(EXAMPLE_PREDICATES)
 
 
 # ---------------- accept / find_language / quiz verify ----------------

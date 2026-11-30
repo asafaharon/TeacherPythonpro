@@ -107,3 +107,41 @@ def test_split_formulas():
              "שימו לב (δ(q, a) = ∅) כאן", "print(x)"]
     assert ["".join(p["text"] for p in parts) for parts in out] == cases
     assert not any(any("֐" <= ch <= "׿" for ch in t) for row in math for t in row)
+
+
+def test_automaton_graph_helpers():
+    script = (
+        f"const G = require({json.dumps(str(JS / 'automaton-graph.js'))});"
+        f"const V = require({json.dumps(str(JS / 'automaton-view.js'))});"
+        "const dfa = {type: 'DFA', alphabet: ['0','1'], states: ['q0','q1'], start_state: 'q0', accept_states: ['q1'],"
+        "             transitions: {q0: {'0': 'q0', '1': 'q1'}, q1: {'0': 'q0', '1': 'q1'}}};"
+        "const nfa = {type: 'NFA', alphabet: ['0','1'], states: ['s','a','b','z'], start_state: 's', accept_states: ['b'],"
+        "             transitions: {s: {'ε': ['a'], '1': ['s','b']}, a: {'0': ['a','b']}}};"
+        "const els = G.toElements(dfa, {showStart: true});"
+        "let cur = G.startSet(nfa); const st1 = G.step(nfa, cur, '1');"
+        "const out = {"
+        " ids: els.map(e => e.data.id), classes: els.map(e => e.classes || ''),"
+        " counts: [G.countElements(dfa), G.countElements(nfa)],"
+        " pos: G.ltrPositions(nfa), start: [...G.startSet(nfa)].sort(),"
+        " step1: {states: [...st1.states].sort(), edges: st1.edges.sort()},"
+        " acc: G.isAccepting(nfa, st1.states), dead: [...G.step(nfa, new Set(['b']), '0').states],"
+        " describe: V.describe(nfa), set: V.setText(new Set(['b','s']), nfa.states),"
+        "};"
+        "process.stdout.write(JSON.stringify(out));"
+    )
+    res = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout)
+    # same edge ids as the lab page always used: src_dst_symbol
+    assert out["ids"] == ["q0", "q1", "q0_q0_0", "q0_q1_1", "q1_q0_0", "q1_q1_1", "__start__", "__start___edge"]
+    assert out["classes"][:2] == ["", "accept"] and out["classes"][-2:] == ["start-anchor", "start-edge"]
+    assert out["counts"] == [{"states": 2, "transitions": 4}, {"states": 4, "transitions": 5}]
+    # left to right: start in column 0, then BFS levels; the unreachable z after them
+    pos = out["pos"]
+    assert pos["s"]["x"] == 0 and pos["a"]["x"] == pos["b"]["x"] == 150 and pos["z"]["x"] == 300
+    assert out["start"] == ["a", "s"]  # ε-closure
+    # a has no move on 1; s -1-> {s, b}, and the ε-closure of s adds a again
+    assert out["step1"] == {"states": ["a", "b", "s"], "edges": ["s_b_1", "s_s_1"]}
+    assert out["acc"] is True and out["dead"] == []
+    assert out["describe"] == "NFA עם 4 מצבים ו-5 מעברים, מעל האלפבית {0,1}. מצב התחלה: s. מצבים מקבלים: b."
+    assert out["set"] == "{s, b}"

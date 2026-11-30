@@ -285,3 +285,96 @@ def test_python_modules_are_not_rewritten(page, server):
     page.goto(server + "/module/1")
     expect(page.locator("#tab-content > *").first).to_be_visible()
     assert page.locator("bdi.tp-math").count() == 0
+
+
+# ---------------- examples drawn as graphs (automaton-graph.js / automaton-view.js) ----------------
+
+def unit_examples(unit):
+    m = json.loads((TRACK / f"module-{unit}" / "module.json").read_text(encoding="utf-8"))
+    return [e for e in m["examples"] if isinstance(e, dict)]
+
+
+def expected_counts(a):
+    transitions = sum(len(t) if isinstance(t, list) else 1 for row in a["transitions"].values() for t in row.values())
+    return {"states": len(a["states"]), "transitions": transitions}
+
+
+@pytest.mark.parametrize("unit", [1, 2])
+def test_example_graphs_match_the_data(page, server, console_errors, unit):
+    page.goto(server + f"/automata/module/{unit}")
+    page.locator('.tp-tab[data-tab="examples"]').click()
+    examples = unit_examples(unit)
+    expect(page.locator(".tp-graph-figure")).to_have_count(len(examples))
+    for ex in examples:
+        figure = page.locator(f"#graph-{ex['id']} .tp-graph-figure")
+        expect(figure.locator("canvas").first).to_be_attached()
+        counts = page.locator(f"#graph-{ex['id']} .tp-graph").evaluate("el => el.tpGraph.counts()")
+        assert counts == expected_counts(ex["automaton"]), ex["id"]
+        # text alternative: a caption and the transition table, one row per state
+        expect(figure).to_have_attribute("aria-labelledby", figure.locator("figcaption").get_attribute("id"))
+        expect(figure.locator("figcaption")).to_contain_text(f"{len(ex['automaton']['states'])} מצבים")
+        expect(figure.locator("table tbody tr")).to_have_count(len(ex["automaton"]["states"]))
+        assert figure.locator(".tp-graph").get_attribute("aria-hidden") == "true"
+        assert figure.locator(".tp-graph").evaluate("el => getComputedStyle(el).direction") == "ltr"
+    assert console_errors == []
+
+
+def test_example_step_by_step_simulation(page, server, console_errors):
+    page.goto(server + "/automata/module/1")
+    page.locator('.tp-tab[data-tab="examples"]').click()
+    host = page.locator("#graph-a1-x1")
+    graph = host.locator(".tp-graph")
+    status = host.locator(".tp-sim-status")
+    expect(status).to_contain_text("התחלה: {q0}")
+    assert graph.evaluate("el => el.tpGraph.highlighted()") == {"states": ["q0"], "edges": []}
+    host.locator(".tp-sim-word").fill("011")
+    step = host.locator(".tp-sim-step")
+    step.click()
+    expect(status).to_contain_text('קראנו 1 מתוך 3 תווים ("0"): {q0}')
+    assert graph.evaluate("el => el.tpGraph.highlighted()") == {"states": ["q0"], "edges": ["q0_q0_0"]}
+    step.click()
+    expect(status).to_contain_text('קראנו 2 מתוך 3 תווים ("01"): {q1}')
+    assert graph.evaluate("el => el.tpGraph.highlighted()") == {"states": ["q1"], "edges": ["q0_q1_1"]}
+    step.click()
+    expect(status).to_contain_text("סוף המילה: המילה מתקבלת ✔")
+    host.locator(".tp-sim-reset").click()
+    expect(status).to_contain_text("התחלה: {q0}")
+    host.locator(".tp-sim-word").fill("2")
+    step.click()
+    expect(status).to_have_text('התו "2" לא שייך לאלפבית.')
+    assert console_errors == []
+
+
+def test_nfa_example_simulation_with_epsilon(page, server, console_errors):
+    page.goto(server + "/automata/module/2")
+    page.locator('.tp-tab[data-tab="examples"]').click()
+    host = page.locator("#graph-a2-x3")
+    status = host.locator(".tp-sim-status")
+    expect(status).to_contain_text("התחלה: {s, a0, b0}")  # ε-closure of the start state
+    expect(host.locator("thead th")).to_have_text(["מצב", "0", "1", "ε"])
+    host.locator(".tp-sim-word").fill("1")
+    host.locator(".tp-sim-step").click()
+    expect(status).to_contain_text("{a0, b1}")
+    expect(status).to_contain_text("המילה מתקבלת ✔")
+    assert host.locator(".tp-graph").evaluate("el => el.tpGraph.highlighted()") == {
+        "states": ["a0", "b1"], "edges": ["a0_a0_1", "b0_b1_1"]}
+    # the DFA built by the subset construction is drawn too (example 4)
+    counts = page.locator("#graph-a2-x4 .tp-graph").evaluate("el => el.tpGraph.counts()")
+    assert counts == {"states": 4, "transitions": 8}
+    assert console_errors == []
+
+
+def test_lab_page_uses_the_shared_graph(page, server, console_errors):
+    page.goto(server + "/automaton")
+    page.locator("#description").fill("מילים מעל {0,1} שמסתיימות ב-1")
+    page.locator("#automatonForm button[type=submit]").click()
+    expect(page.locator("#result")).to_be_visible()
+    graph = page.locator("#cy")
+    expect(graph.locator("canvas").first).to_be_attached()
+    assert graph.evaluate("el => el.tpGraph.counts()") == {"states": 2, "transitions": 4}
+    page.locator("#simInput").fill("01")
+    page.get_by_role("button", name="סימולציה מהירה").click()
+    expect(page.locator("#trace")).to_contain_text("המילה מתקבלת")
+    assert graph.evaluate("el => el.tpGraph.highlighted()") == {
+        "states": ["q0", "q1"], "edges": ["q0_q0_0", "q0_q1_1"]}
+    assert console_errors == []

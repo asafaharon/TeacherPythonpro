@@ -7,6 +7,7 @@
   <!-- Tailwind + Cytoscape -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+  <script src="/static/js/automaton-graph.js"></script>
 
   <link rel="stylesheet" href="/static/css/style.css">
 
@@ -312,91 +313,8 @@ drawAutomaton(data);
   ------------------------------ */
   function drawAutomaton(auto) {
     if (!auto) return;
-
-    const elements = [];
-
-    /* מצבים */
-    auto.states.forEach((s) => {
-      const isAccept = auto.accept_states.includes(s);
-      elements.push({
-        data: { id: s, label: s },
-        classes: isAccept ? "accept" : "",
-      });
-    });
-
-    /* מעברים */
-    for (const [src, edges] of Object.entries(auto.transitions)) {
-      for (const [symbol, dst] of Object.entries(edges)) {
-        elements.push({
-          data: {
-            id: `${src}_${dst}_${symbol}`,
-            source: src,
-            target: dst,
-            label: symbol,
-          },
-        });
-      }
-    }
-
-    cy = cytoscape({
-      container: document.getElementById("cy"),
-      elements,
-      style: [
-        {
-          selector: "node",
-          style: {
-            "background-color": "#6366f1",
-            "label": "data(label)",
-            "color": "#ffffff",
-            "font-size": "17px",
-            "text-valign": "center",
-            "border-width": 2,
-            "border-color": "#312e81",
-            "width": 50,
-            "height": 50
-          }
-        },
-        {
-          selector: "node.accept",
-          style: {
-            "border-width": 6,
-            "border-color": "#22c55e",
-            "background-color": "#bbf7d0",
-            "color": "#065f46"
-          }
-        },
-        {
-          selector: "node.highlight",
-          style: {
-            "background-color": "#facc15",
-            "color": "#000000"
-          }
-        },
-        {
-          selector: "edge",
-          style: {
-            "curve-style": "bezier",
-            "target-arrow-shape": "triangle",
-            "label": "data(label)",
-            "font-size": "14px",
-            "line-color": "#6366f1",
-            "target-arrow-color": "#4338ca",
-            "text-margin-y": -10
-          }
-        },
-        {
-          selector: "edge.highlight",
-          style: {
-            "line-color": "#facc15",
-            "target-arrow-color": "#facc15",
-            "font-weight": "bold"
-          }
-        }
-      ],
-      layout: { name: "circle" }
-    });
-
-    cy.fit();
+    // shared with the automata units (static/js/automaton-graph.js): same look, same edge ids
+    cy = AutomatonGraph.render(document.getElementById("cy"), auto).cy;
   }
 
   /* ------------------------------

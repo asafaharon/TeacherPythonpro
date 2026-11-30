@@ -25,7 +25,7 @@ def test_pilot_module_tabs(page, server, console_errors):
     expect(page.locator('.tp-tab[data-tab="ai"]')).to_be_hidden()
 
     page.locator('.tp-tab[data-tab="examples"]').click()
-    expect(page.locator("#tab-content table.tp-dfa-table")).to_have_count(5)
+    expect(page.locator("#tab-content table.tp-dfa-table")).to_have_count(6)  # one per example graph
     expect(page.locator("#tab-content h2.tp-md-h3")).to_have_count(6)
 
     page.locator('.tp-tab[data-tab="exercises"]').click()

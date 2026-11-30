@@ -120,6 +120,37 @@
       AutomataExercise.render(document.createElement('article'), ex, { moduleId: getModuleIdFromURL(), number: idx + 1, headingLevel: 2 })));
   }
 
+  // examples: "### heading" strings, HTML strings, or {id, html, automaton} shown with a graph
+  function renderAutomataExamples(container) {
+    const nodes = [];
+    for (const ex of moduleData.examples || []) {
+      const heading = typeof ex === 'string' && ex.match(/^#{1,6}\s+(.*)$/);
+      if (heading) {
+        const h = document.createElement('h2');
+        h.className = 'tp-md-h3';
+        h.textContent = heading[1];
+        nodes.push(h);
+        continue;
+      }
+      const box = document.createElement('div');
+      box.className = 'tp-example';
+      box.innerHTML = typeof ex === 'string' ? ex : ex.html;  // course content
+      if (ex && ex.automaton && window.AutomatonView) {
+        const host = document.createElement('div');
+        host.className = 'tp-example-graph';
+        host.id = `graph-${ex.id}`;
+        box.append(host);
+        nodes.push(box);
+        container.replaceChildren(...nodes);  // the graph needs a visible, sized container
+        const title = nodes.filter(n => n.tagName === 'H2').pop();
+        AutomatonView.mount(host, ex.automaton, { label: title ? title.textContent : '' });
+        continue;
+      }
+      nodes.push(box);
+    }
+    container.replaceChildren(...(nodes.length ? nodes : [document.createTextNode('אין דוגמאות')]));
+  }
+
   function renderLabTab(container) {
     const items = Array.isArray(moduleData.lab) ? moduleData.lab : [];
     const intro = document.createElement('p');
@@ -160,6 +191,10 @@ function renderTab(tab) {
       break;
 
     case 'examples':
+      if (TRACK === 'automata') {
+        renderAutomataExamples(container);
+        break;
+      }
       container.innerHTML = (moduleData.examples || [])
         .map(renderExample)
         .join('') || "<p>אין דוגמאות</p>";
