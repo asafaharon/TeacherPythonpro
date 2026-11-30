@@ -2,7 +2,9 @@
  * Everything is HTML-escaped. The only markup produced is:
  *   ```lang\ncode```  ->  <pre dir="ltr"><code>…</code></pre>
  *   newline outside code  ->  <br>
- * Works in the browser (window.formatAIAnswer) and in Node (module.exports) for tests.
+ * escapeHtml is also exported for any other model-generated text that goes into innerHTML
+ * (state names, symbols, explanations).
+ * Works in the browser (window.formatAIAnswer / window.escapeHtml) and in Node (module.exports) for tests.
  */
 (function (root) {
   'use strict';
@@ -37,5 +39,6 @@
     module.exports = { formatAIAnswer, escapeHtml };
   } else {
     root.formatAIAnswer = formatAIAnswer;
+    root.escapeHtml = escapeHtml;
   }
 })(this);

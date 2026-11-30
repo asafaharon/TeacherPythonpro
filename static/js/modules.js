@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   } catch (e) {
     console.error('[modules] load error', e);
-    listEl.innerHTML = `<p class="tp-error">❌ ${e.message}</p>`;
+    listEl.innerHTML = `<p class="tp-error">❌ ${escapeHtml(e.message)}</p>`;
   }
 
   function applyFilters() {

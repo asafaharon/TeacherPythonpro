@@ -55,7 +55,7 @@
       console.info(`[module] ✅ מודול ${id} נטען בהצלחה`);
     } catch (e) {
       console.error('[module] load error', e);
-      $('#tab-content').innerHTML = `<div class="tp-error">❌ ${e.message}</div>`;
+      $('#tab-content').innerHTML = `<div class="tp-error">❌ ${escapeHtml(e.message)}</div>`;
     }
   }
 
