@@ -20,6 +20,7 @@ PAGES = {
     "dfa": "/automaton",
     "pda": "/pda",
     "tm": "/tm",
+    "automata": "/automata/module/1",
 }
 
 # rules fixed in this project; a new violation of these fails the suite
@@ -44,7 +45,10 @@ def test_page_basics(page, server, console_errors, name):
 
 def _prepare(page, server, state):
     """Bring the page into a state where most of its UI is visible."""
-    if state.startswith("module-"):
+    if state == "automata-exercises":
+        page.locator('.tp-tab[data-tab="exercises"]').click()
+        page.locator("#dfa-editor-0 tbody tr").first.wait_for()
+    elif state.startswith("module-"):
         page.locator(f'.tp-tab[data-tab="{state.split("-", 1)[1]}"]').click()
         page.locator("#tab-content > *").first.wait_for()
     elif state == "dfa-result":
@@ -70,6 +74,7 @@ SCANS = {
     "home": "/", "module": "/module/1", "module-examples": "/module/1", "module-exercises": "/module/1",
     "module-quiz": "/module/1", "module-ai": "/module/1", "dfa": "/automaton", "dfa-result": "/automaton",
     "pda": "/pda", "pda-result": "/pda", "tm": "/tm", "tm-example": "/tm",
+    "automata": "/automata/module/1", "automata-exercises": "/automata/module/1",
 }
 
 
@@ -77,7 +82,7 @@ SCANS = {
 def test_accessibility_scan(page, server, name):
     page.goto(server + SCANS[name])
     page.wait_for_load_state("networkidle")
-    if name.startswith("module"):
+    if name.startswith(("module", "automata")):
         page.locator("#tab-content > *").first.wait_for()
     _prepare(page, server, name)
     violations = Axe().run(page).response["violations"]

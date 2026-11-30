@@ -22,6 +22,7 @@ from routers.run_router import router as run_router
 from routers.automaton_router import router as automaton_router  # 👈 העבר לכאן
 from routers.pda_router import router as pda_router
 from routers.tm_router import router as tm_router
+from routers.automata_router import router as automata_router
 app.include_router(tm_router)
 
 # הסדר הנכון
@@ -30,6 +31,7 @@ app.include_router(ai_router)
 app.include_router(run_router)
 app.include_router(automaton_router)  # 👈 נטען אחרון כדי שיעבוד תקין
 app.include_router(pda_router)
+app.include_router(automata_router)
 # ====================================================
 # הרצה מקומית
 # ====================================================

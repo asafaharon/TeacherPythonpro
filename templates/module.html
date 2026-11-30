@@ -9,7 +9,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.9/ace.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.9/ext-language_tools.min.js"></script>
 </head>
-<body>
+<body data-track="{{ track | default('python') }}">
   <header class="tp-header">
     <div class="tp-header__left">
       <a class="tp-back" href="/">← חזרה למודולים</a>
@@ -54,6 +54,7 @@
   <script src="/static/js/progress.js"></script>
   <script src="/static/js/py-errors.js"></script>
   <script src="/static/js/py-runner.js"></script>
+  <script src="/static/js/dfa-editor.js"></script>
   <script src="/static/js/module.js"></script>
 </body>
 </html>

@@ -223,6 +223,24 @@ pre code{direction:ltr; text-align:left;}
   border-radius:999px; padding:2px 8px; white-space:nowrap;
 }
 
+/* Automata track: DFA tables, editor, extension blocks */
+.tp-dfa-table{border-collapse:collapse; margin:8px 0; direction:ltr;}
+.tp-dfa-table th, .tp-dfa-table td{border:1px solid rgba(255,255,255,.15); padding:4px 10px; text-align:center;}
+.tp-dfa-table thead th{background:#0d1528;}
+.tp-dfa-editor{margin:10px 0; padding:10px; border:1px dashed rgba(96,165,250,.35); border-radius:10px;}
+.tp-dfa-row{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:6px 0;}
+.tp-dfa-row .tp-input{max-width:320px;}
+.tp-dfa-scroll{overflow-x:auto;}
+.tp-dfa-result{font-weight:700; min-height:1.5em;}
+.tp-ext-badge{
+  display:inline-block; font-size:.8rem; font-weight:700; color:#fde68a;
+  background:rgba(245,158,11,.15); border:1px solid rgba(245,158,11,.4);
+  border-radius:999px; padding:2px 8px; margin-bottom:6px;
+}
+.tp-extension{margin-top:18px; padding:12px 14px; border-inline-start:4px solid #f59e0b; background:rgba(245,158,11,.06); border-radius:8px;}
+.tp-track-card{margin-top:18px; padding:14px;}
+.tp-track-note{margin:0 12px 8px; font-size:.9rem;}
+
 /* Quiz selector + footer */
 .tp-quiz-select{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;}
 .tp-footer{text-align:center; color:var(--muted); padding:16px; font-size:.9rem;}

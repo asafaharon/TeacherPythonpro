@@ -10,9 +10,18 @@
   let editor = null;
   let totalModules = null;
 
+  // Learning track: "python" (/module/N) or "automata" (/automata/module/N)
+  const TRACK = document.body.dataset.track === 'automata' ? 'automata' : 'python';
+  const CONTENT_BASE = TRACK === 'automata' ? '/static/content/automata' : '/static/content';
+
+  function moduleUrl(id) {
+    return TRACK === 'automata' ? `/automata/module/${id}` : `/module/${id}`;
+  }
+
   // key used for this module in TPProgress (localStorage)
   function progressKey() {
-    return String(getModuleIdFromURL());
+    const id = getModuleIdFromURL();
+    return TRACK === 'automata' ? `automata-${id}` : String(id);
   }
 
   function getModuleIdFromURL() {
@@ -24,7 +33,7 @@
 
   async function getTotalModules() {
     try {
-      const res = await fetch('/static/content/index.json?ts=' + Date.now());
+      const res = await fetch(`${CONTENT_BASE}/index.json?ts=${Date.now()}`);
       if (!res.ok) throw new Error("לא הצלחתי לטעון את index.json");
       const data = await res.json();
       const arr = Array.isArray(data) ? data : data.modules;
@@ -40,7 +49,7 @@
     const id = getModuleIdFromURL();
     totalModules = await getTotalModules();
 
-    const url = `/static/content/module-${id}/module.json?ts=${Date.now()}`;
+    const url = `${CONTENT_BASE}/module-${id}/module.json?ts=${Date.now()}`;
     console.debug('[module] fetching', url);
 
     try {
@@ -54,7 +63,11 @@
       $('#module-id').textContent = `#${moduleData.id || id}`;
       renderNavButtons(id);
       TPProgress.markVisited(progressKey());
-      activateTab(TPProgress.getLastTab(progressKey()));
+      // the AI helper summarises the Python modules only, so it is hidden in other tracks
+      const aiTab = $('.tp-tab[data-tab="ai"]');
+      if (aiTab) aiTab.hidden = TRACK !== 'python';
+      const lastTab = TPProgress.getLastTab(progressKey());
+      activateTab(TRACK !== 'python' && lastTab === 'ai' ? 'theory' : lastTab);
 
 
       console.info(`[module] ✅ מודול ${id} נטען בהצלחה`);
@@ -87,6 +100,37 @@
     renderTab(tab);
   }
 
+  // ---- automata track: exercise level and DFA editor (dfa-editor.js) ----
+  function levelBadge(ex) {
+    return ex && ex.level === 'university'
+      ? '<span class="tp-ext-badge">הרחבה לתואר ראשון</span>'
+      : '';
+  }
+
+  function dfaEditorSlot(ex, idx) {
+    return ex && ex.automaton_check
+      ? `<div class="tp-dfa-editor" id="dfa-editor-${Number(idx)}" aria-label="עורך DFA לתרגיל ${Number(idx) + 1}"></div>`
+      : '';
+  }
+
+  function mountDfaEditors() {
+    (moduleData.exercises || []).forEach((ex, idx) => {
+      const host = $(`#dfa-editor-${idx}`);
+      if (!host || !ex.automaton_check) return;
+      DfaEditor.mount(host, {
+        alphabet: ex.automaton_check.alphabet,
+        onCheck: async (dfa) => {
+          const res = await fetch('/automata/check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ module_id: getModuleIdFromURL(), exercise_index: idx, dfa }),
+          });
+          return res.json();
+        },
+      });
+    });
+  }
+
   // "### כותרת" entries in examples are section headings, the rest is course HTML
   function renderExample(ex) {
     const heading = typeof ex === 'string' && ex.match(/^#{1,6}\s+(.*)$/);
@@ -115,14 +159,19 @@ case 'exercises':
   container.innerHTML = (moduleData.exercises || [])
     .map((ex, idx) => `
       <div class="tp-exercise">
+        ${levelBadge(ex)}
         <p>${typeof ex === 'string' ? ex : ex.question}</p>
+        ${dfaEditorSlot(ex, idx)}
         <button class="tp-btn tp-btn--small show-solution" data-ex="${idx}">הצג פתרון</button>
         <pre class="tp-solution" id="solution-${idx}" style="display:none;"></pre>
       </div>
     `).join('') || "<p>אין תרגילים</p>";
 
-  // רינדור playground כרגיל
-  renderPlayground();
+  if (TRACK === 'python') {
+    renderPlayground();
+  } else {
+    mountDfaEditors();
+  }
 
   // חיבור הכפתורים
   $$('.show-solution').forEach(btn => {
@@ -284,7 +333,7 @@ function renderNavButtons(currentId) {
   if (btnPrev) {
     if (currentId > 1) {
       btnPrev.style.display = "";
-      btnPrev.onclick = () => { window.location.href = `/module/${currentId - 1}`; };
+      btnPrev.onclick = () => { window.location.href = moduleUrl(currentId - 1); };
     } else {
       btnPrev.style.display = "none";
     }
@@ -294,7 +343,7 @@ function renderNavButtons(currentId) {
   if (btnNext) {
     if (totalModules && currentId < totalModules) {
       btnNext.style.display = "";
-      btnNext.onclick = () => { window.location.href = `/module/${currentId + 1}`; };
+      btnNext.onclick = () => { window.location.href = moduleUrl(currentId + 1); };
     } else {
       btnNext.style.display = "none";
     }
