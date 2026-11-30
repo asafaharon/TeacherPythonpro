@@ -3,13 +3,13 @@ import json
 import logging
 from typing import Any, Dict, List
 
-from openai import OpenAI
+from openai import AsyncOpenAI
 
 from services.pda_simulator import run_pda
 
 logger = logging.getLogger(__name__)
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 
 def _normalize_symbol(symbol: Any, allow_epsilon: bool = True) -> str:
@@ -210,7 +210,7 @@ async def generate_pda(description: str) -> Dict[str, Any]:
     )
 
     try:
-        response = client.chat.completions.create(
+        response = await client.chat.completions.create(
             model="gpt-4.1",
             temperature=0.0,
             response_format={"type": "json_object"},

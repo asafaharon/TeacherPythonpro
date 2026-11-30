@@ -7,6 +7,7 @@ from typing import Any, Dict
 import logging
 
 from services.pda_service import generate_pda, simulate_pda_word
+from services.rate_limit import LIMIT_MESSAGE, request_limited
 from services.npda_tree_engine import run_npda_with_tree
 from services.pda_simulator import run_pda_first_choice
 
@@ -66,10 +67,16 @@ async def pda_page(request: Request) -> HTMLResponse:
 # ============================================================
 
 @router.post("/pda/generate", response_class=JSONResponse, tags=["PDA"])
-async def generate_pda_endpoint(description: str = Form(...)) -> JSONResponse:
+async def generate_pda_endpoint(request: Request, description: str = Form(...)) -> JSONResponse:
     """
     יוצר NPDA מתיאור שפה טבעית.
     """
+    if request_limited(request, "pda"):
+        return JSONResponse(
+            {"type": "none", "explanation": LIMIT_MESSAGE, "source": "rate_limit", "logic": "", "accuracy": 0},
+            status_code=429,
+        )
+
     try:
         logger.info("PDA generation requested. Description=%s", description)
         pda = await generate_pda(description)
@@ -182,10 +189,14 @@ async def simulate_pda_tree_endpoint(
 )
 async def generate_and_simulate_pda_tree_endpoint(
     payload: PdaGenerateAndTreeSimulationRequest,
+    request: Request,
 ) -> JSONResponse:
     """
     יוצר NPDA משפה טבעית ומריץ סימולציה עם עץ חישוב.
     """
+    if request_limited(request, "pda"):
+        return JSONResponse({"accepted": False, "error": LIMIT_MESSAGE}, status_code=429)
+
     try:
         logger.info(
             "Generate + NPDA TREE simulation requested. Word='%s'",

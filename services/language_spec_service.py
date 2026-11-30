@@ -1,8 +1,8 @@
 import json
 import os
-from openai import OpenAI
+from openai import AsyncOpenAI
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 """
 --------------------------------------------------------------------
@@ -17,7 +17,7 @@ client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 """
 
 
-def check_language_regularity(description: str) -> dict:
+async def check_language_regularity(description: str) -> dict:
     # מודלי o דורשים הגדרת מפתח developer במקום system
     developer_prompt = (
         "You are an expert in automata theory. "
@@ -34,7 +34,7 @@ def check_language_regularity(description: str) -> dict:
         "}\n"
     )
 
-    response = client.chat.completions.create(
+    response = await client.chat.completions.create(
         model="o3-mini",
         reasoning_effort="low",  # מבטיח מהירות מקסימלית (בזק) לצד דיוק מתמטי מירבי
         response_format={"type": "json_object"},  # אילוץ פלט בפורמט JSON תקין
@@ -47,7 +47,7 @@ def check_language_regularity(description: str) -> dict:
     return json.loads(response.choices[0].message.content)
 
 
-def build_language_spec(description: str) -> dict:
+async def build_language_spec(description: str) -> dict:
     """
     מקבל תיאור טבעי של שפה ומחזיר SPEC פורמלי בעברית בלבד.
     """
@@ -103,7 +103,7 @@ def build_language_spec(description: str) -> dict:
     # -----------------------------
     # GPT CALL
     # -----------------------------
-    response = client.chat.completions.create(
+    response = await client.chat.completions.create(
         model="gpt-4.1",
         temperature=0.0,
         response_format={"type": "json_object"},

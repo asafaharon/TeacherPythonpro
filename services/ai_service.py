@@ -1,29 +1,17 @@
 from fastapi.responses import JSONResponse
 from services.module_service import build_module_summary
-import os, time
-from openai import OpenAI
+from services.rate_limit import LIMIT_MESSAGE, client_ip, rate_limited
+import os
+from openai import AsyncOpenAI
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-
-RATE_LIMIT = {}   # ip -> [timestamps]
-WINDOW_SEC = 300  # 5 דקות
-MAX_REQS = 10     # מקסימום בקשות בחלון זמן
-
-def rate_limited(ip: str) -> bool:
-    now = time.time()
-    RATE_LIMIT[ip] = [t for t in RATE_LIMIT.get(ip, []) if now - t < WINDOW_SEC]
-    if len(RATE_LIMIT[ip]) >= MAX_REQS:
-        return True
-    RATE_LIMIT[ip].append(now)
-    return False
+client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 async def process_ai_question(req, data):
     question = (data.get("question") or "").strip()
     module_id = int(data.get("module_id") or 1)
 
-    ip = req.client.host if req.client else "unknown"
-    if rate_limited(ip):
-        return JSONResponse({"detail": "חרגת מהמגבלה (10 שאלות / 5 דקות)"}, status_code=429)
+    if rate_limited(client_ip(req), "ask_ai"):
+        return JSONResponse({"detail": LIMIT_MESSAGE}, status_code=429)
 
     if not question:
         return JSONResponse({"detail": "שאלה ריקה."}, status_code=400)
@@ -36,7 +24,7 @@ async def process_ai_question(req, data):
     user_msg = f"שאלה: {question}\n\nתקציר מודול:\n{summary}"
 
     try:
-        resp = client.chat.completions.create(
+        resp = await client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[
                 {"role": "system", "content": system_msg},

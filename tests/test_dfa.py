@@ -1,6 +1,6 @@
 import asyncio
 import json
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -120,10 +120,10 @@ SPEC_ONE_ERROR = {"accepted_examples": ["1", "01", "0"], "rejected_examples": ["
 @pytest.fixture
 def pipeline(monkeypatch, ends_with_1_dfa):
     mocks = {
-        "check_language_regularity": MagicMock(return_value={"is_regular": True, "reason": ""}),
-        "build_language_spec": MagicMock(return_value={"accepted_examples": ["1"], "rejected_examples": ["0"]}),
-        "build_dfa_from_spec": MagicMock(return_value=dict(ends_with_1_dfa)),
-        "repair_dfa": MagicMock(return_value=dict(ends_with_1_dfa)),
+        "check_language_regularity": AsyncMock(return_value={"is_regular": True, "reason": ""}),
+        "build_language_spec": AsyncMock(return_value={"accepted_examples": ["1"], "rejected_examples": ["0"]}),
+        "build_dfa_from_spec": AsyncMock(return_value=dict(ends_with_1_dfa)),
+        "repair_dfa": AsyncMock(return_value=dict(ends_with_1_dfa)),
     }
     for name, m in mocks.items():
         monkeypatch.setattr(automaton_service, name, m)
@@ -211,7 +211,7 @@ def test_repair_attempted_at_most_once_for_any_imperfect_score(pipeline, n_error
 
 def test_repair_dfa_calls_model_and_fixes_output(fake_openai):
     fake = fake_openai["automaton_service"].queue({"alphabet": ["0"], "states": ["q0"], "start_state": "q0", "accept_states": ["TRAP"]})
-    fixed = automaton_service.repair_dfa("desc", {"a": 1}, {"states": []}, [{"type": "false_accept"}])
+    fixed = asyncio.run(automaton_service.repair_dfa("desc", {"a": 1}, {"states": []}, [{"type": "false_accept"}]))
     assert fixed["transitions"]["q0"] == {"0": "TRAP"} and fixed["accept_states"] == []
     assert "false_accept" in fake.calls[0]["messages"][1]["content"]
 
@@ -226,21 +226,21 @@ def test_dead_code_removed():
 
 def test_build_dfa_from_spec_fixes_model_output(fake_openai):
     fake_openai["automaton_service"].queue({"alphabet": ["0"], "states": ["q0"], "start_state": "q0", "transitions": {}})
-    dfa = automaton_service.build_dfa_from_spec({"alphabet": ["0"]})
+    dfa = asyncio.run(automaton_service.build_dfa_from_spec({"alphabet": ["0"]}))
     assert dfa["transitions"]["q0"] == {"0": "TRAP"}
 
 
 def test_language_spec_defaults(fake_openai):
     from services.language_spec_service import build_language_spec
     fake_openai["language_spec_service"].queue({"alphabet": ["a"]})
-    spec = build_language_spec("x")
+    spec = asyncio.run(build_language_spec("x"))
     assert spec["accepted_examples"] == [] and spec["formal_rules"] == [] and spec["alphabet"] == ["a"]
 
 
 def test_check_regularity_uses_o_model_params(fake_openai):
     from services.language_spec_service import check_language_regularity
     fake = fake_openai["language_spec_service"].queue({"is_regular": True, "reason": "r"})
-    assert check_language_regularity("x") == {"is_regular": True, "reason": "r"}
+    assert asyncio.run(check_language_regularity("x")) == {"is_regular": True, "reason": "r"}
     call = fake.calls[0]
     assert call["model"] == "o3-mini"
     assert call["reasoning_effort"] == "low"

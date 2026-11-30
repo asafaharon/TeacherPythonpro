@@ -4,10 +4,11 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
+from services.rate_limit import LIMIT_MESSAGE, request_limited
 from services.tm_service import generate_tm_from_nl
 from services.tm_simulator import (
     init_config,
@@ -56,12 +57,15 @@ async def tm_page(request: Request):
 
 
 @router.post("/generate")
-async def tm_generate(payload: GenerateRequest):
+async def tm_generate(payload: GenerateRequest, request: Request):
     """
     Generate a TM spec from natural language (the core product behavior).
     """
+    if request_limited(request, "tm"):
+        return JSONResponse({"ok": False, "message": LIMIT_MESSAGE}, status_code=429)
+
     try:
-        spec = generate_tm_from_nl(
+        spec = await generate_tm_from_nl(
             language_description=payload.language_description,
             alphabet_hint=payload.alphabet_hint,
         )

@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Request, Form
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from services.automaton_service import generate_automaton_html
+from services.rate_limit import LIMIT_MESSAGE, request_limited
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -16,5 +17,7 @@ async def automaton_page(request: Request):
 
 @router.post("/generate_automaton", response_class=HTMLResponse)
 async def generate_automaton(request: Request, description: str = Form(...)):
+    if request_limited(request, "automaton"):
+        return JSONResponse({"detail": LIMIT_MESSAGE}, status_code=429)
     html_result = await generate_automaton_html(description)
     return html_result

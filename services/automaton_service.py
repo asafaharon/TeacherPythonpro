@@ -2,12 +2,12 @@ import os
 import json
 import logging
 from fastapi.responses import JSONResponse
-from openai import OpenAI
+from openai import AsyncOpenAI
 from services.language_spec_service import build_language_spec, check_language_regularity
 from services.dfa_validator import validate_dfa_against_spec
 
 logger = logging.getLogger(__name__)
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 """
 ====================================================================
@@ -85,7 +85,7 @@ def validate_and_fix_dfa(raw: dict) -> dict:
 # -----------------------------------------------------------
 # Build DFA from SPEC
 # -----------------------------------------------------------
-def build_dfa_from_spec(spec: dict) -> dict:
+async def build_dfa_from_spec(spec: dict) -> dict:
     system_prompt = (
         "You are an expert in automata theory and DFA construction. "
         "Think and reason internally in ENGLISH only. "
@@ -118,7 +118,7 @@ def build_dfa_from_spec(spec: dict) -> dict:
         "}\n"
     )
 
-    response = client.chat.completions.create(
+    response = await client.chat.completions.create(
         model="gpt-4.1",
         temperature=0.0,
         response_format={"type": "json_object"},
@@ -135,7 +135,7 @@ def build_dfa_from_spec(spec: dict) -> dict:
 # -----------------------------------------------------------
 # Repair DFA
 # -----------------------------------------------------------
-def repair_dfa(description: str, spec: dict, dfa: dict, errors: list) -> dict:
+async def repair_dfa(description: str, spec: dict, dfa: dict, errors: list) -> dict:
     system_prompt = (
         "You are an expert in repairing incorrect DFAs. "
         "Think internally in ENGLISH, but OUTPUT all explanations in HEBREW. "
@@ -152,7 +152,7 @@ def repair_dfa(description: str, spec: dict, dfa: dict, errors: list) -> dict:
         "The explanation and logic MUST be in Hebrew."
     )
 
-    response = client.chat.completions.create(
+    response = await client.chat.completions.create(
         model="gpt-4.1",
         temperature=0.0,
         response_format={"type": "json_object"},
@@ -183,7 +183,7 @@ async def generate_automaton_html(description: str) -> JSONResponse:
     logger.info("New automaton request: %s", description)
 
     # 0️⃣ בדיקת רגולריות
-    regularity = check_language_regularity(description)
+    regularity = await check_language_regularity(description)
     logger.info("Regularity check: %s", regularity)
 
     if not regularity.get("is_regular", False):
@@ -197,8 +197,8 @@ async def generate_automaton_html(description: str) -> JSONResponse:
         })
 
     # 1️⃣ בניית SPEC  2️⃣ בניית DFA ראשוני  3️⃣ אימות מול הדוגמאות
-    spec = build_language_spec(description)
-    dfa = build_dfa_from_spec(spec)
+    spec = await build_language_spec(description)
+    dfa = await build_dfa_from_spec(spec)
     validation = validate_dfa_against_spec(dfa, spec)
     logger.info("Validation result: %s", validation)
     source = "model"
@@ -206,7 +206,7 @@ async def generate_automaton_html(description: str) -> JSONResponse:
     # 4️⃣ ניסיון Repair יחיד כשהציון נמוך מ-STRICT; שומרים את התוצאה הטובה מבין השתיים
     if validation["score"] < STRICT_THRESHOLD:
         try:
-            repaired = repair_dfa(description, spec, dfa, validation["errors"])
+            repaired = await repair_dfa(description, spec, dfa, validation["errors"])
             validation2 = validate_dfa_against_spec(repaired, spec)
             logger.info("Repair result: %s", validation2)
             if validation2["score"] > validation["score"]:

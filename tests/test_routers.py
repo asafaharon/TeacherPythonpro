@@ -1,7 +1,7 @@
 import copy
 import json
 import warnings
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -102,9 +102,9 @@ def test_ask_ai_bad_module_id_is_400(client):
 
 @pytest.fixture
 def dfa_pipeline(monkeypatch, ends_with_1_dfa):
-    monkeypatch.setattr(automaton_service, "check_language_regularity", MagicMock(return_value={"is_regular": True}))
-    monkeypatch.setattr(automaton_service, "build_language_spec", MagicMock(return_value={"accepted_examples": ["1"], "rejected_examples": ["0"]}))
-    monkeypatch.setattr(automaton_service, "build_dfa_from_spec", MagicMock(return_value=dict(ends_with_1_dfa)))
+    monkeypatch.setattr(automaton_service, "check_language_regularity", AsyncMock(return_value={"is_regular": True}))
+    monkeypatch.setattr(automaton_service, "build_language_spec", AsyncMock(return_value={"accepted_examples": ["1"], "rejected_examples": ["0"]}))
+    monkeypatch.setattr(automaton_service, "build_dfa_from_spec", AsyncMock(return_value=dict(ends_with_1_dfa)))
 
 
 def test_generate_automaton_ok(client, dfa_pipeline):
@@ -115,7 +115,7 @@ def test_generate_automaton_ok(client, dfa_pipeline):
 
 
 def test_generate_automaton_non_regular(client, monkeypatch):
-    monkeypatch.setattr(automaton_service, "check_language_regularity", MagicMock(return_value={"is_regular": False, "reason": "r"}))
+    monkeypatch.setattr(automaton_service, "check_language_regularity", AsyncMock(return_value={"is_regular": False, "reason": "r"}))
     body = client.post("/generate_automaton", data={"description": "a^n b^n"}).json()
     assert body["status"] == "non_regular_language" and body["type"] == "none"
 

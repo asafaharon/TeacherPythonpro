@@ -6,6 +6,7 @@ so a dummy key is set before anything is imported, and an autouse fixture replac
 each `client` with a fake. A test that triggers an OpenAI call it did not script
 fails loudly instead of reaching the network.
 """
+import asyncio
 import json
 import os
 from types import SimpleNamespace
@@ -28,6 +29,7 @@ class FakeCompletions:
         self.name = name
         self.responses = []
         self.calls = []
+        self.delay = 0.0
 
     def queue(self, *responses):
         """Queue responses: a str/dict becomes message content, an Exception is raised."""
@@ -35,8 +37,10 @@ class FakeCompletions:
             self.responses.append(json.dumps(r, ensure_ascii=False) if isinstance(r, dict) else r)
         return self
 
-    def create(self, **kwargs):
+    async def create(self, **kwargs):
         self.calls.append(kwargs)
+        if self.delay:
+            await asyncio.sleep(self.delay)  # simulate network latency without blocking the loop
         if not self.responses:
             raise AssertionError(f"Unexpected OpenAI call in {self.name}")
         r = self.responses.pop(0)
@@ -70,12 +74,12 @@ def fake_openai(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def reset_in_memory_state():
-    from services import ai_service, module_service
+    from services import module_service, rate_limit
 
-    ai_service.RATE_LIMIT.clear()
+    rate_limit.RATE_LIMIT.clear()
     module_service.MODULE_SUMMARY_CACHE.clear()
     yield
-    ai_service.RATE_LIMIT.clear()
+    rate_limit.RATE_LIMIT.clear()
     module_service.MODULE_SUMMARY_CACHE.clear()
 
 

@@ -215,6 +215,13 @@
         body: new URLSearchParams({ description }),
       });
 
+      if (res.status === 429) {
+        const body = await res.json().catch(() => ({}));
+        loadingEl.classList.add("hidden");
+        errorBox.textContent = body.detail || "חרגת ממגבלת הבקשות. נסה שוב מאוחר יותר.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
       if (!res.ok) {
         throw new Error("Response not OK: " + res.status + " " + res.statusText);
       }

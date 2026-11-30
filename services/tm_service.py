@@ -5,12 +5,12 @@ import os
 import re
 from typing import Any, Dict, Tuple
 
-from openai import OpenAI
+from openai import AsyncOpenAI
 
 from services.tm_simulator import validate_tm_spec, TMSpecError
 
 logger = logging.getLogger(__name__)
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 MODEL_NAME = os.getenv("TM_MODEL", "gpt-4o-mini")
 
@@ -78,15 +78,15 @@ def _build_prompts(language_description: str, alphabet_hint: str | None) -> Tupl
     return system_prompt, user_prompt
 
 
-def generate_tm_from_nl(language_description: str, alphabet_hint: str | None = None) -> Dict[str, Any]:
+async def generate_tm_from_nl(language_description: str, alphabet_hint: str | None = None) -> Dict[str, Any]:
     """
     Generate a TM spec from natural language description.
     Performs validation and one repair attempt if needed.
     """
     system_prompt, user_prompt = _build_prompts(language_description, alphabet_hint)
 
-    def call(messages):
-        resp = client.chat.completions.create(
+    async def call(messages):
+        resp = await client.chat.completions.create(
             model=MODEL_NAME,
             messages=messages,
             temperature=0.2,
@@ -96,7 +96,7 @@ def generate_tm_from_nl(language_description: str, alphabet_hint: str | None = N
 
     raw = ""
     try:
-        raw = call(
+        raw = await call(
             [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
@@ -129,7 +129,7 @@ def generate_tm_from_nl(language_description: str, alphabet_hint: str | None = N
         )
 
         try:
-            raw2 = call(
+            raw2 = await call(
                 [
                     {"role": "system", "content": repair_system},
                     {"role": "user", "content": user_prompt},
