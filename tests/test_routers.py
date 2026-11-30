@@ -12,11 +12,15 @@ from services.tm_language_library import get_language
 
 # ================= pages =================
 
-@pytest.mark.parametrize("path", ["/", "/modules", "/module/1", "/module/19", "/dashboard", "/automaton", "/pda", "/tm"])
+@pytest.mark.parametrize("path", ["/", "/modules", "/module/1", "/module/19", "/automaton", "/pda", "/tm"])
 def test_pages_return_200(client, path):
     r = client.get(path)
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("text/html")
+
+
+def test_dashboard_is_hidden_until_there_is_real_data(client):
+    assert client.get("/dashboard").status_code == 404
 
 
 def test_module_page_passes_module_id(client):
