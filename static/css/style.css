@@ -504,3 +504,7 @@ pre code{direction:ltr; text-align:left;}
 }
 
 
+
+/* הודעות הרצה של פייתון בדפדפן (py-runner) */
+.tp-stderr { color: #fca5a5; }
+.tp-run-message { display: block; margin-top: 8px; color: #fde68a; white-space: pre-wrap; direction: rtl; text-align: right; }

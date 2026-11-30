@@ -156,6 +156,9 @@ case 'ai':
   }
 }
 
+  // Python runs in the browser (Pyodide in a Web Worker, see py-runner.js).
+  let pyRunner = null;
+
   function renderPlayground() {
     const container = $('#playground-container');
     if (!container) return;
@@ -163,17 +166,21 @@ case 'ai':
     container.innerHTML = `
       <section id="playground" class="tp-playground tp-card" aria-label="עורך קוד והרצה">
         <div class="tp-playground__toolbar">
-          <div class="tp-toolbar__left"><strong>עורך קוד</strong></div>
+          <div class="tp-toolbar__left"><strong>עורך קוד</strong> <span id="run-status" class="tp-muted" aria-live="polite"></span></div>
           <div class="tp-toolbar__right">
             <button id="run-code" class="tp-btn tp-btn--primary" type="button">▶ הרץ קוד</button>
+            <button id="stop-code" class="tp-btn" type="button" disabled>⏹ עצור</button>
             <button id="clear-output" class="tp-btn tp-btn--ghost" type="button">נקה פלט</button>
           </div>
         </div>
         <div class="tp-playground__grid">
           <div id="editor" class="tp-editor" aria-label="Ace Editor"></div>
           <div class="tp-output">
+            <label for="program-input" class="tp-output__header"><strong>קלט לתוכנית</strong>
+              <span class="tp-muted">(שורה אחת לכל קריאה ל-input)</span></label>
+            <textarea id="program-input" class="tp-textarea" rows="3" dir="auto"></textarea>
             <div class="tp-output__header"><strong>פלט</strong></div>
-            <pre id="output" class="tp-terminal" dir="ltr"></pre>
+            <pre id="output" class="tp-terminal" dir="ltr" aria-live="polite"></pre>
           </div>
         </div>
       </section>
@@ -184,23 +191,55 @@ case 'ai':
     editor.session.setMode("ace/mode/python");
     editor.setOptions({ enableBasicAutocompletion: true, enableLiveAutocompletion: true });
 
-    $('#run-code').addEventListener("click", async () => {
-      const code = editor.getValue();
-      try {
-        const res = await fetch("/run", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code })
-        });
-        const data = await res.json();
-        $('#output').textContent = data.output || data.error || "לא התקבל פלט";
-      } catch (err) {
-        $('#output').textContent = "❌ שגיאה בהרצה: " + err.message;
+    if (!pyRunner) pyRunner = new PyRunner({ timeoutMs: PyErrors.TIMEOUT_SECONDS * 1000 });
+    const output = $('#output');
+    const status = $('#run-status');
+    const runBtn = $('#run-code');
+    const stopBtn = $('#stop-code');
+
+    const append = (text, cls) => {
+      const span = document.createElement('span');
+      if (cls) span.className = cls;
+      span.textContent = text;
+      output.appendChild(span);
+    };
+
+    runBtn.addEventListener("click", async () => {
+      if (pyRunner.running) return;
+      output.textContent = "";
+      runBtn.disabled = true;
+      stopBtn.disabled = false;
+
+      const result = await pyRunner.run(
+        editor.getValue(),
+        PyErrors.splitInputLines($('#program-input').value),
+        {
+          onOutput: (text, stream) => append(text, stream === 'stderr' ? 'tp-stderr' : ''),
+          onStatus: (s) => { status.textContent = s === 'loading' ? PyErrors.MESSAGES.loading : '▶ רץ…'; },
+        }
+      );
+
+      status.textContent = "";
+      runBtn.disabled = false;
+      stopBtn.disabled = true;
+      const message = {
+        ok: null,
+        timeout: PyErrors.MESSAGES.timeout,
+        stopped: PyErrors.MESSAGES.stopped,
+        load_error: PyErrors.MESSAGES.loadError,
+        error: PyErrors.formatPythonError(result.traceback),
+      }[result.status];
+      if (message) {
+        if (output.textContent && !output.textContent.endsWith("\n")) append("\n");
+        append(message, 'tp-run-message');
       }
+      if (result.status === 'ok' && !output.textContent) append("(התוכנית לא הדפיסה דבר)", 'tp-muted');
     });
 
+    stopBtn.addEventListener("click", () => pyRunner.stop());
+
     $('#clear-output').addEventListener("click", () => {
-      $('#output').textContent = "";
+      output.textContent = "";
     });
   }
 // החלף את כל הפונקציה renderNavButtons בזה:
