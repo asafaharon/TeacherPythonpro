@@ -47,9 +47,8 @@
 
       $('#module-title').textContent = moduleData.title || `מודול ${id}`;
       $('#module-id').textContent = `#${moduleData.id || id}`;
-      $('#tab-content').innerHTML = `<p class="tp-muted">בחרו כרטיסייה כדי להציג תוכן.</p>`;
-
       renderNavButtons(id);
+      activateTab(currentTab);
 
 
       console.info(`[module] ✅ מודול ${id} נטען בהצלחה`);
@@ -67,18 +66,32 @@
       const btn = ev.target.closest('.tp-tab');
       if (!btn) return;
 
-      $$('.tp-tab').forEach(b => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-
-      const tab = btn.dataset.tab || 'theory';
-      currentTab = tab;
-      renderTab(tab);
+      activateTab(btn.dataset.tab || 'theory');
     });
+  }
+
+  function activateTab(tab) {
+    currentTab = tab;
+    $$('.tp-tab').forEach(b => {
+      const active = b.dataset.tab === tab;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    renderTab(tab);
+  }
+
+  // "### כותרת" entries in examples are section headings, the rest is course HTML
+  function renderExample(ex) {
+    const heading = typeof ex === 'string' && ex.match(/^#{1,6}\s+(.*)$/);
+    if (heading) return `<h3 class="tp-md-h3">${escapeHtml(heading[1])}</h3>`;
+    return `<div class="tp-example">${ex}</div>`;
   }
 function renderTab(tab) {
   if (!moduleData) return;
   const container = $('#tab-content');
   if (!container) return;
+
+  if (tab !== 'exercises') removePlayground();
 
   switch (tab) {
     case 'theory':
@@ -87,7 +100,7 @@ function renderTab(tab) {
 
     case 'examples':
       container.innerHTML = (moduleData.examples || [])
-        .map(ex => `<div class="tp-example">${ex}</div>`)
+        .map(renderExample)
         .join('') || "<p>אין דוגמאות</p>";
       break;
 
@@ -158,6 +171,13 @@ case 'ai':
 
   // Python runs in the browser (Pyodide in a Web Worker, see py-runner.js).
   let pyRunner = null;
+
+  function removePlayground() {
+    if (pyRunner && pyRunner.running) pyRunner.stop();
+    if (editor) { editor.destroy(); editor = null; }
+    const container = $('#playground-container');
+    if (container) container.innerHTML = '';
+  }
 
   function renderPlayground() {
     const container = $('#playground-container');
