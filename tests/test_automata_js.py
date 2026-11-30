@@ -78,7 +78,8 @@ def test_progress_text_and_solved_prefix():
         const empty = H.progressText(p, unit);
         p.markVisited('automata-2'); p.saveQuizScore('automata-2', 0, 7, 10);
         p.markSolved('a2-01'); p.markSolved('a2-04'); p.markSolved('a2-04'); p.markSolved('a1-01'); p.markSolved('a12-01');
-        return [empty, H.progressText(p, unit), p.isSolved('a2-04'), p.isSolved('a2-05'),
+        const p1 = P.createProgress(P.memoryStorage()); p1.markSolved('a2-02');
+        return [empty, H.progressText(p, unit), H.progressText(p1, unit), p.isSolved('a2-04'), p.isSolved('a2-05'),
                 p.solvedWithPrefix('a1-'), p.getLastTab('x'), p.setLastTab('x', 'lab'), p.getLastTab('x')];
     """)
-    assert out == ["", "✓ נפתחה · שאלון 7/10 · 2 תרגילים נפתרו", True, False, 1, "theory", True, "lab"]
+    assert out == ["", "✓ נפתחה · שאלון 7/10 · 2 תרגילים נפתרו", "תרגיל אחד נפתר", True, False, 1, "theory", True, "lab"]

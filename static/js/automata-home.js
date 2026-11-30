@@ -24,7 +24,7 @@
     if (progress.isVisited(key)) parts.push('✓ נפתחה');
     progress.quizScores(key).forEach(s => parts.push(`שאלון ${Number(s.score)}/${Number(s.total)}`));
     const solved = progress.solvedWithPrefix(`a${Number(unit.id)}-`);
-    if (solved) parts.push(`${solved} תרגילים נפתרו`);
+    if (solved) parts.push(solved === 1 ? 'תרגיל אחד נפתר' : `${solved} תרגילים נפתרו`);
     return parts.join(' · ');
   }
 

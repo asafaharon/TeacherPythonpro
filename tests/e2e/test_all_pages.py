@@ -62,6 +62,14 @@ def _prepare(page, server, state):
     if state == "automata-exercises":
         page.locator('.tp-tab[data-tab="exercises"]').click()
         page.locator("#dfa-editor-a1-01 tbody tr").first.wait_for()
+    elif state == "unit2-exercises":
+        page.locator('.tp-tab[data-tab="exercises"]').click()
+        page.locator("#dfa-editor-a2-10 tbody tr").first.wait_for()
+        page.locator("#ex-a2-01 .show-hint").click()
+    elif state == "unit2-quiz":
+        page.locator('.tp-tab[data-tab="quiz"]').click()
+        page.locator("#finish-quiz").click()
+        page.locator("#explanation-0").wait_for()
     elif state == "automata-lab":
         page.locator('.tp-tab[data-tab="lab"]').click()
         page.locator(".tp-lab-link").first.wait_for()
@@ -100,6 +108,7 @@ SCANS = {
     "pda": "/pda", "pda-result": "/pda", "tm": "/tm", "tm-example": "/tm",
     "automata": "/automata/module/1", "automata-exercises": "/automata/module/1", "automata-lab": "/automata/module/1",
     "track-home": "/automata", "track-exercises": "/automata/exercises",
+    "unit2-exercises": "/automata/module/2", "unit2-quiz": "/automata/module/2",
 }
 
 
@@ -107,7 +116,7 @@ SCANS = {
 def test_accessibility_scan(page, server, name):
     page.goto(server + SCANS[name])
     page.wait_for_load_state("networkidle")
-    if name.startswith(("module", "automata")):
+    if name.startswith(("module", "automata", "unit")):
         page.locator("#tab-content > *").first.wait_for()
     _prepare(page, server, name)
     wait_for_tailwind(page)

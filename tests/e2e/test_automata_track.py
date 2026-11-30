@@ -1,0 +1,225 @@
+"""Automata track pages: /automata, /automata/exercises, unit tabs (hints, NFA editor, fix, lab, quiz)."""
+import json
+from pathlib import Path
+from urllib.parse import quote
+
+import pytest
+from playwright.sync_api import expect
+
+pytestmark = pytest.mark.e2e
+
+TRACK = Path(__file__).resolve().parents[2] / "static" / "content" / "automata"
+INDEX = json.loads((TRACK / "index.json").read_text(encoding="utf-8"))
+ALL = [ex for u in INDEX for ex in json.loads((TRACK / f"module-{u['id']}" / "module.json").read_text(encoding="utf-8"))["exercises"]]
+
+
+def card(page, ex_id):
+    return page.locator(f"#ex-{ex_id}")
+
+
+# ---------------- /automata ----------------
+
+def test_track_home_units_level_filter_and_rtl(page, server, console_errors):
+    page.goto(server + "/automata")
+    units = page.locator(".tp-unit")
+    expect(units).to_have_count(len(INDEX))
+    expect(units.first).to_contain_text("אוטומט סופי דטרמיניסטי (DFA)")
+    expect(units.first).to_contain_text("8 תרגילי תיכון · 8 תרגילי תואר ראשון")
+    assert page.evaluate("getComputedStyle(document.querySelector('#units-list')).direction") == "rtl"
+
+    page.locator('#level-filters button[data-level="university"]').click()
+    expect(page.locator('#level-filters button[data-level="university"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator('#level-filters button[data-level="all"]')).to_have_attribute("aria-pressed", "false")
+    expect(units.first).to_contain_text("8 תרגילים ברמת תואר ראשון")
+
+    page.locator(".tp-unit a").nth(1).click()
+    expect(page).to_have_url(server + "/automata/module/2")
+    expect(page.locator("#module-title")).to_have_text("אוטומט לא-דטרמיניסטי (NFA) ומעברי ε")
+    assert console_errors == []
+
+
+def test_progress_marks_on_track_home(page, server, console_errors):
+    page.goto(server + "/automata")
+    expect(page.locator(".tp-unit").first.locator(".tp-progress-badge")).to_have_count(0)
+
+    # solve exercise a1-01 from the exercises page, then open unit 2
+    page.goto(server + "/automata/exercises?q=a1-01")
+    editor = page.locator("#dfa-editor-a1-01")
+    editor.locator(".dfa-states").fill("s, yes")
+    editor.locator(".dfa-apply").click()
+    editor.get_by_label("מצב מקבל: yes").check()
+    editor.locator('select.dfa-target[data-from="s"][data-symbol="1"]').select_option("yes")
+    editor.locator('select.dfa-target[data-from="yes"][data-symbol="0"]').select_option("yes")
+    editor.locator('select.dfa-target[data-from="yes"][data-symbol="1"]').select_option("yes")
+    editor.locator(".dfa-check").click()
+    expect(editor.locator(".tp-dfa-result")).to_contain_text("✅ נכון!")
+    expect(card(page, "a1-01").locator(".tp-solved-badge")).to_be_visible()
+    page.goto(server + "/automata/module/2")
+    expect(page.locator("#tab-content h2").first).to_be_visible()
+
+    page.goto(server + "/automata")
+    expect(page.locator(".tp-unit").nth(0).locator(".tp-progress-badge")).to_have_text("תרגיל אחד נפתר")
+    expect(page.locator(".tp-unit").nth(1).locator(".tp-progress-badge")).to_have_text("✓ נפתחה")
+    assert console_errors == []
+
+
+# ---------------- /automata/exercises ----------------
+
+def test_exercises_page_filters_and_search(page, server, console_errors):
+    page.goto(server + "/automata/exercises")
+    cards = page.locator("#exercises-list .tp-exercise")
+    count = page.locator("#results-count")
+    expect(cards).to_have_count(len(ALL))
+    expect(count).to_have_text(f"נמצאו {len(ALL)} תרגילים מתוך {len(ALL)}")
+
+    page.locator("#filter-unit").select_option("2")
+    expect(cards).to_have_count(sum(ex["id"].startswith("a2-") for ex in ALL))
+    page.locator("#filter-level").select_option("university")
+    expect(cards).to_have_count(sum(ex["id"].startswith("a2-") and ex["level"] == "university" for ex in ALL))
+    page.locator("#filter-kind").select_option("proof")
+    expect(cards).to_have_count(2)
+    expect(cards.first.locator(".tp-kind-badge")).to_have_text("הוכחה")
+
+    page.locator("#filter-unit").select_option("all")
+    page.locator("#filter-level").select_option("all")
+    page.locator("#filter-kind").select_option("all")
+    page.locator("#filter-search").fill("שמתחלקים ב-5")
+    expect(cards).to_have_count(1)
+    expect(cards.first).to_have_attribute("id", "ex-a1-14")
+
+    page.locator("#filter-search").fill("אין כזה תרגיל")
+    expect(cards).to_have_count(0)
+    expect(page.locator("#exercises-list")).to_contain_text("לא נמצאו תרגילים")
+    expect(count).to_have_text(f"נמצאו 0 תרגילים מתוך {len(ALL)}")
+    assert console_errors == []
+
+
+def test_url_presets_filters(page, server):
+    page.goto(server + "/automata/exercises?unit=1&kind=fix")
+    expect(page.locator("#filter-unit")).to_have_value("1")
+    expect(page.locator("#filter-kind")).to_have_value("fix")
+    expect(page.locator("#exercises-list .tp-exercise")).to_have_count(2)
+
+
+def test_hints_open_one_at_a_time_then_solution(page, server, console_errors):
+    page.goto(server + "/automata/exercises?q=a2-01")
+    c = card(page, "a2-01")
+    hint_btn = c.locator(".show-hint")
+    expect(hint_btn).to_have_text("💡 רמז 1 מתוך 3")
+    expect(c.locator(".tp-hint-item")).to_have_count(0)
+    hint_btn.click()
+    expect(c.locator(".tp-hint-item")).to_have_count(1)
+    expect(hint_btn).to_have_text("💡 רמז 2 מתוך 3")
+    hint_btn.click()
+    hint_btn.click()
+    expect(c.locator(".tp-hint-item")).to_have_count(3)
+    expect(hint_btn).to_have_text("אין עוד רמזים")
+    expect(hint_btn).to_be_disabled()
+
+    solution = c.locator("#solution-a2-01")
+    expect(solution).to_be_hidden()
+    c.locator(".show-solution").click()
+    expect(solution).to_be_visible()
+    expect(solution).to_contain_text("השפה: המילים שמסתיימות ב-01.")
+    expect(c.locator(".show-solution")).to_have_attribute("aria-expanded", "true")
+    assert console_errors == []
+
+
+def test_nfa_editor_checks_an_nfa(page, server, console_errors):
+    page.goto(server + "/automata/exercises?q=a2-04")
+    editor = page.locator("#dfa-editor-a2-04")
+    expect(editor.locator(".tp-editor-kind")).to_have_text("עורך NFA")
+    editor.locator(".dfa-states").fill("p q r")
+    editor.locator(".dfa-apply").click()
+    editor.get_by_label("מצב מקבל: r").check()
+
+    def cell(frm, sym, text):
+        editor.locator(f'input.nfa-targets[data-from="{frm}"][data-symbol="{sym}"]').fill(text)
+
+    cell("p", "0", "p")
+    cell("p", "1", "p q")
+    cell("q", "0", "r")
+    result = editor.locator(".tp-dfa-result")
+    editor.locator(".dfa-check").click()
+    expect(result).to_have_text('❌ עדיין לא: המילה "11" צריכה להתקבל, אבל האוטומט שלך דוחה אותה.')
+    cell("q", "1", "r")
+    editor.locator(".dfa-check").click()
+    expect(result).to_contain_text("✅ נכון!")
+
+    cell("q", "1", "r ghost")
+    editor.locator(".dfa-check").click()
+    expect(result).to_have_text("⚠️ מעבר למצב שלא הוגדר: ghost")
+    # the browser logs the 400 that carries this message; it is the expected answer here
+    assert [e for e in console_errors if "status of 400" not in e] == []
+
+
+def test_epsilon_column_only_when_allowed(page, server):
+    page.goto(server + "/automata/exercises?q=a2-10")
+    editor = page.locator("#dfa-editor-a2-10")
+    expect(editor.locator(".tp-editor-kind")).to_have_text("עורך NFA (מותרים מעברי ε)")
+    expect(editor.locator("thead th")).to_have_text(["מצב", "התחלה", "מקבל", "עם 0", "עם 1", "עם ε"])
+    page.goto(server + "/automata/exercises?q=a2-04")
+    expect(page.locator("#dfa-editor-a2-04 thead th")).to_have_count(5)
+
+
+# ---------------- unit page ----------------
+
+def test_fix_exercise_starts_from_the_wrong_automaton(page, server, console_errors):
+    page.goto(server + "/automata/module/1")
+    page.locator('.tp-tab[data-tab="exercises"]').click()
+    editor = page.locator("#dfa-editor-a1-08")
+    expect(editor.locator(".dfa-states")).to_have_value("n, y")
+    expect(editor.locator('select.dfa-target[data-from="y"][data-symbol="1"]')).to_have_value("n")
+    result = editor.locator(".tp-dfa-result")
+    editor.locator(".dfa-check").click()
+    expect(result).to_have_text('❌ עדיין לא: המילה "01" צריכה להתקבל, אבל האוטומט שלך דוחה אותה.')
+    editor.locator('select.dfa-target[data-from="y"][data-symbol="1"]').select_option("y")
+    editor.locator(".dfa-check").click()
+    expect(result).to_contain_text("✅ נכון!")
+    # transition tables stay left-to-right inside the RTL page
+    assert page.evaluate("getComputedStyle(document.querySelector('#dfa-editor-a1-08 table')).direction") == "ltr"
+    assert console_errors == []
+
+
+def test_complete_table_exercise_is_prefilled(page, server):
+    page.goto(server + "/automata/module/2")
+    page.locator('.tp-tab[data-tab="exercises"]').click()
+    editor = page.locator("#dfa-editor-a2-07")
+    expect(editor.locator("tbody tr")).to_have_count(4)
+    expect(editor.locator('select.dfa-target[data-from="S"][data-symbol="1"]')).to_have_value("ST")
+    expect(editor.locator('select.dfa-target[data-from="SU"][data-symbol="0"]')).to_have_value("")
+    expect(editor.get_by_label("מצב מקבל: STU")).to_be_checked()
+
+
+def test_lab_tab_prefills_the_lab_page(page, server, console_errors):
+    page.goto(server + "/automata/module/2")
+    page.locator('.tp-tab[data-tab="lab"]').click()
+    link = page.locator(".tp-lab-link").first
+    description = "מילים מעל {0,1} שהתו השני מהסוף שלהן הוא 1"
+    expect(link).to_have_attribute("href", "/automaton?description=" + quote(description, safe=""))
+    link.click()
+    expect(page).to_have_url(server + "/automaton?description=" + quote(description, safe=""))
+    expect(page.locator("#description")).to_have_value(description)
+    expect(page.locator("#result")).to_be_hidden()  # nothing is generated until the student asks
+    assert console_errors == []
+
+
+def test_quiz_shows_explanations(page, server, console_errors):
+    page.goto(server + "/automata/module/2")
+    page.locator('.tp-tab[data-tab="quiz"]').click()
+    expect(page.locator(".tp-question")).to_have_count(10)
+    expect(page.locator("#explanation-0")).to_be_hidden()
+    page.locator('input[name="q0"][value="1"]').check()
+    page.locator("#finish-quiz").click()
+    expect(page.locator("#feedback-0")).to_have_text("נכון ✅")
+    expect(page.locator("#explanation-0")).to_be_visible()
+    expect(page.locator("#explanation-0")).to_contain_text("הסבר: זו ההגדרה")
+    expect(page.locator("#quiz-result")).to_have_text("ענית נכון על 1 מתוך 10 שאלות.")
+    assert console_errors == []
+
+
+def test_python_module_has_no_lab_tab(page, server):
+    page.goto(server + "/module/1")
+    expect(page.locator("#tab-content > *").first).to_be_visible()
+    expect(page.locator('.tp-tab[data-tab="lab"]')).to_be_hidden()
+    expect(page.locator('.tp-tab[data-tab="ai"]')).to_be_visible()
