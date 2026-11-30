@@ -57,7 +57,7 @@ async def pda_page(request: Request) -> HTMLResponse:
     """
     דף ה-UI למחולל אוטומט מחסנית (PDA).
     """
-    return templates.TemplateResponse("pda.html", {"request": request})
+    return templates.TemplateResponse(request, "pda.html")
 
 
 # ============================================================

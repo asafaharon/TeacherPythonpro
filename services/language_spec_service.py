@@ -18,7 +18,8 @@ client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 
 def check_language_regularity(description: str) -> dict:
-    system_prompt = (
+    # מודלי o דורשים הגדרת מפתח developer במקום system
+    developer_prompt = (
         "You are an expert in automata theory. "
         "Determine whether the described language is REGULAR. "
         "Answer ONLY in valid JSON."
@@ -34,11 +35,11 @@ def check_language_regularity(description: str) -> dict:
     )
 
     response = client.chat.completions.create(
-        model="gpt-4.1",
-        temperature=0.0,
-        response_format={"type": "json_object"},
+        model="o3-mini",
+        reasoning_effort="low",  # מבטיח מהירות מקסימלית (בזק) לצד דיוק מתמטי מירבי
+        response_format={"type": "json_object"},  # אילוץ פלט בפורמט JSON תקין
         messages=[
-            {"role": "system", "content": system_prompt},
+            {"role": "developer", "content": developer_prompt},
             {"role": "user", "content": user_prompt},
         ],
     )

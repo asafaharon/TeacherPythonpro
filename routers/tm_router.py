@@ -1,5 +1,6 @@
 # routers/tm_router.py
 import logging
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Request
@@ -19,8 +20,10 @@ from services.tm_simulator import (
 logger = logging.getLogger(__name__)
 
 # חייב להיקרא router כדי שה-import ב-main.py יעבוד
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 router = APIRouter(prefix="/tm", tags=["TM"])
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
 class GenerateRequest(BaseModel):
@@ -49,7 +52,7 @@ class RunRequest(BaseModel):
 
 @router.get("", response_class=HTMLResponse)
 async def tm_page(request: Request):
-    return templates.TemplateResponse("tm.html", {"request": request})
+    return templates.TemplateResponse(request, "tm.html")
 
 
 @router.post("/generate")

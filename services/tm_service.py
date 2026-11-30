@@ -94,6 +94,7 @@ def generate_tm_from_nl(language_description: str, alphabet_hint: str | None = N
         )
         return (resp.choices[0].message.content or "").strip()
 
+    raw = ""
     try:
         raw = call(
             [
@@ -132,7 +133,7 @@ def generate_tm_from_nl(language_description: str, alphabet_hint: str | None = N
                 [
                     {"role": "system", "content": repair_system},
                     {"role": "user", "content": user_prompt},
-                    {"role": "assistant", "content": "INVALID"},
+                    {"role": "assistant", "content": raw or "(empty response)"},
                     {"role": "user", "content": repair_user},
                 ]
             )
