@@ -12,7 +12,11 @@
 <body data-track="{{ track | default('python') }}">
   <header class="tp-header">
     <div class="tp-header__left">
+      {% if track == 'automata' %}
+      <a class="tp-back" href="/automata">← חזרה למסלול האוטומטים</a>
+      {% else %}
       <a class="tp-back" href="/">← חזרה למודולים</a>
+      {% endif %}
     </div>
     <div class="tp-header__center">
       <h1 id="module-title" class="tp-title">טוען מודול…</h1>
@@ -35,7 +39,8 @@
       <button class="tp-tab" data-tab="examples" role="tab" aria-selected="false">💻 דוגמאות קוד</button>
       <button class="tp-tab" data-tab="exercises" role="tab" aria-selected="false">🎯 תרגילים</button>
       <button class="tp-tab" data-tab="quiz" role="tab" aria-selected="false">📝 שאלון</button>
-     <button class="tp-tab" data-tab="ai" role="tab" aria-selected="false">🤖 שאל את ה-AI</button>
+      <button class="tp-tab" data-tab="ai" role="tab" aria-selected="false">🤖 שאל את ה-AI</button>
+      <button class="tp-tab" data-tab="lab" role="tab" aria-selected="false" hidden>🧪 נסה במעבדה</button>
 
     </nav>
 
@@ -55,6 +60,7 @@
   <script src="/static/js/py-errors.js"></script>
   <script src="/static/js/py-runner.js"></script>
   <script src="/static/js/dfa-editor.js"></script>
+  <script src="/static/js/automata-exercise.js"></script>
   <script src="/static/js/module.js"></script>
 </body>
 </html>

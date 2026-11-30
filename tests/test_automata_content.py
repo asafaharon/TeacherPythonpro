@@ -41,7 +41,16 @@ def words(alphabet, n):
 def test_index_shape():
     assert IDS == list(range(1, len(IDS) + 1))
     for m in INDEX:
-        assert {"id", "title", "level"} <= set(m) and m["level"] in LEVELS
+        assert {"id", "title", "summary", "levels", "exercises"} <= set(m)
+        assert set(m["levels"]) <= LEVELS and m["summary"].strip()
+
+
+@pytest.mark.parametrize("i", IDS)
+def test_index_counts_match_module(i):
+    entry = next(x for x in INDEX if x["id"] == i)
+    exercises = MODULES[i]["exercises"]
+    assert entry["exercises"] == {lvl: sum(ex["level"] == lvl for ex in exercises) for lvl in sorted(LEVELS)}
+    assert set(entry["levels"]) == {ex["level"] for ex in exercises}
 
 
 def test_folders_match_index():

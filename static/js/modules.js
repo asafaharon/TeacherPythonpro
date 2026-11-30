@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function automataItem(m) {
-    const level = TRACK_LEVELS[m.level] || m.level;
+    const level = (m.levels || []).map(l => TRACK_LEVELS[l] || l).join(' + ');
     return `
       <li class="tp-list-item">
         <a href="/automata/module/${Number(m.id)}" class="tp-card-link">
@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           ${progressBadge('automata-' + Number(m.id))}
           <span class="tp-level-badge tp-level-beginner">${escapeHtml(level)}</span>
         </a>
-        ${m.note ? `<p class="tp-muted tp-track-note">${escapeHtml(m.note)}</p>` : ''}
+        ${m.summary ? `<p class="tp-muted tp-track-note">${escapeHtml(m.summary)}</p>` : ''}
       </li>`;
   }
 

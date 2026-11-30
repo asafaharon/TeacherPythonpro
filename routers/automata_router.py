@@ -1,4 +1,4 @@
-"""Automata learning track: module pages and the DFA-exercise checker."""
+"""Automata learning track: track home, unit pages, all-exercises page, and the exercise checker."""
 from pathlib import Path
 from typing import Any, Dict
 
@@ -17,8 +17,18 @@ router = APIRouter(prefix="/automata", tags=["Automata track"])
 
 class CheckRequest(BaseModel):
     module_id: int = Field(ge=1)
-    exercise_index: int = Field(ge=0)
-    dfa: Dict[str, Any]
+    exercise_id: str = Field(min_length=1, max_length=40)
+    automaton: Dict[str, Any]
+
+
+@router.get("", response_class=HTMLResponse)
+async def automata_home(request: Request):
+    return templates.TemplateResponse(request, "automata.html")
+
+
+@router.get("/exercises", response_class=HTMLResponse)
+async def automata_exercises(request: Request):
+    return templates.TemplateResponse(request, "automata_exercises.html")
 
 
 @router.get("/module/{module_id}", response_class=HTMLResponse)
@@ -27,13 +37,13 @@ async def automata_module_page(request: Request, module_id: int):
 
 
 @router.post("/check")
-async def check_dfa(payload: CheckRequest):
+async def check_automaton(payload: CheckRequest):
     """
-    Compare the student's DFA with the exercise's reference on all words up to the
-    exercise's length. The reference never leaves the server.
+    Compare the student's DFA/NFA with the exercise's reference on all words up to the
+    exercise's length. The answer holds only "correct" and the shortest counterexample.
     """
     try:
-        return {"ok": True, **check_exercise(payload.module_id, payload.exercise_index, payload.dfa)}
+        return {"ok": True, **check_exercise(payload.module_id, payload.exercise_id, payload.automaton)}
     except DfaCheckError as e:
         return JSONResponse({"ok": False, "message": str(e)}, status_code=400)
     except LookupError as e:

@@ -29,8 +29,6 @@ TRUSTED = {
     'q.title || "שאלון " + (i+1)': "course content", "selectorHtml": "built from course content",
     "progressBadge(m.id)": "built from numbers",
     "renderExample(ex)": "course content, ### headings escaped inside",
-    "levelBadge(ex)": "fixed markup chosen by a level flag",
-    "dfaEditorSlot(ex, idx)": "fixed markup, index passed through Number()",
     "items.map(automataItem).join('')": "automataItem escapes every string field",
     # markup assembled earlier from escaped parts
     "html": "assembled markup",

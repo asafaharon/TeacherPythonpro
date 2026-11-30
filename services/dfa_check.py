@@ -1,5 +1,9 @@
 """
-Checks a student's DFA against an exercise's automaton_check (automata learning track).
+Checks a student's automaton against an exercise's automaton_check (automata learning track).
+
+automaton_check.type is "DFA" (one target per state and symbol) or "NFA" (a list of
+targets per state and symbol, plus "ε" moves when the exercise allows them). The
+reference may be either kind; acceptance is computed the same way for both.
 
 The student's machine is compared with the reference on every word up to
 `exhaustive_up_to` symbols, in shortlex order, so the first difference is also the
@@ -13,32 +17,50 @@ from typing import Any, Dict, List, Optional
 
 AUTOMATA_DIR = Path(__file__).resolve().parent.parent / "static" / "content" / "automata"
 
+EPSILON = "ε"
 MAX_STATES = 20
 MAX_NAME_LEN = 20
 MAX_CHECK_LEN = 12
 
 
 class DfaCheckError(ValueError):
-    """Problem in the student's DFA, with a Hebrew message for the UI."""
+    """Problem in the student's automaton, with a Hebrew message for the UI."""
 
 
-def accepts(dfa: Dict[str, Any], word: str) -> bool:
-    state = dfa["start_state"]
-    accept = set(dfa.get("accept_states") or [])
-    transitions = dfa.get("transitions") or {}
+def _targets(row: Dict[str, Any], sym: str) -> List[str]:
+    t = row.get(sym)
+    if t is None or t == "":
+        return []
+    return [t] if isinstance(t, str) else list(t)
+
+
+def epsilon_closure(automaton: Dict[str, Any], states) -> frozenset:
+    transitions = automaton.get("transitions") or {}
+    seen, stack = set(states), list(states)
+    while stack:
+        for nxt in _targets(transitions.get(stack.pop()) or {}, EPSILON):
+            if nxt not in seen:
+                seen.add(nxt)
+                stack.append(nxt)
+    return frozenset(seen)
+
+
+def accepts(automaton: Dict[str, Any], word: str) -> bool:
+    """Acceptance for a DFA (str targets) or an NFA (list targets, optional ε moves)."""
+    transitions = automaton.get("transitions") or {}
+    current = epsilon_closure(automaton, [automaton["start_state"]])
     for sym in word:
-        state = (transitions.get(state) or {}).get(sym)
-        if state is None:
-            return False  # undefined transition -> implicit trap
-    return state in accept
+        step = {t for s in current for t in _targets(transitions.get(s) or {}, sym)}
+        current = epsilon_closure(automaton, step)
+        if not current:
+            return False  # undefined transitions -> implicit trap
+    return bool(current & set(automaton.get("accept_states") or []))
 
 
-def validate_student_dfa(dfa: Any, alphabet: List[str]) -> Dict[str, Any]:
-    """Return a cleaned copy of the student's DFA or raise DfaCheckError."""
-    if not isinstance(dfa, dict):
+def _validate_states(automaton: Any) -> List[str]:
+    if not isinstance(automaton, dict):
         raise DfaCheckError("האוטומט לא נשלח בפורמט תקין.")
-
-    states = dfa.get("states")
+    states = automaton.get("states")
     if not isinstance(states, list) or not states:
         raise DfaCheckError("צריך להגדיר לפחות מצב אחד.")
     if len(states) > MAX_STATES:
@@ -48,34 +70,58 @@ def validate_student_dfa(dfa: Any, alphabet: List[str]) -> Dict[str, Any]:
             raise DfaCheckError(f"שם מצב לא תקין: צריך טקסט באורך 1 עד {MAX_NAME_LEN} תווים.")
     if len(set(states)) != len(states):
         raise DfaCheckError("יש שני מצבים עם אותו שם.")
-
-    start = dfa.get("start_state")
-    if start not in states:
+    if automaton.get("start_state") not in states:
         raise DfaCheckError("צריך לבחור מצב התחלה מתוך המצבים.")
-
-    accept = dfa.get("accept_states") or []
+    accept = automaton.get("accept_states") or []
     if not isinstance(accept, list) or any(s not in states for s in accept):
         raise DfaCheckError("מצב מקבל חייב להיות אחד מהמצבים שהוגדרו.")
+    return states
 
-    raw = dfa.get("transitions") or {}
+
+def validate_student_dfa(dfa: Any, alphabet: List[str]) -> Dict[str, Any]:
+    """Return a cleaned copy of the student's DFA or raise DfaCheckError."""
+    return validate_student(dfa, alphabet, "DFA")
+
+
+def validate_student(automaton: Any, alphabet: List[str], kind: str = "DFA",
+                     epsilon: bool = False) -> Dict[str, Any]:
+    """Cleaned copy of the student's DFA/NFA, or DfaCheckError with a Hebrew message."""
+    states = _validate_states(automaton)
+    symbols = list(alphabet) + ([EPSILON] if kind == "NFA" and epsilon else [])
+    raw = automaton.get("transitions") or {}
     if not isinstance(raw, dict):
         raise DfaCheckError("טבלת המעברים לא בפורמט תקין.")
-    transitions: Dict[str, Dict[str, str]] = {}
+    transitions: Dict[str, Dict[str, Any]] = {}
     for src, row in raw.items():
         if src not in states:
             raise DfaCheckError(f"מעבר יוצא ממצב שלא הוגדר: {src}")
         if not isinstance(row, dict):
             raise DfaCheckError("טבלת המעברים לא בפורמט תקין.")
         for sym, dst in row.items():
-            if sym not in alphabet:
+            if sym not in symbols:
+                if sym == EPSILON:
+                    raise DfaCheckError("בתרגיל הזה אין מעברי ε.")
                 raise DfaCheckError(f"הסימן {sym} לא שייך לאלפבית של התרגיל.")
-            if dst in (None, ""):
-                continue  # left empty in the editor
-            if dst not in states:
-                raise DfaCheckError(f"מעבר למצב שלא הוגדר: {dst}")
-            transitions.setdefault(src, {})[sym] = dst
+            if kind == "DFA":
+                if dst in (None, ""):
+                    continue  # left empty in the editor
+                if not isinstance(dst, str):
+                    raise DfaCheckError("ב-DFA יש לכל היותר מעבר אחד לכל מצב ותו.")
+                targets = [dst]
+            else:
+                if dst in (None, ""):
+                    continue
+                targets = [dst] if isinstance(dst, str) else dst
+                if not isinstance(targets, list) or not all(isinstance(t, str) for t in targets):
+                    raise DfaCheckError("טבלת המעברים לא בפורמט תקין.")
+            for t in targets:
+                if t not in states:
+                    raise DfaCheckError(f"מעבר למצב שלא הוגדר: {t}")
+            if targets:
+                transitions.setdefault(src, {})[sym] = targets[0] if kind == "DFA" else list(dict.fromkeys(targets))
 
-    return {"states": states, "start_state": start, "accept_states": list(dict.fromkeys(accept)),
+    return {"states": states, "start_state": automaton["start_state"],
+            "accept_states": list(dict.fromkeys(automaton.get("accept_states") or [])),
             "transitions": transitions}
 
 
@@ -94,20 +140,26 @@ def first_difference(student: Dict[str, Any], reference: Dict[str, Any],
     return None
 
 
-def load_check(module_id: int, exercise_index: int) -> Dict[str, Any]:
+def load_module(module_id: int) -> Dict[str, Any]:
     path = AUTOMATA_DIR / f"module-{module_id}" / "module.json"
     if not path.exists():
         raise LookupError("המודול לא נמצא.")
-    exercises = json.loads(path.read_text(encoding="utf-8")).get("exercises", [])
-    if not 0 <= exercise_index < len(exercises) or "automaton_check" not in exercises[exercise_index]:
-        raise LookupError("לתרגיל הזה אין בדיקת אוטומט.")
-    return exercises[exercise_index]["automaton_check"]
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
-def check_exercise(module_id: int, exercise_index: int, dfa: Any) -> Dict[str, Any]:
-    check = load_check(module_id, exercise_index)
+def load_check(module_id: int, exercise_id: str) -> Dict[str, Any]:
+    for ex in load_module(module_id).get("exercises", []):
+        if ex.get("id") == exercise_id:
+            if "automaton_check" not in ex:
+                break
+            return ex["automaton_check"]
+    raise LookupError("לתרגיל הזה אין בדיקת אוטומט.")
+
+
+def check_exercise(module_id: int, exercise_id: str, automaton: Any) -> Dict[str, Any]:
+    check = load_check(module_id, exercise_id)
     alphabet = check["alphabet"]
     max_len = min(int(check.get("exhaustive_up_to", 8)), MAX_CHECK_LEN)
-    student = validate_student_dfa(dfa, alphabet)
+    student = validate_student(automaton, alphabet, check.get("type", "DFA"), bool(check.get("epsilon")))
     diff = first_difference(student, check["reference"], alphabet, max_len)
     return {"correct": diff is None, "checked_up_to": max_len, "counterexample": diff}

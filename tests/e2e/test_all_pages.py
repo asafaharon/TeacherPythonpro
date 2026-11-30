@@ -14,13 +14,16 @@ pytestmark = pytest.mark.e2e
 ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / "reports" / "a11y-report.md"
 
+# page -> (path, where its "back" link leads)
 PAGES = {
-    "home": "/",
-    "module": "/module/1",
-    "dfa": "/automaton",
-    "pda": "/pda",
-    "tm": "/tm",
-    "automata": "/automata/module/1",
+    "home": ("/", None),
+    "module": ("/module/1", "/"),
+    "dfa": ("/automaton", "/"),
+    "pda": ("/pda", "/"),
+    "tm": ("/tm", "/"),
+    "automata-home": ("/automata", "/"),
+    "automata-exercises-page": ("/automata/exercises", "/automata"),
+    "automata": ("/automata/module/1", "/automata"),
 }
 
 # rules fixed in this project; a new violation of these fails the suite
@@ -31,15 +34,16 @@ _results = {}
 
 @pytest.mark.parametrize("name", PAGES)
 def test_page_basics(page, server, console_errors, name):
-    page.goto(server + PAGES[name])
+    path, back = PAGES[name]
+    page.goto(server + path)
     page.wait_for_load_state("networkidle")
     assert page.locator("html").get_attribute("dir") == "rtl"
     assert page.locator("html").get_attribute("lang") == "he"
-    if name != "home":
-        home = page.locator('a[href="/"]').first
-        expect(home).to_be_visible()
-        home.click()
-        expect(page).to_have_url(server + "/")
+    if back:
+        link = page.locator(f'a[href="{back}"]').first
+        expect(link).to_be_visible()
+        link.click()
+        expect(page).to_have_url(server + back)
     assert console_errors == []
 
 
@@ -47,7 +51,17 @@ def _prepare(page, server, state):
     """Bring the page into a state where most of its UI is visible."""
     if state == "automata-exercises":
         page.locator('.tp-tab[data-tab="exercises"]').click()
-        page.locator("#dfa-editor-0 tbody tr").first.wait_for()
+        page.locator("#dfa-editor-a1-01 tbody tr").first.wait_for()
+    elif state == "automata-lab":
+        page.locator('.tp-tab[data-tab="lab"]').click()
+        page.locator(".tp-lab-link").first.wait_for()
+    elif state == "track-home":
+        page.locator(".tp-unit").first.wait_for()
+    elif state == "track-exercises":
+        page.locator(".tp-exercise").first.wait_for()
+        if page.locator(".show-hint").count():
+            page.locator(".show-hint").first.click()
+        page.locator(".show-solution").first.click()
     elif state.startswith("module-"):
         page.locator(f'.tp-tab[data-tab="{state.split("-", 1)[1]}"]').click()
         page.locator("#tab-content > *").first.wait_for()
@@ -74,7 +88,8 @@ SCANS = {
     "home": "/", "module": "/module/1", "module-examples": "/module/1", "module-exercises": "/module/1",
     "module-quiz": "/module/1", "module-ai": "/module/1", "dfa": "/automaton", "dfa-result": "/automaton",
     "pda": "/pda", "pda-result": "/pda", "tm": "/tm", "tm-example": "/tm",
-    "automata": "/automata/module/1", "automata-exercises": "/automata/module/1",
+    "automata": "/automata/module/1", "automata-exercises": "/automata/module/1", "automata-lab": "/automata/module/1",
+    "track-home": "/automata", "track-exercises": "/automata/exercises",
 }
 
 

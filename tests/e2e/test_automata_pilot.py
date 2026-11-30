@@ -11,7 +11,7 @@ def test_home_lists_automata_track(page, server, console_errors):
     expect(item).to_have_count(1)
     expect(item.locator("a")).to_have_attribute("href", "/automata/module/1")
     expect(item).to_contain_text("אוטומט סופי דטרמיניסטי (DFA)")
-    expect(item).to_contain_text("2 תרגילי הרחבה לתואר ראשון")
+    expect(item).to_contain_text("תיכון + תואר ראשון")
     # the Python list and its filters are unaffected
     expect(page.locator("#modules-list .tp-list-item")).to_have_count(19)
     assert console_errors == []
@@ -30,6 +30,7 @@ def test_pilot_module_tabs(page, server, console_errors):
     page.locator('.tp-tab[data-tab="exercises"]').click()
     expect(page.locator(".tp-exercise")).to_have_count(10)
     expect(page.locator(".tp-dfa-editor")).to_have_count(10)
+    expect(page.locator(".show-hint")).to_have_count(0)  # no hints in this unit yet
     expect(page.locator("#playground")).to_have_count(0)  # no Python editor in this track
     expect(page.locator(".tp-ext-badge")).to_have_count(2)
 
@@ -46,7 +47,7 @@ def set_transition(editor, frm, symbol, to):
 def test_build_dfa_in_editor_and_check(page, server, console_errors):
     page.goto(server + "/automata/module/1")
     page.locator('.tp-tab[data-tab="exercises"]').click()
-    editor = page.locator("#dfa-editor-0")  # exercise 1: words that start with 1
+    editor = page.locator("#dfa-editor-a1-01")  # exercise 1: words that start with 1
     result = editor.locator(".tp-dfa-result")
 
     editor.locator(".dfa-states").fill("s, yes")
@@ -77,15 +78,15 @@ def test_build_dfa_in_editor_and_check(page, server, console_errors):
     expect(result).to_contain_text("ε (המילה הריקה) צריכה להידחות")
 
     # the solution is available as text
-    page.locator('.show-solution[data-ex="0"]').click()
-    expect(page.locator("#solution-0")).to_contain_text("δ(s,0) = dead")
+    page.locator('.show-solution[data-ex="a1-01"]').click()
+    expect(page.locator("#solution-a1-01")).to_contain_text("δ(s,0) = dead")
     assert console_errors == []
 
 
 def test_state_names_are_not_html(page, server, console_errors):
     page.goto(server + "/automata/module/1")
     page.locator('.tp-tab[data-tab="exercises"]').click()
-    editor = page.locator("#dfa-editor-1")
+    editor = page.locator("#dfa-editor-a1-02")
     editor.locator(".dfa-states").fill("<img/src=x/onerror=window.__xss=1>")
     editor.locator(".dfa-apply").click()
     expect(editor.locator("tbody th")).to_have_text("<img/src=x/onerror=window.__xss=1>")

@@ -1,4 +1,4 @@
-"""services/dfa_check.py and the /automata routes."""
+"""services/dfa_check.py (DFA and NFA checking) and the /automata routes."""
 import copy
 import json
 import shutil
@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 from services.dfa_check import (
-    DfaCheckError, accepts, check_exercise, first_difference, validate_student_dfa, words_up_to,
+    DfaCheckError, accepts, check_exercise, epsilon_closure, first_difference, validate_student,
+    validate_student_dfa, words_up_to,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,17 +64,75 @@ def test_empty_select_is_ignored():
 
 
 def test_check_exercise_correct_and_wrong():
-    assert check_exercise(1, 0, STARTS_WITH_1) == {"correct": True, "checked_up_to": 8, "counterexample": None}
+    assert check_exercise(1, "a1-01", STARTS_WITH_1) == {"correct": True, "checked_up_to": 8, "counterexample": None}
     wrong = copy.deepcopy(STARTS_WITH_1)
     wrong["accept_states"] = ["yes", "s"]
-    assert check_exercise(1, 0, wrong)["counterexample"] == {"word": "", "expected": "reject"}
+    assert check_exercise(1, "a1-01", wrong)["counterexample"] == {"word": "", "expected": "reject"}
 
 
 def test_check_exercise_unknown():
     with pytest.raises(LookupError):
-        check_exercise(99, 0, STARTS_WITH_1)
+        check_exercise(99, "a1-01", STARTS_WITH_1)
     with pytest.raises(LookupError):
-        check_exercise(1, 99, STARTS_WITH_1)
+        check_exercise(1, "no-such-id", STARTS_WITH_1)
+
+
+# ---------------- NFA ----------------
+
+# words over {0,1} whose second-to-last symbol is 1: guess the position, then read one more symbol
+SECOND_LAST_1 = {
+    "states": ["p", "q", "r"], "start_state": "p", "accept_states": ["r"],
+    "transitions": {"p": {"0": ["p"], "1": ["p", "q"]}, "q": {"0": ["r"], "1": ["r"]}},
+}
+# ε-NFA for (ends with 0) ∪ (odd length), built from two machines joined by ε moves
+UNION_EPS = {
+    "states": ["s", "a0", "a1", "b0", "b1"], "start_state": "s", "accept_states": ["a1", "b1"],
+    "transitions": {
+        "s": {"ε": ["a0", "b0"]},
+        "a0": {"0": ["a0", "a1"], "1": ["a0"]},
+        "b0": {"0": ["b1"], "1": ["b1"]}, "b1": {"0": ["b0"], "1": ["b0"]},
+    },
+}
+
+
+def test_nfa_acceptance_matches_definition():
+    for w in words_up_to(B, 7):
+        assert accepts(SECOND_LAST_1, w) == (len(w) >= 2 and w[-2] == "1"), w
+        assert accepts(UNION_EPS, w) == (w.endswith("0") or len(w) % 2 == 1), w
+
+
+def test_epsilon_closure():
+    assert epsilon_closure(UNION_EPS, ["s"]) == {"s", "a0", "b0"}
+    chain = {"states": ["x", "y", "z"], "start_state": "x", "accept_states": ["z"],
+             "transitions": {"x": {"ε": ["y"]}, "y": {"ε": "z"}}}
+    assert epsilon_closure(chain, ["x"]) == {"x", "y", "z"} and accepts(chain, "")
+
+
+def test_dfa_and_nfa_compared():
+    dfa = {"states": ["e", "o"], "start_state": "e", "accept_states": ["o"],
+           "transitions": {"e": {"0": "o", "1": "o"}, "o": {"0": "e", "1": "e"}}}  # odd length
+    nfa = {"states": ["e", "o"], "start_state": "e", "accept_states": ["o"],
+           "transitions": {"e": {"0": ["o"], "1": ["o"]}, "o": {"0": ["e"], "1": ["e"]}}}
+    assert first_difference(nfa, dfa, B, 8) is None
+    assert first_difference(SECOND_LAST_1, dfa, B, 8) == {"word": "0", "expected": "accept"}
+
+
+def test_validate_student_nfa():
+    clean = validate_student(SECOND_LAST_1, B, "NFA")
+    assert clean["transitions"]["p"]["1"] == ["p", "q"]
+    with_eps = validate_student(UNION_EPS, B, "NFA", epsilon=True)
+    assert with_eps["transitions"]["s"]["ε"] == ["a0", "b0"]
+    with pytest.raises(DfaCheckError, match="אין מעברי ε"):
+        validate_student(UNION_EPS, B, "NFA", epsilon=False)
+    bad = copy.deepcopy(SECOND_LAST_1)
+    bad["transitions"]["q"]["0"] = ["r", "ghost"]
+    with pytest.raises(DfaCheckError, match="למצב שלא הוגדר"):
+        validate_student(bad, B, "NFA")
+    with pytest.raises(DfaCheckError, match="לכל היותר מעבר אחד"):
+        validate_student(SECOND_LAST_1, B, "DFA")
+    dup = copy.deepcopy(SECOND_LAST_1)
+    dup["transitions"]["p"]["0"] = ["p", "p"]
+    assert validate_student(dup, B, "NFA")["transitions"]["p"]["0"] == ["p"]
 
 
 # ---------------- routes ----------------
@@ -87,15 +146,30 @@ def test_python_module_page_track(client):
     assert 'data-track="python"' in client.get("/module/1").text
 
 
+def check(client, automaton, module_id=1, exercise_id="a1-01"):
+    return client.post("/automata/check", json={"module_id": module_id, "exercise_id": exercise_id, "automaton": automaton})
+
+
+def test_track_pages(client):
+    home = client.get("/automata")
+    assert home.status_code == 200 and "/static/js/automata-home.js" in home.text and 'id="level-filters"' in home.text
+    ex = client.get("/automata/exercises")
+    assert ex.status_code == 200
+    for script in ("dfa-editor.js", "automata-exercise.js", "automata-exercises-page.js"):
+        assert f"/static/js/{script}" in ex.text
+    assert 'href="/automata"' in client.get("/automata/module/1").text  # back link of the unit page
+    assert 'href="/automata"' in client.get("/automaton").text  # lab navigation
+
+
 def test_check_endpoint_correct(client):
-    body = client.post("/automata/check", json={"module_id": 1, "exercise_index": 0, "dfa": STARTS_WITH_1}).json()
+    body = check(client, STARTS_WITH_1).json()
     assert body == {"ok": True, "correct": True, "checked_up_to": 8, "counterexample": None}
 
 
 def test_check_endpoint_counterexample_without_leaking_reference(client):
     wrong = copy.deepcopy(STARTS_WITH_1)
     del wrong["transitions"]["yes"]  # "1" then anything -> trap
-    r = client.post("/automata/check", json={"module_id": 1, "exercise_index": 0, "dfa": wrong})
+    r = check(client, wrong)
     body = r.json()
     assert r.status_code == 200 and body["correct"] is False
     assert body["counterexample"] == {"word": "10", "expected": "accept"}
@@ -103,10 +177,11 @@ def test_check_endpoint_counterexample_without_leaking_reference(client):
 
 
 def test_check_endpoint_errors(client):
-    r = client.post("/automata/check", json={"module_id": 1, "exercise_index": 0, "dfa": {"states": []}})
+    r = check(client, {"states": []})
     assert r.status_code == 400 and r.json()["ok"] is False
-    assert client.post("/automata/check", json={"module_id": 7, "exercise_index": 0, "dfa": STARTS_WITH_1}).status_code == 404
-    assert client.post("/automata/check", json={"module_id": 1, "exercise_index": -1, "dfa": {}}).status_code == 422
+    assert check(client, STARTS_WITH_1, module_id=77).status_code == 404
+    assert check(client, STARTS_WITH_1, exercise_id="a1-99").status_code == 404
+    assert check(client, {}, exercise_id="").status_code == 422
     assert client.post("/automata/check", json={"module_id": 1}).status_code == 422
 
 
@@ -127,6 +202,12 @@ def test_dfa_editor_helpers_in_node():
         " acc: E.describeResult({ok: true, correct: false, counterexample: {word: '10', expected: 'accept'}}),"
         " rej: E.describeResult({ok: true, correct: false, counterexample: {word: '', expected: 'reject'}}),"
         " err: E.describeResult({ok: false, message: 'צריך לבחור מצב התחלה'}),"
+        " nfa: E.buildNfa({states: ['p','q'], start: 'p', accept: ['q'],"
+        "                  transitions: {p: {'0': ' p,q ', '1': ''}, q: {'ε': 'p'}}}),"
+        " model: E.modelFrom({states: ['p','q'], start_state: 'q', accept_states: ['p'],"
+        "                     transitions: {p: {'0': ['p','q']}, q: {}}}, 'NFA'),"
+        " dmodel: E.modelFrom({states: ['a'], start_state: 'a', accept_states: [],"
+        "                      transitions: {a: {'0': 'a'}}}, 'DFA'),"
         "};"
         "process.stdout.write(JSON.stringify(out));"
     )
@@ -140,3 +221,8 @@ def test_dfa_editor_helpers_in_node():
     assert 'המילה "10" צריכה להתקבל' in out["acc"]
     assert "ε (המילה הריקה) צריכה להידחות" in out["rej"]
     assert out["err"] == "⚠️ צריך לבחור מצב התחלה"
+    assert out["nfa"] == {"states": ["p", "q"], "start_state": "p", "accept_states": ["q"],
+                          "transitions": {"p": {"0": ["p", "q"]}, "q": {"ε": ["p"]}}}
+    assert out["model"] == {"states": ["p", "q"], "start": "q", "accept": ["p"],
+                            "transitions": {"p": {"0": "p q"}, "q": {}}}
+    assert out["dmodel"]["transitions"] == {"a": {"0": "a"}}

@@ -63,11 +63,16 @@
       $('#module-id').textContent = `#${moduleData.id || id}`;
       renderNavButtons(id);
       TPProgress.markVisited(progressKey());
-      // the AI helper summarises the Python modules only, so it is hidden in other tracks
+      // the AI helper summarises the Python modules only; the lab tab exists only for automata units
       const aiTab = $('.tp-tab[data-tab="ai"]');
       if (aiTab) aiTab.hidden = TRACK !== 'python';
+      const labTab = $('.tp-tab[data-tab="lab"]');
+      if (labTab) labTab.hidden = TRACK !== 'automata';
+      const examplesTab = $('.tp-tab[data-tab="examples"]');
+      if (examplesTab && TRACK === 'automata') examplesTab.textContent = '💡 דוגמאות';
       const lastTab = TPProgress.getLastTab(progressKey());
-      activateTab(TRACK !== 'python' && lastTab === 'ai' ? 'theory' : lastTab);
+      const hiddenTab = (TRACK === 'python' && lastTab === 'lab') || (TRACK !== 'python' && lastTab === 'ai');
+      activateTab(hiddenTab ? 'theory' : lastTab);
 
 
       console.info(`[module] ✅ מודול ${id} נטען בהצלחה`);
@@ -100,35 +105,33 @@
     renderTab(tab);
   }
 
-  // ---- automata track: exercise level and DFA editor (dfa-editor.js) ----
-  function levelBadge(ex) {
-    return ex && ex.level === 'university'
-      ? '<span class="tp-ext-badge">הרחבה לתואר ראשון</span>'
-      : '';
+  // ---- automata track: exercise cards (automata-exercise.js) and the "try in the lab" tab ----
+  function renderAutomataExercises(container) {
+    const exercises = moduleData.exercises || [];
+    if (!exercises.length) { container.textContent = 'אין תרגילים'; return; }
+    container.replaceChildren(...exercises.map((ex, idx) =>
+      AutomataExercise.render(document.createElement('article'), ex, { moduleId: getModuleIdFromURL(), number: idx + 1, headingLevel: 2 })));
   }
 
-  function dfaEditorSlot(ex, idx) {
-    return ex && ex.automaton_check
-      ? `<div class="tp-dfa-editor" id="dfa-editor-${Number(idx)}" aria-label="עורך DFA לתרגיל ${Number(idx) + 1}"></div>`
-      : '';
-  }
-
-  function mountDfaEditors() {
-    (moduleData.exercises || []).forEach((ex, idx) => {
-      const host = $(`#dfa-editor-${idx}`);
-      if (!host || !ex.automaton_check) return;
-      DfaEditor.mount(host, {
-        alphabet: ex.automaton_check.alphabet,
-        onCheck: async (dfa) => {
-          const res = await fetch('/automata/check', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ module_id: getModuleIdFromURL(), exercise_index: idx, dfa }),
-          });
-          return res.json();
-        },
-      });
-    });
+  function renderLabTab(container) {
+    const items = Array.isArray(moduleData.lab) ? moduleData.lab : [];
+    const intro = document.createElement('p');
+    intro.textContent = 'כאן אפשר לנסות את הנושא במעבדה: הקישור פותח את הדף עם תיאור שפה מוכן. לוחצים על "צור" כדי לבנות את האוטומט.';
+    const list = document.createElement('ul');
+    list.className = 'tp-lab-links';
+    for (const item of items) {
+      const a = document.createElement('a');
+      a.className = 'tp-btn tp-btn--primary tp-lab-link';
+      a.href = `${item.path}?description=${encodeURIComponent(item.description)}`;
+      a.textContent = item.label;
+      const desc = document.createElement('p');
+      desc.className = 'tp-muted';
+      desc.textContent = `התיאור שיוזן: "${item.description}"`;
+      const li = document.createElement('li');
+      li.append(a, desc);
+      list.append(li);
+    }
+    container.replaceChildren(intro, items.length ? list : document.createTextNode('אין קישורים למעבדה ביחידה הזו.'));
   }
 
   // "### כותרת" entries in examples are section headings, the rest is course HTML
@@ -156,22 +159,20 @@ function renderTab(tab) {
       break;
 
 case 'exercises':
+  if (TRACK === 'automata') {
+    renderAutomataExercises(container);
+    break;
+  }
   container.innerHTML = (moduleData.exercises || [])
     .map((ex, idx) => `
       <div class="tp-exercise">
-        ${levelBadge(ex)}
         <p>${typeof ex === 'string' ? ex : ex.question}</p>
-        ${dfaEditorSlot(ex, idx)}
         <button class="tp-btn tp-btn--small show-solution" data-ex="${idx}">הצג פתרון</button>
         <pre class="tp-solution" id="solution-${idx}" style="display:none;"></pre>
       </div>
     `).join('') || "<p>אין תרגילים</p>";
 
-  if (TRACK === 'python') {
-    renderPlayground();
-  } else {
-    mountDfaEditors();
-  }
+  renderPlayground();
 
   // חיבור הכפתורים
   $$('.show-solution').forEach(btn => {
@@ -217,6 +218,9 @@ case 'quiz':
   break;
 case 'ai':
   renderAITab(container);
+  break;
+case 'lab':
+  renderLabTab(container);
   break;
 
 
@@ -365,6 +369,7 @@ function renderNavButtons(currentId) {
             </label><br/>
           `).join('')}
           <p class="tp-feedback" id="feedback-${i}"></p>
+          <p class="tp-explanation" id="explanation-${i}" hidden></p>
         </div>
       `;
     });
@@ -391,6 +396,11 @@ function renderNavButtons(currentId) {
           } else {
             feedback.textContent = `לא נכון ❌. התשובה הנכונה: ${q.options[correct]}`;
             feedback.style.color = "red";
+          }
+          const explanation = document.getElementById(`explanation-${i}`);
+          if (explanation && q.explanation) {
+            explanation.textContent = `הסבר: ${q.explanation}`;
+            explanation.hidden = false;
           }
         });
         const result = document.getElementById("quiz-result");

@@ -19,9 +19,11 @@
   ],
   "exercises": [
     {
+      "id": "a1-01",
+      "kind": "build",
+      "level": "high_school",
       "question": "תרגיל 1 – בנו DFA מעל {0,1} שמקבל בדיוק את המילים שמתחילות ב-1.",
       "solution": "רעיון: צריך לזכור רק אם כבר ראינו את התו הראשון ומה הוא היה. אם הוא 0 – עוברים לבור.\n\nמצבים: s, yes, dead\nמצב התחלה: s\nמצבים מקבלים: yes\nמעברים:\n  δ(s,0) = dead   δ(s,1) = yes\n  δ(yes,0) = yes   δ(yes,1) = yes\n  δ(dead,0) = dead   δ(dead,1) = dead",
-      "level": "high_school",
       "automaton_check": {
         "type": "DFA",
         "alphabet": [
@@ -69,9 +71,11 @@
       }
     },
     {
+      "id": "a1-02",
+      "kind": "build",
+      "level": "high_school",
       "question": "תרגיל 2 – בנו DFA מעל {0,1} שמקבל את המילים שמכילות לפחות 0 אחד.",
       "solution": "רעיון: מספיק לזכור אם כבר ראינו 0. ברגע שראינו – נשארים במצב מקבל.\n\nמצבים: none, seen\nמצב התחלה: none\nמצבים מקבלים: seen\nמעברים:\n  δ(none,0) = seen   δ(none,1) = none\n  δ(seen,0) = seen   δ(seen,1) = seen",
-      "level": "high_school",
       "automaton_check": {
         "type": "DFA",
         "alphabet": [
@@ -114,9 +118,11 @@
       }
     },
     {
+      "id": "a1-03",
+      "kind": "build",
+      "level": "high_school",
       "question": "תרגיל 3 – בנו DFA מעל {0,1} שמקבל את המילים שבהן מספר ה-1 זוגי (גם 0 פעמים נחשב זוגי).",
       "solution": "רעיון: זוכרים רק את הזוגיות של מספר ה-1. כל 1 מחליף זוגי↔אי-זוגי, ו-0 לא משנה כלום.\n\nמצבים: even, odd\nמצב התחלה: even\nמצבים מקבלים: even\nמעברים:\n  δ(even,0) = even   δ(even,1) = odd\n  δ(odd,0) = odd   δ(odd,1) = even",
-      "level": "high_school",
       "automaton_check": {
         "type": "DFA",
         "alphabet": [
@@ -159,9 +165,11 @@
       }
     },
     {
+      "id": "a1-04",
+      "kind": "build",
+      "level": "high_school",
       "question": "תרגיל 4 – בנו DFA מעל {0,1} שמקבל את המילים שמסתיימות ב-00.",
       "solution": "רעיון: זוכרים כמה אפסים רצופים יש בסוף המילה: 0, 1, או לפחות 2. כל 1 מאפס את הספירה.\n\nמצבים: z0, z1, z2\nמצב התחלה: z0\nמצבים מקבלים: z2\nמעברים:\n  δ(z0,0) = z1   δ(z0,1) = z0\n  δ(z1,0) = z2   δ(z1,1) = z0\n  δ(z2,0) = z2   δ(z2,1) = z0",
-      "level": "high_school",
       "automaton_check": {
         "type": "DFA",
         "alphabet": [
@@ -209,9 +217,11 @@
       }
     },
     {
+      "id": "a1-05",
+      "kind": "build",
+      "level": "high_school",
       "question": "תרגיל 5 – בנו DFA מעל {0,1} שמקבל את המילים שמכילות את הרצף 01.",
       "solution": "רעיון: זוכרים אם התו האחרון היה 0 (חצי רצף), ואם כבר מצאנו 01 – נשארים במצב מקבל.\n\nמצבים: a, b, found\nמצב התחלה: a\nמצבים מקבלים: found\nמעברים:\n  δ(a,0) = b   δ(a,1) = a\n  δ(b,0) = b   δ(b,1) = found\n  δ(found,0) = found   δ(found,1) = found",
-      "level": "high_school",
       "automaton_check": {
         "type": "DFA",
         "alphabet": [
@@ -259,9 +269,11 @@
       }
     },
     {
+      "id": "a1-06",
+      "kind": "build",
+      "level": "high_school",
       "question": "תרגיל 6 – בנו DFA מעל {0,1} שמקבל את המילים שאורכן מתחלק ב-3 (כולל המילה הריקה).",
       "solution": "רעיון: זוכרים את השארית של האורך בחלוקה ל-3. כל תו, 0 או 1, מקדם את השארית באחד.\n\nמצבים: r0, r1, r2\nמצב התחלה: r0\nמצבים מקבלים: r0\nמעברים:\n  δ(r0,0) = r1   δ(r0,1) = r1\n  δ(r1,0) = r2   δ(r1,1) = r2\n  δ(r2,0) = r0   δ(r2,1) = r0",
-      "level": "high_school",
       "automaton_check": {
         "type": "DFA",
         "alphabet": [
@@ -309,9 +321,11 @@
       }
     },
     {
+      "id": "a1-07",
+      "kind": "build",
+      "level": "high_school",
       "question": "תרגיל 7 – בנו DFA מעל {0,1} שמקבל את המילים שאין בהן שני 1 רצופים.",
       "solution": "רעיון: זוכרים אם התו האחרון היה 1. אם מגיע עוד 1 – עוברים לבור. שני המצבים 'הרגילים' מקבלים.\n\nמצבים: ok, one, dead\nמצב התחלה: ok\nמצבים מקבלים: ok, one\nמעברים:\n  δ(ok,0) = ok   δ(ok,1) = one\n  δ(one,0) = ok   δ(one,1) = dead\n  δ(dead,0) = dead   δ(dead,1) = dead",
-      "level": "high_school",
       "automaton_check": {
         "type": "DFA",
         "alphabet": [
@@ -360,9 +374,11 @@
       }
     },
     {
+      "id": "a1-08",
+      "kind": "build",
+      "level": "high_school",
       "question": "תרגיל 8 – בנו DFA מעל {a,b} שמקבל את המילים הלא-ריקות שמתחילות ומסתיימות באותה אות.",
       "solution": "רעיון: אחרי התו הראשון מתפצלים לשני 'עולמות' (התחיל ב-a / התחיל ב-b). בכל עולם זוכרים אם התו האחרון שווה לראשון.\n\nמצבים: s, a_same, a_diff, b_same, b_diff\nמצב התחלה: s\nמצבים מקבלים: a_same, b_same\nמעברים:\n  δ(s,a) = a_same   δ(s,b) = b_same\n  δ(a_same,a) = a_same   δ(a_same,b) = a_diff\n  δ(a_diff,a) = a_same   δ(a_diff,b) = a_diff\n  δ(b_same,a) = b_diff   δ(b_same,b) = b_same\n  δ(b_diff,a) = b_diff   δ(b_diff,b) = b_same",
-      "level": "high_school",
       "automaton_check": {
         "type": "DFA",
         "alphabet": [
@@ -421,9 +437,11 @@
       }
     },
     {
+      "id": "a1-09",
+      "kind": "build",
+      "level": "university",
       "question": "תרגיל 9 (הרחבה לתואר ראשון) – בנו DFA מעל {0,1} שמקבל מספרים בינאריים שמתחלקים ב-3 (קוראים את המספר מהספרה המשמעותית ביותר; אפסים מובילים מותרים; המילה הריקה נחשבת 0).",
       "solution": "רעיון: זוכרים את השארית r של המספר שנקרא עד עכשיו בחלוקה ל-3. קריאת ביט b מכפילה את המספר ב-2 ומוסיפה b, ולכן r' = (2r + b) mod 3. נכונות: באינדוקציה על אורך המילה, המצב אחרי w הוא בדיוק val(w) mod 3, כי val(wb) = 2·val(w) + b.\n\nמצבים: m0, m1, m2\nמצב התחלה: m0\nמצבים מקבלים: m0\nמעברים:\n  δ(m0,0) = m0   δ(m0,1) = m1\n  δ(m1,0) = m2   δ(m1,1) = m0\n  δ(m2,0) = m1   δ(m2,1) = m2",
-      "level": "university",
       "automaton_check": {
         "type": "DFA",
         "alphabet": [
@@ -471,9 +489,11 @@
       }
     },
     {
+      "id": "a1-10",
+      "kind": "build",
+      "level": "university",
       "question": "תרגיל 10 (הרחבה לתואר ראשון) – בעזרת בניית המכפלה, בנו DFA מעל {0,1} למילים שבהן מספר ה-0 זוגי וגם מספר ה-1 אי-זוגי.",
       "solution": "רעיון: A1 עוקב אחרי זוגיות ה-0 (מצבים E0/O0) ו-A2 אחרי זוגיות ה-1 (E1/O1). מצבי המכפלה הם הזוגות, δ((p,q),σ) = (δ1(p,σ), δ2(q,σ)), והמצב המקבל היחיד הוא (E0,O1), כי F = F1 × F2 נותן את החיתוך.\n\nמצבים: E0E1, E0O1, O0E1, O0O1\nמצב התחלה: E0E1\nמצבים מקבלים: E0O1\nמעברים:\n  δ(E0E1,0) = O0E1   δ(E0E1,1) = E0O1\n  δ(E0O1,0) = O0O1   δ(E0O1,1) = E0E1\n  δ(O0E1,0) = E0E1   δ(O0E1,1) = O0O1\n  δ(O0O1,0) = E0O1   δ(O0O1,1) = O0E1",
-      "level": "university",
       "automaton_check": {
         "type": "DFA",
         "alphabet": [
@@ -736,6 +756,13 @@
           "answer": 3
         }
       ]
+    }
+  ],
+  "lab": [
+    {
+      "path": "/automaton",
+      "label": "⚙ DFA: מילים שמסתיימות ב-1",
+      "description": "מילים מעל {0,1} שמסתיימות ב-1"
     }
   ]
 }

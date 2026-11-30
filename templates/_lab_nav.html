@@ -1,8 +1,13 @@
-{# Shared navigation for the automata lab pages (Tailwind is loaded on all of them). #}
+{# Shared navigation for the automata lab pages (Tailwind is loaded on all of them).
+   ?description=... (links from the "נסה במעבדה" tab of the automata units) pre-fills the
+   language description; nothing is sent until the student presses the button. #}
 {% set lab_links = [("/automaton", "⚙ DFA"), ("/pda", "📦 PDA"), ("/tm", "🧠 מכונת טיורינג")] %}
 <nav class="flex flex-wrap items-center gap-2 mb-6 text-sm" aria-label="ניווט ראשי">
   <a href="/" class="px-3 py-1.5 rounded-xl bg-white border border-indigo-300 text-indigo-800 font-semibold hover:bg-indigo-50">
     ← חזרה לדף הבית
+  </a>
+  <a href="/automata" class="px-3 py-1.5 rounded-xl bg-white border border-amber-400 text-amber-900 font-semibold hover:bg-amber-50">
+    📚 מסלול האוטומטים
   </a>
   <span class="text-gray-400" aria-hidden="true">|</span>
   {% for href, label in lab_links %}
@@ -15,3 +20,13 @@
     {% endif %}
   {% endfor %}
 </nav>
+<script>
+  (function () {
+    var text = new URLSearchParams(location.search).get('description');
+    if (!text) return;
+    document.addEventListener('DOMContentLoaded', function () {
+      var box = document.getElementById('description') || document.getElementById('langDesc');
+      if (box) box.value = text.slice(0, 500);
+    });
+  })();
+</script>
