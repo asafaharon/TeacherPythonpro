@@ -47,6 +47,16 @@ def test_page_basics(page, server, console_errors, name):
     assert console_errors == []
 
 
+def wait_for_tailwind(page):
+    """
+    The lab pages use the Tailwind play CDN, which injects its CSS from a script after
+    load. Scanning before that sees unstyled text (seen as flaky color-contrast on /pda).
+    """
+    if page.locator('script[src*="cdn.tailwindcss.com"]').count():
+        page.wait_for_function(
+            "() => [...document.querySelectorAll('style')].some(s => s.textContent.includes('--tw-'))")
+
+
 def _prepare(page, server, state):
     """Bring the page into a state where most of its UI is visible."""
     if state == "automata-exercises":
@@ -100,6 +110,7 @@ def test_accessibility_scan(page, server, name):
     if name.startswith(("module", "automata")):
         page.locator("#tab-content > *").first.wait_for()
     _prepare(page, server, name)
+    wait_for_tailwind(page)
     violations = Axe().run(page).response["violations"]
     _results[name] = violations
     _write_report()
