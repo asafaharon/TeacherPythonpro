@@ -10,6 +10,11 @@
   let editor = null;
   let totalModules = null;
 
+  // key used for this module in TPProgress (localStorage)
+  function progressKey() {
+    return String(getModuleIdFromURL());
+  }
+
   function getModuleIdFromURL() {
     const m = location.pathname.match(/\/module\/(\d+)/);
     if (m) return parseInt(m[1], 10);
@@ -48,7 +53,8 @@
       $('#module-title').textContent = moduleData.title || `מודול ${id}`;
       $('#module-id').textContent = `#${moduleData.id || id}`;
       renderNavButtons(id);
-      activateTab(currentTab);
+      TPProgress.markVisited(progressKey());
+      activateTab(TPProgress.getLastTab(progressKey()));
 
 
       console.info(`[module] ✅ מודול ${id} נטען בהצלחה`);
@@ -72,6 +78,7 @@
 
   function activateTab(tab) {
     currentTab = tab;
+    TPProgress.setLastTab(progressKey(), tab);
     $$('.tp-tab').forEach(b => {
       const active = b.dataset.tab === tab;
       b.classList.toggle('is-active', active);
@@ -145,13 +152,13 @@ case 'quiz':
     container.innerHTML = `<div class="tp-quiz-select">${selectorHtml}</div><div id="quiz-container"></div>`;
 
     // ברירת מחדל: טוען את הראשון
-    renderQuiz(moduleData.quizzes[0]);
+    renderQuiz(moduleData.quizzes[0], 0);
 
     // חיבור האירועים לכפתורים
     $$('.quiz-selector').forEach(btn => {
       btn.addEventListener('click', () => {
         const idx = parseInt(btn.dataset.quizIndex, 10);
-        renderQuiz(moduleData.quizzes[idx]);
+        renderQuiz(moduleData.quizzes[idx], idx);
       });
     });
 
@@ -293,7 +300,7 @@ function renderNavButtons(currentId) {
   }
 }
 
-  function renderQuiz(quizData) {
+  function renderQuiz(quizData, quizIndex) {
     const container = document.getElementById("quiz-container");
     if (!container) return;
 
@@ -338,6 +345,7 @@ function renderNavButtons(currentId) {
         });
         const result = document.getElementById("quiz-result");
         result.textContent = `ענית נכון על ${correctCount} מתוך ${quizData.questions.length} שאלות.`;
+        TPProgress.saveQuizScore(progressKey(), quizIndex, correctCount, quizData.questions.length);
         result.style.fontWeight = "bold";
       });
     }

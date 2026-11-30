@@ -214,6 +214,13 @@ pre code{direction:ltr; text-align:left;}
 }
 .tp-exercise p{margin:0 0 8px;}
 
+/* Progress marker in the module list (progress.js) */
+.tp-progress-badge{
+  font-size:.8rem; font-weight:600; color:#bbf7d0;
+  background:rgba(34,197,94,.15); border:1px solid rgba(34,197,94,.35);
+  border-radius:999px; padding:2px 8px; white-space:nowrap;
+}
+
 /* Quiz selector + footer */
 .tp-quiz-select{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;}
 .tp-footer{text-align:center; color:var(--muted); padding:16px; font-size:.9rem;}

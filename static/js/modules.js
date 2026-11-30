@@ -79,6 +79,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <a href="/module/${m.id}" class="tp-card-link">
             <span class="tp-badge">#${m.id}</span>
             <span class="tp-module-title">${m.title}</span>
+            ${progressBadge(m.id)}
             <span class="tp-level-badge ${getLevelClass(m.level)}">${m.level}</span>
           </a>
         </li>
@@ -87,6 +88,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     listEl.innerHTML = html;
+  }
+
+  // small marker from TPProgress: opened (✓) and last quiz scores (numbers only)
+  function progressBadge(id) {
+    const key = String(id);
+    const scores = TPProgress.quizScores(key);
+    if (!TPProgress.isVisited(key) && !scores.length) return '';
+    const label = scores.length
+      ? '✓ ' + scores.map(s => `${Number(s.score)}/${Number(s.total)}`).join(' · ')
+      : '✓';
+    const title = scores.length ? 'נפתח · ציוני שאלונים אחרונים' : 'נפתח';
+    return `<span class="tp-progress-badge" title="${title}" aria-label="${title}: ${label}">${label}</span>`;
   }
 
   function getLevelClass(level) {
