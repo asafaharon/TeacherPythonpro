@@ -245,7 +245,7 @@
           <aside class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-sm text-gray-800 shadow-sm">
             <h2 class="text-base md:text-lg font-bold text-indigo-800 mb-2">🧠 מידע על מצב</h2>
             <div id="stateInfo">
-              <p class="text-gray-500 text-sm">לחץ על מצב בגרף לקבלת פרטים עליו.</p>
+              <p class="text-gray-600 text-sm">לחץ על מצב בגרף לקבלת פרטים עליו.</p>
             </div>
           </aside>
         </div>
@@ -287,7 +287,7 @@
           </p>
 
           <p class="mt-2"><strong>🎯 רמת דיוק (הערכת מודל):</strong>
-            <span id="accuracyText" class="font-semibold text-green-700"></span>%
+            <span id="accuracyText" class="font-semibold text-green-800"></span>%
           </p>
         </div>
 
@@ -314,7 +314,7 @@
             <!-- Trace -->
             <div>
               <h3 class="font-bold text-indigo-800 mb-2">🔎 Trace של הצעדים</h3>
-              <pre id="traceOutput"
+              <pre id="traceOutput" tabindex="0"
                    class="bg-white border border-indigo-100 rounded-xl p-3 text-sm text-gray-800 overflow-auto max-h-64"></pre>
             </div>
 
@@ -509,7 +509,7 @@
       stackView.innerHTML = '<span class="text-gray-500">הרץ סימולציה כדי לראות את המחסנית.</span>';
       stackView.classList.remove('stack-pop-flash');
       if (transitionTableBody) transitionTableBody.innerHTML = '';
-      if (stateInfo) stateInfo.innerHTML = '<p class="text-gray-500 text-sm">לחץ על מצב בגרף לקבלת פרטים עליו.</p>';
+      if (stateInfo) stateInfo.innerHTML = '<p class="text-gray-600 text-sm">לחץ על מצב בגרף לקבלת פרטים עליו.</p>';
 
       // reset state
       currentPda = null;
@@ -883,16 +883,16 @@
 
         if (data.error) {
           simulateResult.textContent = data.error;
-          simulateResult.className = "mt-4 text-lg font-semibold text-red-700";
+          simulateResult.className = "mt-4 text-lg font-semibold text-red-800";
           return;
         }
 
         if (data.accepted) {
           simulateResult.textContent = "✅ המחרוזת התקבלה על ידי ה-NPDA.";
-          simulateResult.className = "mt-4 text-lg font-semibold text-green-700";
+          simulateResult.className = "mt-4 text-lg font-semibold text-green-800";
         } else {
           simulateResult.textContent = "❌ המחרוזת נדחתה על ידי ה-NPDA.";
-          simulateResult.className = "mt-4 text-lg font-semibold text-red-700";
+          simulateResult.className = "mt-4 text-lg font-semibold text-red-800";
         }
 
         traceOutput.textContent = buildTraceText(data.trace || []);
@@ -900,7 +900,7 @@
       } catch (err) {
         console.error(err);
         simulateResult.textContent = "❌ שגיאה בתקשורת עם השרת.";
-        simulateResult.className = "mt-4 text-lg font-semibold text-red-700";
+        simulateResult.className = "mt-4 text-lg font-semibold text-red-800";
       }
     });
 

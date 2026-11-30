@@ -90,7 +90,7 @@
   // "### כותרת" entries in examples are section headings, the rest is course HTML
   function renderExample(ex) {
     const heading = typeof ex === 'string' && ex.match(/^#{1,6}\s+(.*)$/);
-    if (heading) return `<h3 class="tp-md-h3">${escapeHtml(heading[1])}</h3>`;
+    if (heading) return `<h2 class="tp-md-h3">${escapeHtml(heading[1])}</h2>`;
     return `<div class="tp-example">${ex}</div>`;
   }
 function renderTab(tab) {
@@ -201,7 +201,7 @@ case 'ai':
           </div>
         </div>
         <div class="tp-playground__grid">
-          <div id="editor" class="tp-editor" aria-label="Ace Editor"></div>
+          <div id="editor" class="tp-editor"></div>
           <div class="tp-output">
             <label for="program-input" class="tp-output__header"><strong>קלט לתוכנית</strong>
               <span class="tp-muted">(שורה אחת לכל קריאה ל-input)</span></label>
@@ -217,6 +217,7 @@ case 'ai':
     editor.setTheme("ace/theme/monokai");
     editor.session.setMode("ace/mode/python");
     editor.setOptions({ enableBasicAutocompletion: true, enableLiveAutocompletion: true });
+    editor.textInput.getElement().setAttribute('aria-label', 'עורך קוד פייתון');
 
     if (!pyRunner) pyRunner = new PyRunner({ timeoutMs: PyErrors.TIMEOUT_SECONDS * 1000 });
     const output = $('#output');
@@ -304,7 +305,7 @@ function renderNavButtons(currentId) {
     const container = document.getElementById("quiz-container");
     if (!container) return;
 
-    let html = `<h3>${quizData.title}</h3>`;
+    let html = `<h2 class="tp-h2-sm">${quizData.title}</h2>`;
     quizData.questions.forEach((q, i) => {
       html += `
         <div class="tp-question">
@@ -355,7 +356,7 @@ function renderNavButtons(currentId) {
   const moduleId = getModuleIdFromURL();
   container.innerHTML = `
     <section class="tp-card">
-      <h3>שאל את ה-AI על המודול הזה</h3>
+      <h2 class="tp-h2-sm">שאל את ה-AI על המודול הזה</h2>
       <div id="ai-chat" class="tp-ai-chat">
         <div id="ai-messages" class="tp-ai-messages" aria-live="polite"></div>
         <div class="tp-ai-input">
