@@ -28,11 +28,11 @@ def test_pilot_module_tabs(page, server, console_errors):
     expect(page.locator("#tab-content h2.tp-md-h3")).to_have_count(6)
 
     page.locator('.tp-tab[data-tab="exercises"]').click()
-    expect(page.locator(".tp-exercise")).to_have_count(10)
-    expect(page.locator(".tp-dfa-editor")).to_have_count(10)
-    expect(page.locator(".show-hint")).to_have_count(0)  # no hints in this unit yet
+    expect(page.locator(".tp-exercise")).to_have_count(16)
+    expect(page.locator(".tp-dfa-editor")).to_have_count(12)  # build, fix and complete_table
+    expect(page.locator(".show-hint")).to_have_count(16)
     expect(page.locator("#playground")).to_have_count(0)  # no Python editor in this track
-    expect(page.locator(".tp-ext-badge")).to_have_count(2)
+    expect(page.locator(".tp-ext-badge")).to_have_count(8)
 
     page.locator('.tp-tab[data-tab="quiz"]').click()
     expect(page.locator(".tp-question")).to_have_count(10)

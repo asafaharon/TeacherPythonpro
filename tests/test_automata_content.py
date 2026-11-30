@@ -1,8 +1,14 @@
 """
-Schema of the automata learning track (static/content/automata) and correctness of every
-automaton_check: the reference DFA must be valid, agree with the project's DFA simulator
-(services/dfa_validator.run_dfa) and with must_accept / must_reject.
-For the pilot module, each reference is also compared with an independent Python predicate.
+Content of the automata learning track (static/content/automata): schema of every unit,
+exercise and quiz, and the mathematics behind it.
+
+- every automaton_check: the reference is valid, agrees with must_accept / must_reject,
+  with language_regex, and with an independent Python predicate per exercise id; DFA
+  references also agree with the project's DFA simulator (services/dfa_validator.run_dfa);
+- "fix" exercises start from an automaton that is really wrong, "complete_table" ones from
+  a partial table that the reference completes;
+- "accept" answers and "find_language" regexes agree with the given automaton;
+- quiz questions with a verify block have exactly one correct option.
 """
 import itertools
 import json
@@ -11,12 +17,14 @@ from pathlib import Path
 
 import pytest
 
-from services.dfa_check import accepts
+from services.dfa_check import EPSILON, accepts
 from services.dfa_validator import run_dfa
 
 ROOT = Path(__file__).resolve().parent.parent
 TRACK = ROOT / "static" / "content" / "automata"
 LEVELS = {"high_school", "university"}
+KINDS = {"build", "accept", "find_language", "complete_table", "fix", "proof"}
+CHECKED_KINDS = {"build", "fix", "complete_table"}
 
 
 def _load(p):
@@ -26,8 +34,9 @@ def _load(p):
 INDEX = _load(TRACK / "index.json")
 IDS = [m["id"] for m in INDEX]
 MODULES = {i: _load(TRACK / f"module-{i}" / "module.json") for i in IDS}
-CHECKS = [(i, k, ex["automaton_check"]) for i, m in MODULES.items()
-          for k, ex in enumerate(m["exercises"]) if "automaton_check" in ex]
+EXERCISES = [(i, ex) for i, m in MODULES.items() for ex in m["exercises"]]
+CHECKS = [(i, ex) for i, ex in EXERCISES if "automaton_check" in ex]
+QUESTIONS = [(i, k, qu) for i, m in MODULES.items() for k, quiz in enumerate(m["quizzes"]) for qu in quiz["questions"]]
 
 
 def words(alphabet, n):
@@ -36,7 +45,11 @@ def words(alphabet, n):
             yield "".join(t)
 
 
-# ---------------- index + module shape ----------------
+def symbols_of(automaton):
+    return sorted({a for row in automaton["transitions"].values() for a in row} - {EPSILON})
+
+
+# ---------------- index + unit shape ----------------
 
 def test_index_shape():
     assert IDS == list(range(1, len(IDS) + 1))
@@ -45,103 +58,200 @@ def test_index_shape():
         assert set(m["levels"]) <= LEVELS and m["summary"].strip()
 
 
+def test_folders_match_index():
+    assert {int(p.name.split("-")[1]) for p in TRACK.glob("module-*")} == set(IDS)
+
+
 @pytest.mark.parametrize("i", IDS)
 def test_index_counts_match_module(i):
     entry = next(x for x in INDEX if x["id"] == i)
     exercises = MODULES[i]["exercises"]
     assert entry["exercises"] == {lvl: sum(ex["level"] == lvl for ex in exercises) for lvl in sorted(LEVELS)}
     assert set(entry["levels"]) == {ex["level"] for ex in exercises}
-
-
-def test_folders_match_index():
-    assert {int(p.name.split("-")[1]) for p in TRACK.glob("module-*")} == set(IDS)
+    assert entry["title"] == MODULES[i]["title"] and entry["summary"] == MODULES[i]["summary"]
 
 
 @pytest.mark.parametrize("i", IDS)
-def test_module_shape(i):
+def test_unit_shape(i):
     m = MODULES[i]
-    assert m["id"] == i
-    assert m["title"] == next(x["title"] for x in INDEX if x["id"] == i)
-    assert m["level"] in LEVELS and m["theoryHTML"].strip()
-    assert m["examples"] and all(isinstance(e, str) and e.strip() for e in m["examples"])
-    assert len(m["exercises"]) == 10
-    for ex in m["exercises"]:
-        assert {"question", "solution", "level"} <= set(ex)
-        assert ex["level"] in LEVELS and ex["question"].strip() and ex["solution"].strip()
-    assert [len(q["questions"]) for q in m["quizzes"]] == [10, 10]
-    for quiz in m["quizzes"]:
-        for q in quiz["questions"]:
-            assert 0 <= q["answer"] < len(q["options"]) and len(set(q["options"])) == len(q["options"])
+    assert m["id"] == i and m["level"] in LEVELS
+    theory = m["theoryHTML"]
+    assert 'class="tp-extension"' in theory, "every unit has a university extension block"
+    assert "טעויות נפוצות" in theory, "every unit lists common mistakes"
+    examples = [e for e in m["examples"] if not e.startswith("###")]
+    assert 4 <= len(examples) <= 6 and all(isinstance(e, str) and e.strip() for e in m["examples"])
+    assert m["lab"] and all({"path", "label", "description"} <= set(x) for x in m["lab"])
+    assert all(x["path"] in {"/automaton", "/pda", "/tm"} for x in m["lab"])
 
 
 @pytest.mark.parametrize("i", IDS)
-def test_answers_are_not_all_in_one_position(i):
-    answers = [q["answer"] for quiz in MODULES[i]["quizzes"] for q in quiz["questions"]]
-    assert len(set(answers)) >= 3
+def test_unit_exercises_balance(i):
+    exercises = MODULES[i]["exercises"]
+    levels = [ex["level"] for ex in exercises]
+    assert len(exercises) >= 10
+    assert levels.count("high_school") == levels.count("university"), "half high school, half university"
+    assert levels == sorted(levels, key=["high_school", "university"].index), "high school first"
+    assert len({ex["kind"] for ex in exercises}) >= 5, "a mix of exercise kinds"
+
+
+def test_exercise_ids_unique_across_track():
+    ids = [ex["id"] for _, ex in EXERCISES]
+    assert len(ids) == len(set(ids))
+
+
+@pytest.mark.parametrize("i, ex", EXERCISES, ids=[ex["id"] for _, ex in EXERCISES])
+def test_exercise_shape(i, ex):
+    assert re.fullmatch(rf"a{i}-\d\d", ex["id"])
+    assert ex["kind"] in KINDS and ex["level"] in LEVELS
+    assert ex["question"].strip() and ex["solution"].strip()
+    assert len(ex["hints"]) == 3 and all(isinstance(h, str) and h.strip() for h in ex["hints"])
+    assert len(set(ex["hints"])) == 3
+    assert ("automaton_check" in ex) == (ex["kind"] in CHECKED_KINDS)
+    if ex["kind"] == "accept":
+        assert ex["given"] and ex["answers"]
+    if ex["kind"] == "find_language":
+        assert ex["given"] and ex["answer_regex"]
+    if ex["kind"] in {"fix", "complete_table"}:
+        assert "initial" in ex["automaton_check"]
+
+
+@pytest.mark.parametrize("i", IDS)
+def test_quiz_shape(i):
+    quizzes = MODULES[i]["quizzes"]
+    assert quizzes
+    for quiz in quizzes:
+        qs = quiz["questions"]
+        assert quiz["title"].strip() and len(qs) == 10
+        difficulty = [qu["difficulty"] for qu in qs]
+        assert set(difficulty) <= {1, 2, 3} and difficulty == sorted(difficulty), "ordered from easy to hard"
+        assert len(set(qu["answer"] for qu in qs)) >= 3, "answers not all in one position"
+        for qu in qs:
+            assert 0 <= qu["answer"] < len(qu["options"]) and len(set(qu["options"])) == len(qu["options"]) == 4
+            assert qu["explanation"].strip()
+
+
+@pytest.mark.parametrize("i", IDS)
+def test_html_has_no_scripts_or_handlers(i):
+    m = MODULES[i]
+    blob = m["theoryHTML"] + "".join(m["examples"]) + "".join(ex["question"] for ex in m["exercises"])
+    assert not re.search(r"<script|\son\w+=|javascript:", blob, re.I)
 
 
 # ---------------- automaton_check ----------------
 
-@pytest.mark.parametrize("i, k, check", CHECKS, ids=[f"m{i}-ex{k + 1}" for i, k, _ in CHECKS])
-def test_automaton_check_reference_is_valid_and_consistent(i, k, check):
-    assert check["type"] == "DFA"
-    alphabet = check["alphabet"]
-    assert alphabet and all(isinstance(a, str) and len(a) == 1 for a in alphabet)
-    assert isinstance(check["exhaustive_up_to"], int) and 1 <= check["exhaustive_up_to"] <= 12
+# Independent statement of every checked exercise, written from the exercise text.
+PREDICATES = {
+    "a1-01": lambda w: w.startswith("1"),
+    "a1-02": lambda w: w.count("1") % 2 == 0,
+    "a1-03": lambda w: w.endswith("00"),
+    "a1-04": lambda w: "01" in w,
+    "a1-05": lambda w: "11" not in w,
+    "a1-07": lambda w: len(w) % 3 == 0,
+    "a1-08": lambda w: "0" in w,
+    "a1-09": lambda w: int(w or "0", 2) % 3 == 0,
+    "a1-10": lambda w: w.count("0") % 2 == 0 and w.count("1") % 2 == 1,
+    "a1-11": lambda w: len(w) >= 3 and w[-3] == "1",
+    "a1-13": lambda w: len(w) % 2 == 0 or w.endswith("1"),
+    "a1-14": lambda w: int(w or "0", 2) % 5 == 0,
+    "a2-04": lambda w: len(w) >= 2 and w[-2] == "1",
+    "a2-05": lambda w: w.endswith("00") or w.endswith("11"),
+    "a2-06": lambda w: w.endswith("01"),
+    "a2-07": lambda w: "11" in w,
+    "a2-08": lambda w: w.startswith("1") and w.endswith("0"),
+    "a2-09": lambda w: w.endswith("0") or len(w) % 2 == 1,
+    "a2-10": lambda w: w.startswith("1") or len(w) % 2 == 0,
+    "a2-11": lambda w: any(w[k] == "a" and w[k + 2] == "b" for k in range(len(w) - 2)),
+    "a2-15": lambda w: re.fullmatch("a*b*", w) is not None,
+}
 
+
+@pytest.mark.parametrize("i, ex", CHECKS, ids=[ex["id"] for _, ex in CHECKS])
+def test_reference_is_valid_and_matches_the_exercise(i, ex):
+    check = ex["automaton_check"]
+    assert check["type"] in {"DFA", "NFA"}
+    alphabet = check["alphabet"]
+    assert alphabet and all(isinstance(a, str) and len(a) == 1 and a != EPSILON for a in alphabet)
+    assert isinstance(check["exhaustive_up_to"], int) and 1 <= check["exhaustive_up_to"] <= 12
     ref = check["reference"]
     states = ref["states"]
     assert ref["start_state"] in states and set(ref["accept_states"]) <= set(states)
-    # total and deterministic over the alphabet
-    for s in states:
-        assert set(ref["transitions"][s]) == set(alphabet), s
-        assert set(ref["transitions"][s].values()) <= set(states), s
-
-    # the checker's acceptance agrees with the project's DFA simulator
-    sim = {**ref, "alphabet": alphabet}
-    for w in words(alphabet, check["exhaustive_up_to"]):
-        assert accepts(ref, w) == run_dfa(sim, w), w
+    allowed = set(alphabet) | ({EPSILON} if check.get("epsilon") else set())
+    for s, row in ref["transitions"].items():
+        assert s in states and set(row) <= allowed, s
+        for t in row.values():
+            assert set([t] if isinstance(t, str) else t) <= set(states), s
+    if check["type"] == "DFA":  # total and deterministic, and agrees with the project's simulator
+        for s in states:
+            assert set(ref["transitions"][s]) == set(alphabet) and all(isinstance(t, str) for t in ref["transitions"][s].values())
+        sim = {**ref, "alphabet": alphabet}
+        for w in words(alphabet, check["exhaustive_up_to"]):
+            assert accepts(ref, w) == run_dfa(sim, w), w
 
     assert check["must_accept"] and check["must_reject"]
     assert all(accepts(ref, w) for w in check["must_accept"])
     assert not any(accepts(ref, w) for w in check["must_reject"])
 
-
-# independent statement of each pilot exercise (module 1), in exercise order
-PILOT_PREDICATES = [
-    lambda w: w.startswith("1"),
-    lambda w: "0" in w,
-    lambda w: w.count("1") % 2 == 0,
-    lambda w: w.endswith("00"),
-    lambda w: "01" in w,
-    lambda w: len(w) % 3 == 0,
-    lambda w: "11" not in w,
-    lambda w: len(w) > 0 and w[0] == w[-1],
-    lambda w: int(w or "0", 2) % 3 == 0,
-    lambda w: w.count("0") % 2 == 0 and w.count("1") % 2 == 1,
-]
+    pred = PREDICATES[ex["id"]]
+    wrong = [w for w in words(alphabet, check["exhaustive_up_to"]) if accepts(ref, w) != pred(w)]
+    assert not wrong, wrong[:5]
+    if "language_regex" in check:
+        rx = re.compile(check["language_regex"])
+        wrong = [w for w in words(alphabet, check["exhaustive_up_to"]) if accepts(ref, w) != bool(rx.fullmatch(w))]
+        assert not wrong, wrong[:5]
 
 
-@pytest.mark.parametrize("k", range(10), ids=lambda k: f"ex{k + 1}")
-def test_pilot_reference_matches_exercise_wording(k):
-    check = MODULES[1]["exercises"][k]["automaton_check"]
-    pred = PILOT_PREDICATES[k]
-    wrong = [w for w in words(check["alphabet"], check["exhaustive_up_to"]) if accepts(check["reference"], w) != pred(w)]
+STARTS = [c for c in CHECKS if "initial" in c[1]["automaton_check"]]
+
+
+@pytest.mark.parametrize("i, ex", STARTS, ids=[ex["id"] for _, ex in STARTS])
+def test_editor_starting_point(i, ex):
+    check = ex["automaton_check"]
+    ref, initial = check["reference"], check["initial"]
+    assert initial["start_state"] in initial["states"]
+    if ex["kind"] == "fix":  # the automaton to fix is really wrong
+        assert any(accepts(initial, w) != accepts(ref, w) for w in words(check["alphabet"], check["exhaustive_up_to"]))
+    if ex["kind"] == "complete_table":  # the partial table is part of the reference, with some cells missing
+        assert initial["states"] == ref["states"] and initial["accept_states"] == ref["accept_states"]
+        filled = [(s, a) for s, row in initial["transitions"].items() for a in row]
+        assert all(initial["transitions"][s][a] == ref["transitions"][s][a] for s, a in filled)
+        assert len(filled) < sum(len(row) for row in ref["transitions"].values())
+
+
+# ---------------- accept / find_language / quiz verify ----------------
+
+ACCEPT = [e for e in EXERCISES if e[1]["kind"] == "accept"]
+FIND = [e for e in EXERCISES if e[1]["kind"] == "find_language"]
+
+
+@pytest.mark.parametrize("i, ex", ACCEPT, ids=[ex["id"] for _, ex in ACCEPT])
+def test_accept_answers(i, ex):
+    answers = ex["answers"]
+    assert all(accepts(ex["given"], a["word"]) == a["accepted"] for a in answers)
+    assert {a["accepted"] for a in answers} == {True, False}
+    for a in answers:  # each word is mentioned in the question
+        assert (a["word"] or "ε") in ex["question"]
+
+
+@pytest.mark.parametrize("i, ex", FIND, ids=[ex["id"] for _, ex in FIND])
+def test_find_language_regex(i, ex):
+    rx = re.compile(ex["answer_regex"])
+    wrong = [w for w in words(symbols_of(ex["given"]), 8) if accepts(ex["given"], w) != bool(rx.fullmatch(w))]
     assert not wrong, wrong[:5]
 
 
-def test_pilot_levels():
-    levels = [ex["level"] for ex in MODULES[1]["exercises"]]
-    assert levels == ["high_school"] * 8 + ["university"] * 2
-    assert all("הרחבה לתואר ראשון" in ex["question"] for ex in MODULES[1]["exercises"][8:])
+VERIFIED = [(i, k, qu) for i, k, qu in QUESTIONS if "verify" in qu]
 
 
-def test_pilot_theory_has_university_extension():
-    theory = MODULES[1]["theoryHTML"]
-    assert 'class="tp-extension"' in theory and "δ*" in theory and "Q1 × Q2" in theory
-
-
-def test_pilot_html_has_no_scripts_or_handlers():
-    m = MODULES[1]
-    blob = m["theoryHTML"] + "".join(m["examples"])
-    assert not re.search(r"<script|\son\w+=", blob, re.I)
+@pytest.mark.parametrize("i, k, qu", VERIFIED, ids=[f"a{i}-quiz{k + 1}-q{n}" for n, (i, k, qu) in enumerate(VERIFIED)])
+def test_quiz_exactly_one_correct_option(i, k, qu):
+    v = qu["verify"]
+    if v["type"] in ("accepted_option", "rejected_option"):
+        want = v["type"] == "accepted_option"
+        hits = [j for j, o in enumerate(qu["options"]) if accepts(v["automaton"], "" if o == "ε" else o) == want]
+    else:
+        assert v["type"] == "state_after"
+        state = v["automaton"]["start_state"]
+        for c in v["word"]:
+            state = v["automaton"]["transitions"][state][c]
+        hits = [j for j, s in enumerate(v["option_states"]) if s == state]
+    assert hits == [qu["answer"]]
