@@ -28,6 +28,7 @@ body{
   display: flex;
   justify-content: space-between;
   margin-top: 20px;
+  gap: 12px;
 }
 
 /* Header */
@@ -111,7 +112,6 @@ pre{
 pre code{direction:ltr; text-align:left;}
 
 /* Lists */
-.tp-list{margin:0; padding-inline-start:20px;}
 .tp-list--ex li{margin:8px 0;}
 
 /* Playground (Editor + Output) */
@@ -187,6 +187,37 @@ pre code{direction:ltr; text-align:left;}
 .tp-toast--error{border-color: rgba(239,68,68,.5);}
 .tp-toast--warn{border-color: rgba(245,158,11,.5);}
 
+/* Form fields */
+.tp-input{
+  width:100%; font:inherit;
+  background:#0d1528; color:var(--text);
+  border:1px solid rgba(255,255,255,.12); border-radius:10px;
+  padding:8px 12px;
+}
+.tp-input:focus, .tp-textarea:focus{outline:2px solid var(--accent); outline-offset:1px;}
+.tp-textarea{
+  width:100%; font:inherit; font-size:0.95rem; line-height:1.4;
+  background:#0d1528; color:var(--text);
+  border:1px solid rgba(255,255,255,.12); border-radius:12px;
+  padding:10px 12px; resize:vertical;
+}
+.tp-output .tp-textarea{border-radius:0; border-inline:0; min-height:64px;}
+
+/* Module list container (groups of .tp-list by level) */
+.tp-modules-grid{margin-top:8px;}
+
+/* Examples / exercises in the module tabs */
+.tp-example{margin:0 0 4px;}
+.tp-exercise{
+  margin:10px 0; padding:10px 12px;
+  border-radius:8px; background:rgba(255,255,255,.03);
+}
+.tp-exercise p{margin:0 0 8px;}
+
+/* Quiz selector + footer */
+.tp-quiz-select{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;}
+.tp-footer{text-align:center; color:var(--muted); padding:16px; font-size:.9rem;}
+
 /* Utils */
 .tp-error{padding:16px; border-radius:12px; background:#3b0d0d; color:#fecaca;}
 .tp-hint{color:var(--muted); margin:10px 14px 16px;}
@@ -200,12 +231,6 @@ pre code{direction:ltr; text-align:left;}
   .tp-playground__grid{grid-template-columns:1fr;}
   .tp-editor{min-height:280px;}
   .tp-output{min-height:220px;}
-}
-.tp-nav {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 20px;
-  gap: 12px;
 }
 /* גריד מודולים */
 .tp-grid {
@@ -267,19 +292,6 @@ pre code{direction:ltr; text-align:left;}
   color: #333;
   border-bottom: 2px solid #eee;
   padding-bottom: 4px;
-}
-.tp-card-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-decoration: none;
-  color: inherit;
-  width: 100%;
-  padding: 8px 12px;
-}
-
-.tp-card-link:hover {
-  background: #f5f5f5;
 }
 .tp-card-link {
   display: flex;
