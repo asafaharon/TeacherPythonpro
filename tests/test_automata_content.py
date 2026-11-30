@@ -106,6 +106,8 @@ def test_exercise_shape(i, ex):
     assert ex["question"].strip() and ex["solution"].strip()
     assert len(ex["hints"]) == 3 and all(isinstance(h, str) and h.strip() for h in ex["hints"])
     assert len(set(ex["hints"])) == 3
+    # hints and solutions are shown with textContent, so markup would appear literally
+    assert not any(re.search(r"<[a-z/]", s) for s in ex["hints"] + [ex["solution"]])
     assert ("automaton_check" in ex) == (ex["kind"] in CHECKED_KINDS)
     if ex["kind"] == "accept":
         assert ex["given"] and ex["answers"]
