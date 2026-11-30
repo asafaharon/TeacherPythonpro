@@ -258,3 +258,20 @@ def test_tm_init_validation_422(client, payload):
 
 def test_tm_run_max_steps_bounds_422(client, astar_spec):
     assert client.post("/tm/run", json={"spec": astar_spec, "max_steps": 10_000}).status_code == 422
+
+
+def test_pda_first_choice_endpoint(client, anbn_pda):
+    body = client.post("/pda/simulate/first-choice", json={"pda": anbn_pda, "word": "ab"}).json()
+    assert body["accepted"] is True and body["stop_reason"] == "accepted"
+
+
+def test_pda_first_choice_endpoint_422(client):
+    assert client.post("/pda/simulate/first-choice", json={"word": "ab"}).status_code == 422
+
+
+def test_pda_page_uses_first_choice_demo_and_boolean_selectors(client):
+    html = client.get("/pda").text
+    assert "/pda/simulate/first-choice" in html
+    # cytoscape [attr] matches false too; [?attr] matches only truthy values
+    assert 'node[?accepting]' in html and 'node[?dead]' in html
+    assert 'node[accepting]' not in html and 'node[dead]' not in html

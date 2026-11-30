@@ -8,6 +8,7 @@ import logging
 
 from services.pda_service import generate_pda, simulate_pda_word
 from services.npda_tree_engine import run_npda_with_tree
+from services.pda_simulator import run_pda_first_choice
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +111,25 @@ async def simulate_pda_endpoint(payload: PdaSimulationRequest) -> JSONResponse:
                 "trace": [],
                 "error": "❌ שגיאה בהרצת האוטומט.",
             },
+            status_code=500,
+        )
+
+
+# ============================================================
+# API – Single deterministic path (always the first transition)
+# ============================================================
+
+@router.post("/pda/simulate/first-choice", response_class=JSONResponse, tags=["PDA"])
+async def simulate_pda_first_choice_endpoint(payload: PdaSimulationRequest) -> JSONResponse:
+    """
+    מסלול יחיד שבוחר תמיד את המעבר הראשון – להשוואה מול עץ החישוב.
+    """
+    try:
+        return JSONResponse(run_pda_first_choice(payload.pda, payload.word))
+    except Exception as exc:
+        logger.exception("Error while running first-choice PDA path: %s", exc)
+        return JSONResponse(
+            {"accepted": False, "trace": [], "stop_reason": "error", "error": "❌ שגיאה בהרצת המסלול."},
             status_code=500,
         )
 

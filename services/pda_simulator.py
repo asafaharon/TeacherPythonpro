@@ -160,7 +160,8 @@ def _apply_transition(
         if s not in {"", "ε"}:
             push_list = [ch for ch in s]
 
-    # הרשימה מסודרת מלמטה למעלה → דוחפים במהופך
+    # האיבר הראשון ב-push הוא ראש המחסנית החדש (סימון סטנדרטי: AZ = A למעלה),
+    # ולכן דוחפים בסדר הפוך. המחסנית עצמה נשמרת כרשימה מהתחתית לראש.
     for sym in reversed(push_list):
         new_stack.append(sym)
 
@@ -188,3 +189,71 @@ def _apply_transition(
     )
 
     return new_state, new_position, new_stack, new_trace
+
+
+def run_pda_first_choice(
+    pda: Dict[str, Any],
+    input_word: str,
+    max_steps: int = 500,
+) -> Dict[str, Any]:
+    """
+    מסלול דטרמיניסטי יחיד: בכל קונפיגורציה בוחרים תמיד את המעבר הראשון
+    (לפי סדר רשימת המעברים) שאפשר להפעיל — בלי ניחוש ובלי חזרה לאחור.
+    משמש להדגמת "למה צריך אי־דטרמיניזם" מול עץ החישוב.
+
+    מחזיר:
+      accepted     – האם המסלול הזה הסתיים בקבלה
+      trace        – הצעדים (באותו פורמט של run_pda); בכל צעד transition_index הוא
+                     המעבר שהוביל אליו (None בצעד 0)
+      stop_reason  – accepted | no_transition | loop | max_steps
+      stopped_at   – הצעד האחרון במסלול
+    """
+    if pda.get("type") != "PDA":
+        return {"accepted": False, "trace": [], "stop_reason": "not_a_pda", "stopped_at": None}
+
+    states: List[str] = pda.get("states", [])
+    state: str = pda.get("start_state", states[0] if states else "")
+    accept_states = set(pda.get("accept_states", []))
+    stack: List[str] = [pda.get("initial_stack_symbol", "Z")]
+    position = 0
+    transitions = [t for t in pda.get("transitions", []) if t.get("from") is not None]
+
+    trace: List[Dict[str, Any]] = [{
+        "step": 0, "state": state, "consumed": "", "remaining_input": input_word,
+        "stack": list(stack), "transition_index": None,
+    }]
+    seen = {(state, position, tuple(stack))}
+
+    def finish(reason: str) -> Dict[str, Any]:
+        return {"accepted": reason == "accepted", "trace": trace, "stop_reason": reason, "stopped_at": trace[-1]}
+
+    for _ in range(max_steps):
+        if position == len(input_word) and state in accept_states:
+            return finish("accepted")
+
+        chosen = None
+        for i, t in enumerate(transitions):
+            if t["from"] != state:
+                continue
+            read = t.get("read", "")
+            if read not in ("", None) and (position >= len(input_word) or input_word[position] != read):
+                continue
+            new_state, new_position, new_stack, new_trace = _apply_transition(
+                t, state, position, stack, trace, input_word, epsilon=read in ("", None)
+            )
+            if new_state is not None:
+                chosen = (i, t, new_state, new_position, new_stack, new_trace)
+                break
+
+        if chosen is None:
+            return finish("no_transition")
+
+        i, t, state, position, stack, trace = chosen
+        trace[-1]["transition_index"] = t.get("_index", i)
+
+        config = (state, position, tuple(stack))
+        if config in seen:
+            return finish("loop")
+        seen.add(config)
+
+    return finish("max_steps")

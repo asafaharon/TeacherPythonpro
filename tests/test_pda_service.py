@@ -91,3 +91,23 @@ def test_generate_pda_handles_api_error(fake_openai):
 def test_simulate_pda_word(anbn_pda):
     res = asyncio.run(simulate_pda_word(anbn_pda, "ab"))
     assert res["accepted"] is True and res["trace"]
+
+
+# ---------- push order: prompt, comments and simulator agree ----------
+
+def test_prompt_states_first_push_symbol_is_top(fake_openai, anbn_pda):
+    fake = fake_openai["pda_service"].queue(anbn_pda)
+    asyncio.run(generate_pda("x"))
+    system = fake.calls[0]["messages"][0]["content"]
+    assert "FIRST element ends up on TOP" in system
+    assert "BOTTOM to TOP" not in system and "bottom-to-top" not in fake.calls[0]["messages"][1]["content"]
+
+
+def test_simulator_follows_prompt_convention():
+    """pop Z, push [A, Z]  (AZ): A must be on top, Z below it."""
+    from services.pda_simulator import run_pda
+    pda = {"type": "PDA", "states": ["q0", "q1"], "start_state": "q0", "accept_states": ["q1"],
+           "initial_stack_symbol": "Z",
+           "transitions": [{"from": "q0", "to": "q1", "read": "", "pop": "Z", "push": ["A", "Z"]}]}
+    _, trace = run_pda(pda, "")
+    assert trace[-1]["stack"][-1] == "A" and trace[-1]["stack"][-2] == "Z"

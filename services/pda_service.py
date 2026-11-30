@@ -126,7 +126,7 @@ def _normalize_pda(raw: Dict[str, Any]) -> Dict[str, Any]:
                 "read": read_symbol,
                 # pop == "" → לא מושכים מהמחסנית
                 "pop": pop_symbol,
-                # push: רשימת סמלים לפי סדר "מלמטה למעלה"
+                # push: רשימת סמלים; האיבר הראשון הוא ראש המחסנית החדש (AZ = A למעלה)
                 "push": push_list,
                 "_index": idx,  # אינדקס פנימי, שימושי ל־UI
             }
@@ -166,8 +166,8 @@ async def generate_pda(description: str) -> Dict[str, Any]:
         "- The PDA may have multiple transitions for the same (state, input_symbol, stack_top).\n"
         "- You MAY use epsilon-transitions where read == \"\" or \"ε\".\n"
         "- A transition with pop == \"\" means you do NOT pop from the stack.\n"
-        "- The 'push' field is a LIST of stack symbols, ordered from BOTTOM to TOP.\n"
-        "  For example, push: [\"A\", \"Z\"] means: first push Z, then A is below it.\n"
+        "- The 'push' field is a LIST of stack symbols; the FIRST element ends up on TOP.\n"
+        "  Standard notation: pop Z, push [\"A\", \"Z\"] (written AZ) leaves A on top of Z.\n"
         "Your PDA should be correct but also reasonably small and readable.\n"
     )
 
@@ -192,7 +192,7 @@ async def generate_pda(description: str) -> Dict[str, Any]:
         "      \"to\": \"q0\",\n"
         "      \"read\": \"a\" or \"\" or \"ε\",  // empty string means epsilon-transition\n"
         "      \"pop\": \"Z\" or \"\" or \"ε\",   // empty => do not pop\n"
-        "      \"push\": [\"A\", \"Z\"]          // list of symbols, bottom-to-top; [] means push nothing\n"
+        "      \"push\": [\"A\", \"Z\"]          // list of symbols, FIRST = new top of stack; [] means push nothing\n"
         "    }\n"
         "  ],\n"
         "  \"explanation\": \"הסבר בעברית על מה האוטומט מקבל.\",\n"
