@@ -26,6 +26,17 @@
         <h1 id="module-title" class="tp-page-title">טוען מודול…</h1>
         <span class="tp-badge" id="module-id">#</span>
       </div>
+      <div id="module-progress" class="tp-progress" hidden>
+        <div class="tp-progress__head">
+          <span id="module-progress-label" class="tp-progress__label">התקדמות במודול</span>
+          <span class="tp-progress__value" aria-hidden="true">0%</span>
+        </div>
+        <div class="tp-progress__track" role="progressbar" aria-labelledby="module-progress-label"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="tp-progress__fill"></div>
+        </div>
+        <ul class="tp-progress__steps" aria-label="שלבי המודול"></ul>
+      </div>
     </div>
 
     <!-- ניווט בין מודולים -->
@@ -47,8 +58,8 @@
     </nav>
 
     <!-- תוכן דינמי -->
-    <section id="tab-content" class="tp-card tp-content" aria-live="polite">
-      <!-- נטען ב־module.js -->
+    <section id="tab-content" class="tp-card tp-content" aria-live="polite" aria-busy="true">
+      <!-- נטען ב־module.js; עד אז שלד טעינה מ-CSS (aria-busy), בלי ילדים ב-DOM -->
     </section>
 
     <!-- כאן יוזרק העורך רק כשנמצאים בטאב "תרגילים" -->

@@ -178,3 +178,37 @@ def test_automaton_graph_fixed_positions_and_read_only():
     assert out["ro"] == {"layout": {"name": "circle"}, "userZoomingEnabled": False, "userPanningEnabled": False,
                          "boxSelectionEnabled": False, "autoungrabify": True, "autounselectify": True}
     assert out["sameElements"] is True
+
+
+def test_module_progress_and_exercise_status():
+    out = run("""
+        let t = 0;
+        const p = P.createProgress(P.memoryStorage(), () => ++t);
+        const ids = ['a1-01', 'a1-02', 'a1-03', 'a1-04'];
+        const empty = p.moduleProgress('automata-1', {exerciseIds: ids});
+        p.markTabSeen('automata-1', 'theory'); p.markTabSeen('automata-1', 'theory'); p.markTabSeen('automata-1', 'nope');
+        p.markStarted('a1-02'); p.markStarted('a1-01'); p.markSolved('a1-01');
+        p.saveQuizScore('automata-1', 0, 6, 10); p.saveQuizScore('automata-1', 1, 9, 10);
+        const mid = p.moduleProgress('automata-1', {exerciseIds: ids});
+        // python module: no checkable exercises -> the exercises step is "tab opened"
+        p.markTabSeen('3', 'exercises'); p.markTabSeen('3', 'examples');
+        const py = p.moduleProgress('3');
+        // data saved before this version (no seen / started) still loads
+        const old = P.memoryStorage();
+        old.setItem(P.KEY, JSON.stringify({visited: {'1': 1}, quizzes: {}, lastTab: {}, solved: {'a2-01': 5}}));
+        const q = P.createProgress(old);
+        return {empty, mid, py, seen: p.seenTabs('automata-1'),
+                status: ['a1-01', 'a1-02', 'a1-03'].map(id => p.exerciseStatus(id)),
+                old: [q.exerciseStatus('a2-01'), q.seenTabs('1'), q.moduleProgress('1').percent, q.markTabSeen('1', 'quiz'), q.seenTabs('1')]};
+    """)
+    assert out["empty"] == {"percent": 0, "steps": [
+        {"id": "theory", "value": 0}, {"id": "examples", "value": 0},
+        {"id": "exercises", "value": 0, "done": 0, "total": 4}, {"id": "quiz", "value": 0}]}
+    assert out["mid"]["steps"] == [
+        {"id": "theory", "value": 1}, {"id": "examples", "value": 0},
+        {"id": "exercises", "value": 0.25, "done": 1, "total": 4}, {"id": "quiz", "value": 0.9, "done": 9, "total": 10}]
+    assert out["mid"]["percent"] == 54  # (1 + 0 + 0.25 + 0.9) / 4
+    assert out["py"]["percent"] == 50 and out["py"]["steps"][2] == {"id": "exercises", "value": 1}
+    assert out["seen"] == ["theory"]
+    assert out["status"] == ["solved", "started", "new"]
+    assert out["old"] == ["solved", [], 0, True, ["quiz"]]

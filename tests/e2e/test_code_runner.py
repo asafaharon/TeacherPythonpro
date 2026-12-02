@@ -62,6 +62,7 @@ def test_browser_python_runner(playground):
     page.locator("#run-code").click()
     expect(page.locator("#stop-code")).to_be_enabled()
     expect(page.locator("#run-status")).to_contain_text("רץ", timeout=LOAD_TIMEOUT)
+    expect(page.locator("#run-status")).to_have_class("tp-run-status is-running")  # styled chip with spinner
     page.locator("#stop-code").click()
     expect(page.locator("#output")).to_contain_text("ההרצה נעצרה")
 

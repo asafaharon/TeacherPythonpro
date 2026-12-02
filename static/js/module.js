@@ -81,8 +81,40 @@
       console.info(`[module] ✅ מודול ${id} נטען בהצלחה`);
     } catch (e) {
       console.error('[module] load error', e);
-      $('#tab-content').innerHTML = `<div class="tp-error">❌ ${escapeHtml(e.message)}</div>`;
+      $('#tab-content').innerHTML = `<div class="tp-error" role="alert">❌ ${escapeHtml(e.message)}</div>`;
+      $('#module-title').textContent = 'המודול לא נטען';
+    } finally {
+      $('#tab-content').removeAttribute('aria-busy');
     }
+  }
+
+  // ---- module progress bar (progress.js moduleProgress; four steps of equal weight) ----
+  const STEP_LABELS = { theory: 'הסבר', examples: 'דוגמאות', exercises: 'תרגילים', quiz: 'שאלון' };
+
+  function checkableExerciseIds() {
+    if (TRACK !== 'automata' || !moduleData) return [];
+    return (moduleData.exercises || []).filter(ex => ex && ex.automaton_check).map(ex => ex.id);
+  }
+
+  function renderProgress() {
+    const box = $('#module-progress');
+    if (!box || !moduleData) return;
+    const { steps, percent } = TPProgress.moduleProgress(progressKey(), { exerciseIds: checkableExerciseIds() });
+    const bar = box.querySelector('[role="progressbar"]');
+    bar.setAttribute('aria-valuenow', String(percent));
+    bar.setAttribute('aria-valuetext', `${percent}%`);
+    box.querySelector('.tp-progress__fill').style.width = `${percent}%`;
+    box.querySelector('.tp-progress__value').textContent = `${percent}%`;
+    box.querySelector('.tp-progress__steps').replaceChildren(...steps.map(st => {
+      const li = document.createElement('li');
+      const state = st.value >= 1 ? 'done' : st.value > 0 ? 'partial' : 'todo';
+      li.className = `tp-progress__step is-${state}`;
+      li.dataset.step = st.id;
+      const count = st.total ? ` ${st.done}/${st.total}` : '';
+      li.textContent = `${state === 'done' ? '✓' : state === 'partial' ? '◐' : '○'} ${STEP_LABELS[st.id]}${count}`;
+      return li;
+    }));
+    box.hidden = false;
   }
 
   function bindTabs() {
@@ -100,6 +132,8 @@
   function activateTab(tab) {
     currentTab = tab;
     TPProgress.setLastTab(progressKey(), tab);
+    TPProgress.markTabSeen(progressKey(), tab);
+    renderProgress();
     $$('.tp-tab').forEach(b => {
       const active = b.dataset.tab === tab;
       b.classList.toggle('is-active', active);
@@ -290,7 +324,7 @@ case 'lab':
     container.innerHTML = `
       <section id="playground" class="tp-playground tp-card" aria-label="עורך קוד והרצה">
         <div class="tp-playground__toolbar">
-          <div class="tp-toolbar__left"><strong>עורך קוד</strong> <span id="run-status" class="tp-muted" aria-live="polite"></span></div>
+          <div class="tp-toolbar__left"><strong>עורך קוד</strong> <span id="run-status" class="tp-run-status" aria-live="polite"></span></div>
           <div class="tp-toolbar__right">
             <button id="run-code" class="tp-btn tp-btn--primary" type="button">▶ הרץ קוד</button>
             <button id="stop-code" class="tp-btn" type="button" disabled>⏹ עצור</button>
@@ -340,23 +374,27 @@ case 'lab':
         PyErrors.splitInputLines($('#program-input').value),
         {
           onOutput: (text, stream) => append(text, stream === 'stderr' ? 'tp-stderr' : ''),
-          onStatus: (s) => { status.textContent = s === 'loading' ? PyErrors.MESSAGES.loading : '▶ רץ…'; },
+          onStatus: (s) => {
+            status.textContent = s === 'loading' ? PyErrors.MESSAGES.loading : '▶ רץ…';
+            status.className = `tp-run-status is-${s === 'loading' ? 'loading' : 'running'}`;
+          },
         }
       );
 
       status.textContent = "";
+      status.className = "tp-run-status";
       runBtn.disabled = false;
       stopBtn.disabled = true;
       const message = {
         ok: null,
         timeout: PyErrors.MESSAGES.timeout,
         stopped: PyErrors.MESSAGES.stopped,
-        load_error: PyErrors.MESSAGES.loadError,
+        load_error: PyErrors.MESSAGES.loadError,  // shown as .tp-run-message.is-error
         error: PyErrors.formatPythonError(result.traceback),
       }[result.status];
       if (message) {
         if (output.textContent && !output.textContent.endsWith("\n")) append("\n");
-        append(message, 'tp-run-message');
+        append(message, result.status === 'load_error' ? 'tp-run-message is-error' : 'tp-run-message');
       }
       if (result.status === 'ok' && !output.textContent) append("(התוכנית לא הדפיסה דבר)", 'tp-muted');
     });
@@ -453,6 +491,7 @@ function renderNavButtons(currentId) {
         const result = document.getElementById("quiz-result");
         result.textContent = `ענית נכון על ${correctCount} מתוך ${quizData.questions.length} שאלות.`;
         TPProgress.saveQuizScore(progressKey(), quizIndex, correctCount, quizData.questions.length);
+        renderProgress();
         result.style.fontWeight = "bold";
       });
     }
@@ -549,5 +588,7 @@ function renderNavButtons(currentId) {
   document.addEventListener('DOMContentLoaded', () => {
     bindTabs();
     loadModule();
+    // automata-exercise.js announces started / solved exercises
+    document.addEventListener('tp:progress', renderProgress);
   });
 })();

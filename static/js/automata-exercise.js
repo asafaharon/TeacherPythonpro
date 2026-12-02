@@ -3,6 +3,8 @@
  * A card has: kind and level badges, the question (course HTML), up to 3 hints revealed one
  * at a time, a DFA/NFA editor checked by the server when the exercise has automaton_check,
  * and the full solution on demand.
+ * Status (progress.js): "טרם התחיל" until the first check, "בתהליך" after it, "✓ נפתר" once
+ * the checker says ✅. Changes are announced with a "tp:progress" event on document.
  * Pure helpers (labels, filtering, search) are exported for Node tests.
  */
 (function (root) {
@@ -17,6 +19,7 @@
     proof: 'הוכחה',
   };
   const LEVEL_LABELS = { high_school: 'תיכון', university: 'תואר ראשון' };
+  const STATUS_LABELS = { new: 'טרם התחיל', started: 'בתהליך', solved: '✓ נפתר' };
 
   function stripTags(html) {
     return String(html || '').replace(/<[^>]*>/g, ' ');
@@ -118,15 +121,32 @@
     card.dataset.kind = ex.kind || '';
     card.dataset.level = ex.level || '';
 
-    const solved = root.TPProgress && root.TPProgress.isSolved(ex.id);
+    const progress = root.TPProgress;
+    const status = () => (progress && progress.exerciseStatus ? progress.exerciseStatus(ex.id)
+      : (progress && progress.isSolved(ex.id) ? 'solved' : 'new'));
+    const solved = status() === 'solved';
     const badges = el('div', { class: 'tp-ex-badges' });
     if (unitTitle) badges.append(el('span', { class: 'tp-badge', text: unitTitle }));
     if (ex.kind) badges.append(el('span', { class: 'tp-kind-badge', text: KIND_LABELS[ex.kind] || ex.kind }));
     if (ex.level === 'university') badges.append(el('span', { class: 'tp-ext-badge', text: 'הרחבה לתואר ראשון' }));
     else if (ex.level) badges.append(el('span', { class: 'tp-hs-badge', text: LEVEL_LABELS[ex.level] || ex.level }));
-    const solvedBadge = el('span', { class: 'tp-solved-badge', text: '✓ נפתר' });
+    const solvedBadge = el('span', { class: 'tp-solved-badge', text: STATUS_LABELS.solved });
     solvedBadge.hidden = !solved;
     badges.append(solvedBadge);
+    // not started / in progress: only for exercises the checker can mark as solved
+    const statusBadge = el('span', { class: 'tp-status-badge' });
+    const showStatus = () => {
+      const st = status();
+      card.dataset.status = st;
+      solvedBadge.hidden = st !== 'solved';
+      statusBadge.hidden = st === 'solved';
+      statusBadge.dataset.status = st;
+      statusBadge.textContent = STATUS_LABELS[st];
+    };
+    if (ex.automaton_check) {
+      badges.append(statusBadge);
+      showStatus();
+    }
 
     const title = el(`h${Number(headingLevel) === 2 ? 2 : 3}`, { class: 'tp-ex-title', text: number ? `תרגיל ${number}` : `תרגיל ${ex.id}` });
     const question = el('div', { class: 'tp-ex-question' });
@@ -151,9 +171,13 @@
         initial: check.initial || null,
         onCheck: async (automaton) => {
           const res = await ask(automaton);
-          if (res && res.ok && res.correct && root.TPProgress) {
-            root.TPProgress.markSolved(ex.id);
-            solvedBadge.hidden = false;
+          if (res && res.ok && root.TPProgress) {
+            if (root.TPProgress.markStarted) root.TPProgress.markStarted(ex.id);
+            if (res.correct) root.TPProgress.markSolved(ex.id);
+            showStatus();
+            if (typeof root.CustomEvent === 'function') {
+              root.document.dispatchEvent(new root.CustomEvent('tp:progress', { detail: { id: ex.id, status: status() } }));
+            }
           }
           return res;
         },
@@ -183,7 +207,7 @@
     return card;
   }
 
-  const api = { KIND_LABELS, LEVEL_LABELS, filterExercises, stripTags, render };
+  const api = { KIND_LABELS, LEVEL_LABELS, STATUS_LABELS, filterExercises, stripTags, render };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

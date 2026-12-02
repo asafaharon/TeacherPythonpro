@@ -145,6 +145,12 @@
       : `❌ עדיין לא: המילה ${showWord(word)} צריכה להידחות, אבל האוטומט שלך מקבל אותה.`;
   }
 
+  /** 'correct' | 'wrong' | 'error' – colors the result line (the text carries the same meaning). */
+  function resultTone(res) {
+    if (!res || res.ok === false) return 'error';
+    return res.correct ? 'correct' : 'wrong';
+  }
+
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) {
@@ -276,6 +282,7 @@
       if (!states.includes(model.start)) model.start = states[0] || null;
       model.accept = model.accept.filter(s => states.includes(s));
       result.textContent = '';
+      result.className = 'tp-dfa-result';
       renderTable();
     }
 
@@ -283,11 +290,16 @@
     statesInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyStates(); } });
     checkBtn.addEventListener('click', async () => {
       checkBtn.disabled = true;
+      result.className = 'tp-dfa-result is-pending';
       result.textContent = '⏳ בודק…';
+      const show = (res) => {
+        result.className = `tp-dfa-result is-${resultTone(res)}`;
+        result.textContent = describeResult(res);
+      };
       try {
-        result.textContent = describeResult(await onCheck(current()));
+        show(await onCheck(current()));
       } catch (e) {
-        result.textContent = describeResult({ ok: false, message: 'שגיאה בתקשורת עם השרת.' });
+        show({ ok: false, message: 'שגיאה בתקשורת עם השרת.' });
       } finally {
         checkBtn.disabled = false;
       }
@@ -297,7 +309,7 @@
     return { model, applyStates, preview: () => (canPreview ? graphBox.tpGraph : null) };
   }
 
-  const api = { parseStates, buildDfa, buildNfa, modelFrom, stablePositions, previewAutomaton, describeResult, mount };
+  const api = { parseStates, buildDfa, buildNfa, modelFrom, stablePositions, previewAutomaton, describeResult, resultTone, mount };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

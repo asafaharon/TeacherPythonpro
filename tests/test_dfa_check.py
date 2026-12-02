@@ -363,3 +363,16 @@ def test_dfa_editor_stable_positions():
     assert out["noLtr"] == {"x": {"x": 0, "y": 0}, "y": {"x": 150, "y": 0}}
     # unknown targets (a typo in an NFA cell) are not drawn
     assert out["clean"]["transitions"] == {"p": {"0": ["p"]}, "q": {}}
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_dfa_editor_result_tone():
+    script = (
+        f"const E = require({json.dumps(str(ROOT / 'static' / 'js' / 'dfa-editor.js'))});"
+        "process.stdout.write(JSON.stringify([E.resultTone({ok: true, correct: true}),"
+        " E.resultTone({ok: true, correct: false, counterexample: {word: '1', expected: 'accept'}}),"
+        " E.resultTone({ok: false, message: 'x'}), E.resultTone(null)]));"
+    )
+    res = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert res.returncode == 0, res.stderr
+    assert json.loads(res.stdout) == ["correct", "wrong", "error", "error"]

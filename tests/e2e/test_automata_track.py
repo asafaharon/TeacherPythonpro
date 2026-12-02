@@ -487,3 +487,88 @@ def test_editor_preview_on_unit_page_tab(page, server, console_errors):
     assert box.evaluate("el => el.tpGraph.counts().states") >= 1
     assert box.evaluate("el => el.tpGraph.interactive") is False
     assert console_errors == []
+
+
+# ---------------- learning experience: progress bar, exercise status, feedback, loading ----------------
+
+def unit_checkable(unit):
+    m = json.loads((TRACK / f"module-{unit}" / "module.json").read_text(encoding="utf-8"))
+    return [ex["id"] for ex in m["exercises"] if ex.get("automaton_check")]
+
+
+def solve_a1_01(editor):
+    editor.locator(".dfa-states").fill("s, yes")
+    editor.locator(".dfa-apply").click()
+    editor.get_by_label("מצב מקבל: yes").check()
+    editor.locator('select.dfa-target[data-from="s"][data-symbol="1"]').select_option("yes")
+    editor.locator('select.dfa-target[data-from="yes"][data-symbol="0"]').select_option("yes")
+    editor.locator('select.dfa-target[data-from="yes"][data-symbol="1"]').select_option("yes")
+    editor.locator(".dfa-check").click()
+
+
+def test_progress_bar_and_exercise_status(page, server, console_errors):
+    page.goto(server + "/automata/module/1")
+    progress = page.locator("#module-progress")
+    bar = progress.get_by_role("progressbar")
+    expect(bar).to_have_attribute("aria-valuenow", "25")  # the theory tab is open
+    expect(page.locator("#tab-content")).not_to_have_attribute("aria-busy", "true")
+    expect(progress.locator('[data-step="theory"]')).to_have_class(re.compile("is-done"))
+    page.locator('.tp-tab[data-tab="examples"]').click()
+    expect(bar).to_have_attribute("aria-valuenow", "50")
+
+    page.locator('.tp-tab[data-tab="exercises"]').click()
+    n = len(unit_checkable(1))
+    expect(progress.locator('[data-step="exercises"]')).to_have_text(f"○ תרגילים 0/{n}")
+    ex = page.locator("#ex-a1-01")
+    status = ex.locator(".tp-status-badge")
+    expect(status).to_have_text("טרם התחיל")
+    expect(ex.locator(".tp-solved-badge")).to_be_hidden()
+    # a wrong answer: "in progress", red feedback, nothing solved yet
+    editor = page.locator("#dfa-editor-a1-01")
+    editor.locator(".dfa-check").click()
+    result = editor.locator(".tp-dfa-result")
+    expect(result).to_have_class("tp-dfa-result is-wrong")
+    expect(status).to_have_text("בתהליך")
+    expect(ex).to_have_attribute("data-status", "started")
+    expect(bar).to_have_attribute("aria-valuenow", "50")
+    # solved: green feedback, the solved badge replaces the status, the bar moves
+    solve_a1_01(editor)
+    expect(result).to_have_class("tp-dfa-result is-correct")
+    expect(ex.locator(".tp-solved-badge")).to_be_visible()
+    expect(status).to_be_hidden()
+    expect(ex).to_have_attribute("data-status", "solved")
+    expect(progress.locator('[data-step="exercises"]')).to_have_text(f"◐ תרגילים 1/{n}")
+    expect(bar).to_have_attribute("aria-valuenow", str(round(100 * (2 + 1 / n) / 4)))
+    # kept in this browser
+    page.reload()
+    expect(page.locator("#ex-a1-01")).to_have_attribute("data-status", "solved")
+    # unchanged: in a unit, the exercises step counts solved exercises, not the open tab
+    expect(page.locator("#module-progress").get_by_role("progressbar")).to_have_attribute(
+        "aria-valuenow", str(round(100 * (2 + 1 / n) / 4)))
+    assert console_errors == []
+
+
+def test_exercise_status_on_exercises_page(page, server, console_errors):
+    page.goto(server + "/automata/exercises?q=a1-01")
+    card(page, "a1-01").locator(".open-editor").click()
+    expect(card(page, "a1-01").locator(".tp-status-badge")).to_have_text("טרם התחיל")
+    solve_a1_01(page.locator("#dfa-editor-a1-01"))
+    expect(card(page, "a1-01")).to_have_attribute("data-status", "solved")
+    # exercises without a checker get no status badge
+    no_check = next(ex["id"] for ex in ALL if not ex.get("automaton_check"))
+    page.goto(server + f"/automata/exercises?q={no_check}")
+    expect(card(page, no_check)).to_be_visible()
+    assert card(page, no_check).locator(".tp-status-badge").count() == 0
+    assert console_errors == []
+
+
+def test_module_load_error_state(page, server, console_errors):
+    page.goto(server + "/automata/module/999")
+    error = page.locator("#tab-content .tp-error")
+    expect(error).to_be_visible()
+    expect(error).to_have_attribute("role", "alert")
+    expect(page.locator("#module-title")).to_have_text("המודול לא נטען")
+    expect(page.locator("#tab-content")).not_to_have_attribute("aria-busy", "true")
+    expect(page.locator("#module-progress")).to_be_hidden()
+    # the 404 of module.json and the logged load error are the expected outcome here
+    assert [e for e in console_errors if "404" not in e and "load error" not in e] == []
