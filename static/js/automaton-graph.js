@@ -5,7 +5,10 @@
  * targets, "ε" moves); parallel arrows are drawn as separate curved edges.
  *
  * Options: layout 'circle' (the lab's) or 'ltr' (start on the left, BFS levels to the
- * right – reads left-to-right even inside an RTL page); showStart draws an entry arrow.
+ * right – reads left-to-right even inside an RTL page); showStart draws an entry arrow;
+ * positions {state: {x, y}} fixes node positions (states without one keep the 'ltr' place);
+ * interactive: false makes the graph read-only (no zoom, pan, drag or selection).
+ * The defaults (circle, interactive) are exactly what the lab always had.
  * Pure helpers (elements, positions, simulation) are exported for Node tests.
  */
 (function (root) {
@@ -141,21 +144,47 @@
     return (automaton.accept_states || []).some(s => set.has(s));
   }
 
+  /** Cytoscape interaction flags: none for the default (Cytoscape's own), all off when read-only. */
+  const READ_ONLY = {
+    userZoomingEnabled: false, userPanningEnabled: false, boxSelectionEnabled: false,
+    autoungrabify: true, autounselectify: true,
+  };
+
+  /**
+   * Layout spec for render(): the lab's 'circle' unless fixed positions or 'ltr' are asked for.
+   * Fixed positions win over the layout; missing states fall back to their 'ltr' place.
+   */
+  function layoutSpec(automaton, { layout = 'circle', positions = null } = {}) {
+    if (!positions && layout !== 'ltr') return { name: 'circle' };
+    const pos = Object.assign({}, ltrPositions(automaton));
+    for (const [s, p] of Object.entries(positions || {})) {
+      if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) pos[s] = { x: p.x, y: p.y };
+    }
+    const start = pos[automaton.start_state] || { x: 0, y: 0 };
+    pos[START_ANCHOR] = { x: start.x - 80, y: start.y };
+    return { name: 'preset', positions: pos };
+  }
+
+  /** Everything handed to cytoscape() except the container (pure, for Node tests). */
+  function graphOptions(automaton, { layout = 'circle', showStart = false, positions = null, interactive = true } = {}) {
+    const spec = layoutSpec(automaton, { layout, positions });
+    const options = { elements: toElements(automaton, { showStart }), style: STYLE, layout: spec };
+    return interactive ? options : Object.assign(options, READ_ONLY);
+  }
+
   /**
    * Draw `automaton` in `container`. Returns a controller {cy, highlight(states, edges), clear(),
-   * counts(), destroy()}, also kept on container.tpGraph (used by the browser tests).
+   * counts(), positions(), destroy()}, also kept on container.tpGraph (used by the browser tests).
    */
-  function render(container, automaton, { layout = 'circle', showStart = false, padding = 0 } = {}) {
+  function render(container, automaton, { layout = 'circle', showStart = false, padding = 0,
+                                           positions = null, interactive = true } = {}) {
     if (container.tpGraph) container.tpGraph.destroy();
-    const elements = toElements(automaton, { showStart });
-    let layoutSpec = { name: 'circle' };
-    if (layout === 'ltr') {
-      const pos = ltrPositions(automaton);
-      const start = pos[automaton.start_state] || { x: 0, y: 0 };
-      pos[START_ANCHOR] = { x: start.x - 80, y: start.y };
-      layoutSpec = { name: 'preset', positions: (node) => pos[node.id()] || { x: 0, y: 0 } };
+    const options = graphOptions(automaton, { layout, showStart, positions, interactive });
+    if (options.layout.name === 'preset') {
+      const pos = options.layout.positions;
+      options.layout = { name: 'preset', positions: (node) => pos[node.id()] || { x: 0, y: 0 } };
     }
-    const cy = root.cytoscape({ container, elements, style: STYLE, layout: layoutSpec });
+    const cy = root.cytoscape(Object.assign({ container }, options));
     cy.fit(undefined, padding);
     const controller = {
       cy,
@@ -177,6 +206,16 @@
           transitions: cy.edges().filter(e => !e.hasClass('start-edge')).length,
         };
       },
+      /** Model positions of the states (not the entry arrow), rounded: {state: {x, y}}. */
+      positions() {
+        const out = {};
+        cy.nodes().filter(n => n.id() !== START_ANCHOR).forEach(n => {
+          const p = n.position();
+          out[n.id()] = { x: Math.round(p.x), y: Math.round(p.y) };
+        });
+        return out;
+      },
+      interactive: interactive,
       destroy() { cy.destroy(); delete container.tpGraph; },
     };
     container.tpGraph = controller;
@@ -185,7 +224,7 @@
 
   const api = {
     EPSILON, STYLE, edgeId, toElements, countElements, ltrPositions,
-    closure, startSet, step, isAccepting, render,
+    closure, startSet, step, isAccepting, READ_ONLY, layoutSpec, graphOptions, render,
   };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

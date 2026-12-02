@@ -145,3 +145,36 @@ def test_automaton_graph_helpers():
     assert out["acc"] is True and out["dead"] == []
     assert out["describe"] == "NFA עם 4 מצבים ו-5 מעברים, מעל האלפבית {0,1}. מצב התחלה: s. מצבים מקבלים: b."
     assert out["set"] == "{s, b}"
+
+
+def test_automaton_graph_fixed_positions_and_read_only():
+    script = (
+        f"const G = require({json.dumps(str(JS / 'automaton-graph.js'))});"
+        "const dfa = {type: 'DFA', alphabet: ['0','1'], states: ['q0','q1','q2'], start_state: 'q0', accept_states: ['q1'],"
+        "             transitions: {q0: {'0': 'q0', '1': 'q1'}, q1: {'0': 'q2', '1': 'q1'}, q2: {'0': 'q2', '1': 'q2'}}};"
+        "const strip = o => { const c = Object.assign({}, o); delete c.elements; delete c.style; return c; };"
+        "const out = {"
+        " lab: strip(G.graphOptions(dfa)),"
+        " ltr: G.graphOptions(dfa, {layout: 'ltr'}).layout,"
+        " fixed: G.graphOptions(dfa, {positions: {q0: {x: 10, y: 20}, q1: {x: 300, y: -40}, q9: {x: 1, y: 1},"
+        "                                          q2: {x: 'bad', y: 0}}}).layout,"
+        " ro: strip(G.graphOptions(dfa, {interactive: false})),"
+        " sameElements: JSON.stringify(G.graphOptions(dfa, {interactive: false, positions: {}}).elements)"
+        "               === JSON.stringify(G.graphOptions(dfa).elements),"
+        "};"
+        "process.stdout.write(JSON.stringify(out));"
+    )
+    res = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout)
+    # defaults = what the lab always got: circle layout and no interaction flags (Cytoscape's own)
+    assert out["lab"] == {"layout": {"name": "circle"}}
+    assert out["ltr"]["name"] == "preset" and out["ltr"]["positions"]["q0"] == {"x": 0, "y": 0}
+    fixed = out["fixed"]
+    assert fixed["name"] == "preset"
+    assert fixed["positions"]["q0"] == {"x": 10, "y": 20} and fixed["positions"]["q1"] == {"x": 300, "y": -40}
+    assert fixed["positions"]["q2"] == out["ltr"]["positions"]["q2"]  # invalid value -> the ltr place
+    assert fixed["positions"]["__start__"] == {"x": -70, "y": 20}  # entry arrow left of the fixed start
+    assert out["ro"] == {"layout": {"name": "circle"}, "userZoomingEnabled": False, "userPanningEnabled": False,
+                         "boxSelectionEnabled": False, "autoungrabify": True, "autounselectify": True}
+    assert out["sameElements"] is True

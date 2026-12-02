@@ -378,3 +378,64 @@ def test_lab_page_uses_the_shared_graph(page, server, console_errors):
     assert graph.evaluate("el => el.tpGraph.highlighted()") == {
         "states": ["q0", "q1"], "edges": ["q0_q0_0", "q0_q1_1"]}
     assert console_errors == []
+
+
+GRAPH_DFA = {"type": "DFA", "alphabet": ["0", "1"], "states": ["q0", "q1"], "start_state": "q0",
+             "accept_states": ["q1"], "transitions": {"q0": {"0": "q0", "1": "q1"}, "q1": {"0": "q0", "1": "q1"}}}
+
+
+def render_in_page(page, options):
+    """Draw GRAPH_DFA with AutomatonGraph.render in a fresh 400x300 box on a unit page."""
+    return page.evaluate("""([a, opts]) => {
+        const box = document.createElement('div');
+        box.id = 'graph-test'; box.style.cssText = 'width:400px;height:300px;position:fixed;top:0;left:0;z-index:9999';
+        document.body.appendChild(box);
+        const g = AutomatonGraph.render(box, a, opts);
+        return {positions: g.positions(), zoom: g.cy.zoom(), pan: g.cy.pan(), interactive: g.interactive,
+                zooming: g.cy.userZoomingEnabled(), panning: g.cy.userPanningEnabled(),
+                grabbable: g.cy.nodes().every(n => n.grabbable())};
+    }""", [GRAPH_DFA, options])
+
+
+def drag_node(page, state):
+    """Drag a state 80px to the right with the real mouse; returns the controller's positions afterwards."""
+    box = page.locator("#graph-test").bounding_box()
+    rp = page.evaluate(f"() => document.getElementById('graph-test').tpGraph.cy.$id('{state}').renderedPosition()")
+    x, y = box["x"] + rp["x"], box["y"] + rp["y"]
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 40, y, steps=5)
+    page.mouse.move(x + 80, y, steps=5)
+    page.mouse.up()
+    page.mouse.wheel(0, -400)
+    return page.evaluate("() => document.getElementById('graph-test').tpGraph.positions()")
+
+
+def test_graph_fixed_positions_read_only(page, server, console_errors):
+    page.goto(server + "/automata/module/1")
+    fixed = {"q0": {"x": 0, "y": 0}, "q1": {"x": 200, "y": 50}}
+    g = render_in_page(page, {"positions": fixed, "showStart": True, "interactive": False})
+    assert g["positions"] == fixed
+    assert g["interactive"] is False and g["zooming"] is False and g["panning"] is False and g["grabbable"] is False
+    before = page.evaluate("() => { const cy = document.getElementById('graph-test').tpGraph.cy;"
+                           " return {zoom: cy.zoom(), pan: cy.pan()}; }")
+    assert drag_node(page, "q1") == fixed  # dragging does not move a state
+    after = page.evaluate("() => { const cy = document.getElementById('graph-test').tpGraph.cy;"
+                          " return {zoom: cy.zoom(), pan: cy.pan()}; }")
+    assert after == before  # the wheel does not zoom
+    assert console_errors == []
+
+
+def test_graph_defaults_stay_interactive(page, server, console_errors):
+    page.goto(server + "/automata/module/1")
+    g = render_in_page(page, {})
+    assert g["interactive"] is True and g["zooming"] is True and g["panning"] is True and g["grabbable"] is True
+    # the lab's circle layout: two states opposite each other on one circle
+    p = g["positions"]
+    assert p["q0"] != p["q1"]
+    moved = drag_node(page, "q1")
+    assert moved["q1"]["x"] > p["q1"]["x"] + 20  # a default graph can still be dragged
+    # fixed positions alone keep the graph interactive
+    g2 = render_in_page(page, {"positions": {"q0": {"x": 5, "y": 5}, "q1": {"x": 105, "y": 5}}})
+    assert g2["positions"] == {"q0": {"x": 5, "y": 5}, "q1": {"x": 105, "y": 5}} and g2["grabbable"] is True
+    assert console_errors == []
