@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>🎯 יוצר DFA אינטראקטיבי | TeacherPython</title>
 
-  <!-- Tailwind + Cytoscape -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Cytoscape (Tailwind: static/css/tailwind.css, built by tools/tailwind) -->
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
   <script src="/static/js/automaton-graph.js"></script>
 
@@ -76,6 +75,8 @@
       color: #6b7280; /* gray-500 */
     }
   </style>
+  <!-- last in <head>, where the Tailwind play CDN used to inject its styles -->
+  <link rel="stylesheet" href="/static/css/tailwind.css" />
 </head>
 
 <body class="tp-lab-page">

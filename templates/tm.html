@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>🧠 מכונת טיורינג – שפה טבעית → ויזואליזציה</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/static/css/style.css" />
   <style>
     body { font-family: var(--font-sans); }
@@ -12,6 +11,8 @@
     .cell { width: 52px; height: 60px; border-radius: 14px; }
     .cell-head { outline: 3px solid #f97316; }
   </style>
+  <!-- last in <head>, where the Tailwind play CDN used to inject its styles -->
+  <link rel="stylesheet" href="/static/css/tailwind.css" />
 </head>
 <body class="tp-lab-page">
   {% set section = 'labs' %}

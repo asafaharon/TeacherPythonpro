@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>📚 יוצר אוטומט מחסנית (NPDA) | TeacherPython</title>
 
-  <!-- TailwindCSS & Cytoscape -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Cytoscape (Tailwind: static/css/tailwind.css, built by tools/tailwind) -->
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
   <script src="/static/js/ai-format.js"></script>
   <link rel="stylesheet" href="/static/css/style.css" />
@@ -139,6 +138,8 @@
       #cy, #treeGraph { height: 380px; }
     }
   </style>
+  <!-- last in <head>, where the Tailwind play CDN used to inject its styles -->
+  <link rel="stylesheet" href="/static/css/tailwind.css" />
 </head>
 
 <body class="tp-lab-page">

@@ -9,3 +9,7 @@
 - **לא מריצים אותו שוב.** הוא דורס את קובצי ה-JSON ומוחק כל שינוי שנעשה בהם אחריו, למשל שדות `automaton` בדוגמאות.
 - `gen_automata_unit1_base.json` הוא יחידה 1 כפי שהייתה לפני השיפור (commit `e5cb448`), והסקריפט קורא אותה.
 - הבדיקות שמגנות על התוכן אחרי עריכה ידנית נמצאות ב-`tests/test_automata_content.py`. הן רצות בכל `pytest`.
+
+## `tailwind/` – בניית ה-CSS של המעבדות
+
+קובץ `static/css/tailwind.css` נבנה מ-`tailwind/tailwind.config.js` ומחליף את ה-CDN של Tailwind. הוראות הבנייה נמצאות ב-`tailwind/README.md`.
