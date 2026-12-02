@@ -41,7 +41,7 @@
   },
   {
     "question": "תרגיל 7 – השווה בין זמן הריצה של חיפוש רגיל לחיפוש בינארי.",
-    "solution": "def linear_search(lst, target):\n    for i, num in enumerate(lst):\n        if num == target:\n            return i\n    return -1\n\nlst = list(range(1000000))\n\n# חיפוש רגיל – O(n)\nprint(linear_search(lst, 999999))\n\n# חיפוש בינארי – O(log n)\nprint(binary_search(lst, 999999))"
+    "solution": "def binary_search(lst, target):\n    low, high = 0, len(lst) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if lst[mid] == target:\n            return mid\n        elif lst[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n\ndef linear_search(lst, target):\n    for i, num in enumerate(lst):\n        if num == target:\n            return i\n    return -1\n\nlst = list(range(1000000))\n\n# חיפוש רגיל – O(n)\nprint(linear_search(lst, 999999))\n\n# חיפוש בינארי – O(log n)\nprint(binary_search(lst, 999999))"
   },
   {
     "question": "תרגיל 8 – כתוב פונקציה שמבצעת לולאה בתוך לולאה. הסבר את סיבוכיות הזמן.",
@@ -53,7 +53,7 @@
   },
   {
     "question": "תרגיל 10 – עבור n=100000, מה יעבוד מהר יותר: מעבר על הרשימה פעם אחת או חיפוש בינארי?",
-    "solution": "# מעבר על כל הרשימה – O(n)\n# חיפוש בינארי – O(log n)\n# לכן חיפוש בינארי מהיר יותר בחיפוש איבר יחיד.\n\nlst = list(range(100000))\nprint(binary_search(lst, 54321))"
+    "solution": "# מעבר על כל הרשימה – O(n)\n# חיפוש בינארי – O(log n)\n# לכן חיפוש בינארי מהיר יותר בחיפוש איבר יחיד.\n\ndef binary_search(lst, target):\n    low, high = 0, len(lst) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if lst[mid] == target:\n            return mid\n        elif lst[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n\nlst = list(range(100000))\nprint(binary_search(lst, 54321))"
   }
 ]
 ,
@@ -87,7 +87,7 @@
         "answer": 1
       },
       {
-        "question": "מה הפלט של הקוד: nums=[1,2,3]; for i in nums: for j in nums: print(i,j)?",
+        "question": "מה סיבוכיות הזמן של הקוד הבא, כאשר n הוא אורך הרשימה?", "code": "nums = [1, 2, 3]\nfor i in nums:\n    for j in nums:\n        print(i, j)",
         "options": ["O(n)", "O(1)", "O(n^2)", "O(log n)"],
         "answer": 2
       },

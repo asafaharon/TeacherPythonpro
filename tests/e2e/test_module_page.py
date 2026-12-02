@@ -165,3 +165,22 @@ def test_python_code_is_highlighted_without_changing_text(page, server, console_
     color = code.locator(".tp-tok-builtin").first.evaluate("el => getComputedStyle(el).color")
     assert color == "rgb(125, 211, 252)"  # --tok-builtin
     assert console_errors == []
+
+
+def test_quiz_question_code_is_a_highlighted_block(page, server, console_errors):
+    data = module_json(11)
+    q = data["quizzes"][0]["questions"][2]
+    assert "code" in q
+    page.goto(server + "/module/11")
+    page.locator('.tp-tab[data-tab="quiz"]').click()
+    question = page.locator(".tp-question").nth(2)
+    block = question.locator("pre.tp-quiz-code code")
+    expect(block).to_have_text(q["code"])  # multi-line, exactly the course's code
+    expect(block.locator(".tp-tok-keyword").first).to_have_text("def")
+    assert block.evaluate("el => getComputedStyle(el.parentNode).direction") == "ltr"
+    question.locator(f'input[value="{q["answer"]}"]').check()
+    page.locator("#finish-quiz").click()
+    expect(question.locator(".tp-feedback")).to_have_text("נכון ✅")
+    # questions without code have no block
+    assert page.locator(".tp-question").nth(0).locator("pre").count() == ("code" in data["quizzes"][0]["questions"][0])
+    assert console_errors == []

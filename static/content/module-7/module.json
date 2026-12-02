@@ -11,7 +11,7 @@
     "### גישה לתווים וחיתוך",
     "<pre style='direction:ltr; text-align:left;'><code># דוגמה 4\nword = \"Python\"\nprint(word[0])\n# פלט: P</code></pre>",
     "<pre style='direction:ltr; text-align:left;'><code># דוגמה 5\nword = \"Python\"\nprint(word[-1])\n# פלט: n</code></pre>",
-    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 6\ntext = \"תכנות בפייתון\"\nprint(text[0:5])\n# פלט: תכנו</code></pre>",
+    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 6\ntext = \"תכנות בפייתון\"\nprint(text[0:5])\n# פלט: תכנות</code></pre>",
 
     "### מתודות שימושיות",
     "<pre style='direction:ltr; text-align:left;'><code># דוגמה 7\nname = \"python\"\nprint(name.upper())\n# פלט: PYTHON</code></pre>",

@@ -75,7 +75,7 @@
         "answer": 1
       },
       {
-        "question": "מה הפלט של הקוד: x=5; if x>3: print(\"גדול\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "x = 5\nif x > 3:\n    print(\"גדול\")",
         "options": ["שגיאה", "גדול", "כלום", "x>3"],
         "answer": 1
       },
@@ -85,7 +85,7 @@
         "answer": 1
       },
       {
-        "question": "מה הפלט של: x=2; if x>3: print(\"גדול\"); else: print(\"קטן\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "x = 2\nif x > 3:\n    print(\"גדול\")\nelse:\n    print(\"קטן\")",
         "options": ["גדול", "שגיאה", "קטן", "x"],
         "answer": 2
       },
@@ -95,7 +95,7 @@
         "answer": 0
       },
       {
-        "question": "מה הפלט של: grade=85; if grade>=90: print(\"מצוין\"); elif grade>=60: print(\"עבר\"); else: print(\"נכשל\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "grade = 85\nif grade >= 90:\n    print(\"מצוין\")\nelif grade >= 60:\n    print(\"עבר\")\nelse:\n    print(\"נכשל\")",
         "options": ["עבר", "נכשל", "מצוין", "שגיאה"],
         "answer": 0
       },
@@ -105,7 +105,7 @@
         "answer": 1
       },
       {
-        "question": "מה הפלט של: a=5; if a!=5: print(\"לא 5\"); else: print(\"זה 5\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "a = 5\nif a != 5:\n    print(\"לא 5\")\nelse:\n    print(\"זה 5\")",
         "options": ["שגיאה", "לא 5", "זה 5", "a!=5"],
         "answer": 2
       },
@@ -115,7 +115,7 @@
         "answer": 0
       },
       {
-        "question": "מה הפלט של: num=3; if num%2==0: print(\"זוגי\"); else: print(\"אי זוגי\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "num = 3\nif num % 2 == 0:\n    print(\"זוגי\")\nelse:\n    print(\"אי זוגי\")",
         "options": ["אי זוגי", "זוגי", "שגיאה", "3"],
         "answer": 0
       }
@@ -125,22 +125,22 @@
     "title": "שאלון 2 – תנאים מתקדמים ולוגיקה",
     "questions": [
       {
-        "question": "מה הפלט של: age=16; if age>=13 and age<=18: print(\"נוער\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "age = 16\nif age >= 13 and age <= 18:\n    print(\"נוער\")",
         "options": ["שגיאה", "נוער", "כלום", "age"],
         "answer": 1
       },
       {
-        "question": "מה הפלט של: num=7; if num<0 or num>5: print(\"מחוץ לטווח\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "num = 7\nif num < 0 or num > 5:\n    print(\"מחוץ לטווח\")",
         "options": ["מחוץ לטווח", "שגיאה", "כלום", "7"],
         "answer": 0
       },
       {
-        "question": "מה הפלט של: x=3; if not(x==5): print(\"לא 5\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "x = 3\nif not (x == 5):\n    print(\"לא 5\")",
         "options": ["לא 5", "שגיאה", "כלום", "True"],
         "answer": 0
       },
       {
-        "question": "מה הפלט של: grade=95; if grade>=90: print(\"מצוין\"); elif grade>=60: print(\"עבר\"); else: print(\"נכשל\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "grade = 95\nif grade >= 90:\n    print(\"מצוין\")\nelif grade >= 60:\n    print(\"עבר\")\nelse:\n    print(\"נכשל\")",
         "options": ["עבר", "מצוין", "נכשל", "שגיאה"],
         "answer": 1
       },
@@ -155,12 +155,12 @@
         "answer": 1
       },
       {
-        "question": "מה הפלט של: temp=15; if temp>30: print(\"חם\"); elif temp>20: print(\"נעים\"); else: print(\"קריר\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "temp = 15\nif temp > 30:\n    print(\"חם\")\nelif temp > 20:\n    print(\"נעים\")\nelse:\n    print(\"קריר\")",
         "options": ["נעים", "קריר", "חם", "שגיאה"],
         "answer": 1
       },
       {
-        "question": "מה הפלט של: score=40; if score>=90: print(\"מצוין\"); elif score>=60: print(\"עבר\"); else: print(\"נכשל\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "score = 40\nif score >= 90:\n    print(\"מצוין\")\nelif score >= 60:\n    print(\"עבר\")\nelse:\n    print(\"נכשל\")",
         "options": ["נכשל", "עבר", "מצוין", "שגיאה"],
         "answer": 0
       },

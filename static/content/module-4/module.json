@@ -1,7 +1,7 @@
 {
   "id": 4,
   "title": "פעולות חשבון ואופרטורים לוגיים",
-  "theoryHTML": "<h2>פעולות חשבון</h2><p>בפייתון אפשר לבצע פעולות חשבון פשוטות כמו חיבור, חיסור, כפל וחילוק – ממש כמו במחשבון.</p><pre style='direction:ltr; text-align:left;'><code>print(3 + 2)  # חיבור\nprint(7 - 4)  # חיסור\nprint(5 * 6)  # כפל\nprint(8 / 2)  # חילוק</code></pre><p>בנוסף יש פעולות מתקדמות:</p><ul><li><code>//</code> – חילוק שלם (תוצאה בלי שארית).</li><li><code>%</code> – שארית בחילוק.</li><li><code>**</code> – חזקה (כמו 2 בחזקת 3).</li></ul><pre style='direction:ltr; text-align:left;'><code>print(7 // 3)  # תוצאה: 2\nprint(7 % 3)   # תוצאה: 1\nprint(2 ** 3)  # תוצאה: 8</code></pre><h2>אופרטורי השוואה</h2><p>לעיתים אנחנו רוצים לבדוק אם שני דברים שווים, או מי גדול יותר. לשם כך יש סימנים מיוחדים:</p><ul><li><code>==</code> – שווה ל־</li><li><code>!=</code> – שונה מ־</li><li><code>&gt;</code> – גדול מ־</li><li><code>&lt;</code> – קטן מ־</li><li><code>&gt;=</code> – גדול או שווה ל־</li><li><code>&lt;=</code> – קטן או שווה ל־</li></ul><pre style='direction:ltr; text-align:left;'><code>x = 5\ny = 7\nprint(x == y)  # False\nprint(x < y)   # True</code></pre><h2>אופרטורים לוגיים</h2><p>האופרטורים הלוגיים מאפשרים לנו לחבר תנאים:</p><ul><li><code>and</code> – וגם: מחזיר True רק אם שני התנאים נכונים.</li><li><code>or</code> – או: מחזיר True אם לפחות אחד נכון.</li><li><code>not</code> – לא: הופך את הערך הלוגי.</li></ul><pre style='direction:ltr; text-align:left;'><code>a = 5\nprint(a > 0 and a < 10)  # True\nprint(a > 10 or a == 5)  # True\nprint(not(a == 5))       # False</code></pre><h3>סיכום</h3><p>למדנו איך לבצע פעולות חשבון רגילות, איך לבדוק יחסים בין מספרים, ואיך לשלב תנאים בעזרת and, or, not.</p>",
+  "theoryHTML": "<h2>פעולות חשבון</h2><p>בפייתון אפשר לבצע פעולות חשבון פשוטות כמו חיבור, חיסור, כפל וחילוק – ממש כמו במחשבון.</p><pre style='direction:ltr; text-align:left;'><code>print(3 + 2)  # חיבור\nprint(7 - 4)  # חיסור\nprint(5 * 6)  # כפל\nprint(8 / 2)  # חילוק</code></pre><p>בנוסף יש פעולות מתקדמות:</p><ul><li><code>//</code> – חילוק שלם (תוצאה בלי שארית).</li><li><code>%</code> – שארית בחילוק.</li><li><code>**</code> – חזקה (כמו 2 בחזקת 3).</li></ul><pre style='direction:ltr; text-align:left;'><code>print(7 // 3)  # תוצאה: 2\nprint(7 % 3)   # תוצאה: 1\nprint(2 ** 3)  # תוצאה: 8</code></pre><h2>אופרטורי השוואה</h2><p>לעיתים אנחנו רוצים לבדוק אם שני דברים שווים, או מי גדול יותר. לשם כך יש סימנים מיוחדים:</p><ul><li><code>==</code> – שווה ל־</li><li><code>!=</code> – שונה מ־</li><li><code>&gt;</code> – גדול מ־</li><li><code>&lt;</code> – קטן מ־</li><li><code>&gt;=</code> – גדול או שווה ל־</li><li><code>&lt;=</code> – קטן או שווה ל־</li></ul><pre style='direction:ltr; text-align:left;'><code>x = 5\ny = 7\nprint(x == y)  # False\nprint(x < y)   # True</code></pre><h2>אופרטורים לוגיים</h2><p>האופרטורים הלוגיים מאפשרים לנו לחבר תנאים:</p><ul><li><code>and</code> – וגם: מחזיר True רק אם שני התנאים נכונים.</li><li><code>or</code> – או: מחזיר True אם לפחות אחד נכון.</li><li><code>not</code> – לא: הופך את הערך הלוגי.</li></ul><pre style='direction:ltr; text-align:left;'><code>a = 5\nprint(a > 0 and a < 10)  # True\nprint(a > 10 or a == 5)  # True\nprint(not(a == 5))       # False</code></pre><h3>מודולים מוכנים: math ו־random</h3><p>לפייתון יש &quot;ארגזי כלים&quot; מוכנים שנקראים <b>מודולים</b>. כדי להשתמש במודול כותבים <code>import</code> ואת שם המודול בראש התוכנית.</p><pre style='direction:ltr; text-align:left;'><code>import math\n\nprint(math.sqrt(16))    # שורש ריבועי: 4.0\nprint(math.floor(3.7))  # עיגול כלפי מטה: 3\nprint(math.ceil(3.2))   # עיגול כלפי מעלה: 4\nprint(math.pi)          # 3.141592653589793</code></pre><p>המודול <code>random</code> מגריל מספרים. <code>random.randint(a, b)</code> מחזיר מספר שלם אקראי בין a ל־b, <b>כולל</b> a ו־b.</p><pre style='direction:ltr; text-align:left;'><code>import random\n\ndice = random.randint(1, 6)\nprint(\"יצא בקובייה:\", dice)  # בכל הרצה יכולה לצאת תוצאה אחרת</code></pre><h3>סיכום</h3><p>למדנו איך לבצע פעולות חשבון רגילות, איך לבדוק יחסים בין מספרים, ואיך לשלב תנאים בעזרת and, or, not.</p>",
   "examples": [
     "### פעולות חשבון בסיסיות",
     "<pre style='direction:ltr; text-align:left;'><code># דוגמה 1\nprint(3 + 4)\n# פלט: 7</code></pre>",
@@ -23,7 +23,11 @@
     "### לוגיקה",
     "<pre style='direction:ltr; text-align:left;'><code># דוגמה 12\nprint(5 > 0 and 5 < 10)\n# פלט: True</code></pre>",
     "<pre style='direction:ltr; text-align:left;'><code># דוגמה 13\nprint(7 < 3 or 7 == 7)\n# פלט: True</code></pre>",
-    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 14\nprint(not(2 == 2))\n# פלט: False</code></pre>"
+    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 14\nprint(not(2 == 2))\n# פלט: False</code></pre>",
+
+    "### המודולים math ו-random",
+    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 15\nimport math\nside = 5\nprint(side ** 2)          # שטח ריבוע\nprint(math.sqrt(side ** 2 + side ** 2))  # אורך האלכסון\n# פלט: 25 7.0710678118654755</code></pre>",
+    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 16\nimport random\ncolors = [\"אדום\", \"ירוק\", \"כחול\"]\nprint(random.choice(colors))  # צבע אקראי מהרשימה\nprint(random.randint(1, 100))  # מספר שלם אקראי בין 1 ל-100\n# פלט: משתנה מהרצה להרצה</code></pre>"
   ],"exercises": [
   {
     "question": "תרגיל 1 – חשב את התוצאה של 12 + 8 והדפס אותה.",
@@ -64,6 +68,14 @@
   {
     "question": "תרגיל 10 – בדוק אם המשתמש אינו בן 18 בעזרת not.",
     "solution": "age = int(input(\"מה גילך? \"))\nprint(not age == 18)"
+  },
+  {
+    "question": "תרגיל 11 – כתוב תוכנית שמגרילה שתי קוביות (שני מספרים שלמים בין 1 ל־6), ומדפיסה את התוצאה של כל קובייה ואת הסכום שלהן.",
+    "solution": "import random\n\nd1 = random.randint(1, 6)\nd2 = random.randint(1, 6)\nprint(\"קובייה 1:\", d1)\nprint(\"קובייה 2:\", d2)\nprint(\"סכום:\", d1 + d2)"
+  },
+  {
+    "question": "תרגיל 12 – קלוט מהמשתמש אורך צלע של ריבוע, והדפס את אורך האלכסון שלו בעזרת math.sqrt (אלכסון = שורש של צלע² + צלע²), מעוגל לשתי ספרות אחרי הנקודה.",
+    "solution": "import math\n\nside = float(input(\"אורך הצלע: \"))\ndiagonal = math.sqrt(side ** 2 + side ** 2)\nprint(round(diagonal, 2))"
   }
 ]
 ,

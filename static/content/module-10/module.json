@@ -162,12 +162,12 @@
         "answer": 0
       },
       {
-        "question": "מה הפלט של: student={\"name\":\"יואב\",\"age\":16}; for k in student.keys(): print(k)?",
+        "question": "מה הפלט של הקוד הבא?", "code": "student = {\"name\": \"יואב\", \"age\": 16}\nfor k in student.keys():\n    print(k)",
         "options": ["name age", "יואב 16", "שגיאה", "רק הערכים"],
         "answer": 0
       },
       {
-        "question": "מה הפלט של: student={\"name\":\"יואב\",\"age\":16}; for v in student.values(): print(v)?",
+        "question": "מה הפלט של הקוד הבא?", "code": "student = {\"name\": \"יואב\", \"age\": 16}\nfor v in student.values():\n    print(v)",
         "options": ["name age", "יואב 16", "שגיאה", "רק המפתחות"],
         "answer": 1
       },

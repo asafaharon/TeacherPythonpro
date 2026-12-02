@@ -454,6 +454,7 @@ function renderNavButtons(currentId) {
       html += `
         <div class="tp-question">
           <p><strong>${q.question}</strong></p>
+          ${q.code ? `<pre class="tp-quiz-code" dir="ltr"><code>${escapeHtml(q.code)}</code></pre>` : ''}
           ${q.options.map((opt, j) => `
             <label>
               <input type="radio" name="q${i}" value="${j}"> ${opt}
@@ -468,6 +469,7 @@ function renderNavButtons(currentId) {
     html += `<p id="quiz-result"></p>`;
     container.innerHTML = html;
     showFormulasLtr(container);
+    highlightCode(container);  // the code of a question (q.code) is shown as a block
 
     // חישוב ציון + פידבק
     const finishBtn = document.getElementById("finish-quiz");

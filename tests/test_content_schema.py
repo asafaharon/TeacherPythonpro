@@ -13,7 +13,7 @@ import pytest
 CONTENT = Path(__file__).resolve().parent.parent / "static" / "content"
 LEVELS = {"מתחילים", "בינוני", "מתקדם"}
 QUESTIONS_PER_QUIZ = 10
-EXERCISES_PER_MODULE = 10
+MIN_EXERCISES_PER_MODULE = 10  # some modules have extra exercises for added topics
 
 # Known defects (see PROJECT_OVERVIEW.md). Empty these as content gets fixed.
 KNOWN_ID_MISMATCH = set()
@@ -95,7 +95,7 @@ def test_code_blocks_have_consistent_indentation(i):
 @pytest.mark.parametrize("i", IDS)
 def test_exercises_shape(i):
     ex = module(i)["exercises"]
-    assert len(ex) == EXERCISES_PER_MODULE
+    assert len(ex) >= MIN_EXERCISES_PER_MODULE
     for e in ex:
         assert set(e) == {"question", "solution"}
         assert e["question"].strip() and e["solution"].strip()
@@ -112,6 +112,11 @@ def test_quizzes_shape_and_answer_in_range(i):
             assert len(qq["options"]) >= 2 and all(str(o).strip() for o in qq["options"])
             assert isinstance(qq["answer"], int) and 0 <= qq["answer"] < len(qq["options"])
             assert len(set(map(str, qq["options"]))) == len(qq["options"]), "duplicate options"
+            # optional: the question's code, shown as a block under the question (multi-line Python)
+            assert set(qq) <= {"question", "code", "options", "answer", "explanation"}, set(qq)
+            if "code" in qq:
+                assert qq["code"].strip() and "\n" in qq["code"]
+                compile(qq["code"], f"module-{i} quiz", "exec")  # valid Python
 
 
 @pytest.mark.parametrize("i", _ids(KNOWN_SHORT_QUIZ, "module 19 quizzes have 3 questions instead of 10"))
@@ -123,3 +128,20 @@ def test_quiz_question_count(i):
 def test_title_matches_index(i):
     expected = next(m["title"] for m in INDEX if m["id"] == i)
     assert module(i)["title"] == expected
+
+
+# ---------------- the course's Python actually runs ----------------
+
+def _blocks(i):
+    m = module(i)
+    sources = [m.get("theoryHTML", "")] + [e for e in m["examples"] if isinstance(e, str)]
+    return [html.unescape(b) for src in sources for b in re.findall(r"<pre[^>]*><code>(.*?)</code></pre>", src, re.S)]
+
+
+@pytest.mark.parametrize("i", IDS)
+def test_code_blocks_and_solutions_compile(i):
+    # every code block, solution and quiz snippet is valid Python (syntax only, nothing runs)
+    for n, block in enumerate(_blocks(i)):
+        compile(block, f"module-{i} block {n}", "exec")
+    for n, ex in enumerate(module(i)["exercises"]):
+        compile(ex["solution"], f"module-{i} solution {n + 1}", "exec")

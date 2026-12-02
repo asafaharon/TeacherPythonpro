@@ -551,6 +551,7 @@ pre code{direction:ltr; text-align:left; background:none; border:0; padding:0; c
   border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-2);
 }
 .tp-question p{margin:0 0 var(--sp-2);}
+.tp-quiz-code{margin:var(--sp-2) 0 var(--sp-3); font-size:.88rem;}
 .tp-feedback{margin-top:6px; font-weight:bold;}
 .tp-feedback:empty{display:none;}
 /* answer feedback: soft colored chip, the icon in the text carries the meaning too */
