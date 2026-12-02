@@ -43,16 +43,23 @@ def test_run_cannot_see_api_key(client):
 
 
 def test_run_infinite_loop_is_killed():
-    # child process so the test is bounded even if the server misbehaves
+    # Child process so the test is bounded even if the server misbehaves. Importing the app
+    # alone takes several seconds (more under load), so the outer timeout is generous and the
+    # real check is the request itself, timed inside the child: it must answer quickly.
     script = textwrap.dedent("""
+        import time
         from fastapi.testclient import TestClient
         from main import app
-        r = TestClient(app).post("/run", json={"code": "while True: pass"})
-        print(r.status_code)
+        client = TestClient(app)
+        t = time.perf_counter()
+        r = client.post("/run", json={"code": "while True: pass"})
+        print(r.status_code, round(time.perf_counter() - t, 3))
     """)
     env = {**os.environ, "OPENAI_API_KEY": "test-key-not-real"}
-    res = subprocess.run([sys.executable, "-c", script], cwd=ROOT, env=env, timeout=8, capture_output=True, text=True)
-    assert res.stdout.strip() == "410"
+    res = subprocess.run([sys.executable, "-c", script], cwd=ROOT, env=env, timeout=60, capture_output=True, text=True)
+    status, seconds = res.stdout.split()
+    assert status == "410"
+    assert float(seconds) < 5, f"/run took {seconds}s: the request must not run the code"
 
 
 @pytest.mark.parametrize("path", sorted((ROOT / "routers").glob("*.py")) + sorted((ROOT / "services").glob("*.py")),

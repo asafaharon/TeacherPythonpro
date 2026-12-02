@@ -272,6 +272,8 @@ pre code{direction:ltr; text-align:left;}
 .tp-graph-caption{font-weight:600; margin-bottom:8px;}
 .tp-example-graph{margin-top:8px;}
 .tp-graph{direction:ltr; height:300px; background:#f8fafc; border-radius:10px; border:1px solid #c7d2fe;}
+.tp-graph-editor{margin:12px 0; padding:10px; border:1px solid rgba(255,255,255,.12); border-radius:10px;}
+.tp-graph--preview{height:240px;}
 .tp-graph-table caption.tp-sr-caption{caption-side:top; text-align:start; font-size:.85rem; color:#cbd5e1; padding-bottom:4px;}
 .tp-sim{margin-top:8px;}
 .tp-sim .tp-sim-word{max-width:220px;}

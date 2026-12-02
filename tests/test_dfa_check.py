@@ -333,3 +333,33 @@ def test_dfa_editor_helpers_in_node():
     assert out["model"] == {"states": ["p", "q"], "start": "q", "accept": ["p"],
                             "transitions": {"p": {"0": "p q"}, "q": {}}}
     assert out["dmodel"]["transitions"] == {"a": {"0": "a"}}
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_dfa_editor_stable_positions():
+    script = (
+        f"const E = require({json.dumps(str(ROOT / 'static' / 'js' / 'dfa-editor.js'))});"
+        "const ltr = {a: {x: 0, y: 0}, b: {x: 150, y: 0}, c: {x: 150, y: 0}};"
+        "const first = E.stablePositions(['a','b'], {}, ltr);"
+        "const out = {"
+        " first,"
+        " kept: E.stablePositions(['a','b','c'], first, {a: {x: 0, y: 0}, b: {x: 300, y: 0}, c: {x: 150, y: 0}}),"
+        " clash: E.stablePositions(['a','b','c'], {}, ltr),"
+        " dropped: E.stablePositions(['b'], first, {b: {x: 0, y: 0}}),"
+        " noLtr: E.stablePositions(['x','y'], {}, null),"
+        " clean: E.previewAutomaton({states: ['p','q'], transitions: {p: {'0': ['p','ghost'], '1': ['ghost']}, q: {'0': 'zz'}}}),"
+        "};"
+        "process.stdout.write(JSON.stringify(out));"
+    )
+    res = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert res.returncode == 0, res.stderr
+    out = json.loads(res.stdout)
+    assert out["first"] == {"a": {"x": 0, "y": 0}, "b": {"x": 150, "y": 0}}
+    # existing states keep their place even when the left-to-right layout would move them
+    assert out["kept"]["a"] == {"x": 0, "y": 0} and out["kept"]["b"] == {"x": 150, "y": 0}
+    assert out["kept"]["c"] == {"x": 300, "y": 0}  # its ltr spot is taken -> next free column
+    assert out["clash"]["c"] == {"x": 300, "y": 0}
+    assert out["dropped"] == {"b": {"x": 150, "y": 0}}  # removed states are forgotten
+    assert out["noLtr"] == {"x": {"x": 0, "y": 0}, "y": {"x": 150, "y": 0}}
+    # unknown targets (a typo in an NFA cell) are not drawn
+    assert out["clean"]["transitions"] == {"p": {"0": ["p"]}, "q": {}}

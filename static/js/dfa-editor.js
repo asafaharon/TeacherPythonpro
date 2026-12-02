@@ -5,6 +5,10 @@
  * DFA mode: one target per cell (select). NFA mode: any number of targets per cell
  * (typed, separated by spaces or commas), and an ε column when the exercise allows it.
  * `initial` pre-fills the editor ("fix this automaton", "complete the table").
+ * Under the table, a read-only preview graph (automaton-graph.js, when Cytoscape is loaded)
+ * follows every change. Each state keeps the place it got when it first appeared, so the
+ * picture does not jump while the student edits. The table stays the accessible control;
+ * the canvas is aria-hidden.
  * DOM is built with createElement/textContent only (state names are typed by the student).
  * Pure helpers are exported for Node tests.
  */
@@ -78,6 +82,53 @@
     };
   }
 
+  /**
+   * Preview positions: states that already have a place keep it; a new state takes its
+   * left-to-right place (AutomatonGraph.ltrPositions) unless that spot is taken, else the
+   * next free column on the right. Places of removed states are dropped.
+   */
+  function stablePositions(states, prev, ltr, { dx = 150 } = {}) {
+    const out = {};
+    const key = p => `${p.x},${p.y}`;
+    const taken = new Set();
+    for (const s of states) {
+      if (prev && prev[s]) { out[s] = prev[s]; taken.add(key(prev[s])); }
+    }
+    for (const s of states) {
+      if (out[s]) continue;
+      let p = (ltr && ltr[s]) || { x: 0, y: 0 };
+      if (taken.has(key(p))) {
+        const maxX = Math.max(0, ...Object.values(out).map(q => q.x));
+        p = { x: maxX + dx, y: 0 };
+        while (taken.has(key(p))) p = { x: p.x + dx, y: 0 };
+      }
+      out[s] = { x: p.x, y: p.y };
+      taken.add(key(p));
+    }
+    return out;
+  }
+
+  /**
+   * Automaton for the preview graph: targets that are not states (a typo in an NFA cell) are
+   * left out, so the drawing never fails. The check still sends them – the server names them.
+   */
+  function previewAutomaton(a) {
+    const known = new Set(a.states);
+    const transitions = {};
+    for (const [s, row] of Object.entries(a.transitions || {})) {
+      transitions[s] = {};
+      for (const [sym, dst] of Object.entries(row || {})) {
+        if (Array.isArray(dst)) {
+          const ok = dst.filter(t => known.has(t));
+          if (ok.length) transitions[s][sym] = ok;
+        } else if (known.has(dst)) {
+          transitions[s][sym] = dst;
+        }
+      }
+    }
+    return Object.assign({}, a, { transitions });
+  }
+
   function showWord(w) {
     return w === '' ? 'ε (המילה הריקה)' : `"${w}"`;
   }
@@ -125,18 +176,52 @@
     const table = el('table', { class: 'tp-dfa-table dfa-edit-table' });
     const checkBtn = el('button', { class: 'tp-btn tp-btn--primary dfa-check', type: 'button', text: 'בדיקה' });
     const result = el('p', { class: 'tp-dfa-result', 'aria-live': 'polite' });
+    const Graph = root.AutomatonGraph;
+    const canPreview = Boolean(Graph && root.cytoscape);
+    const graphBox = el('div', { class: 'tp-graph tp-graph--preview', 'aria-hidden': 'true' });
+    const preview = canPreview
+      ? el('figure', { class: 'tp-graph-editor' },
+          el('figcaption', { class: 'tp-graph-caption', text: 'תצוגה מקדימה של האוטומט (מתעדכנת לפי הטבלה)' }),
+          graphBox)
+      : null;
+    let positions = {};
 
     container.replaceChildren(
       el('p', { class: 'tp-editor-kind', text: isNfa ? `עורך NFA${epsilon ? ' (מותרים מעברי ε)' : ''}` : 'עורך DFA' }),
       el('label', { for: `${uid}-states`, text: `מצבים (מופרדים בפסיקים), אלפבית: {${alphabet.join(',')}}` }),
       el('div', { class: 'tp-dfa-row' }, statesInput, applyBtn),
       el('div', { class: 'tp-dfa-scroll' }, table),
+      ...(preview ? [preview] : []),
       el('p', { class: 'tp-muted', text: isNfa
         ? 'בכל תא כותבים את מצבי היעד מופרדים ברווח (למשל: q0 q1). תא ריק = אין מעבר.'
         : 'מעבר שנשאר ריק (—) נחשב מעבר לבור: מצב לא מקבל שאי אפשר לצאת ממנו.' }),
       el('div', { class: 'tp-dfa-row' }, checkBtn),
       result,
     );
+
+    function current() {
+      return isNfa ? buildNfa(model) : buildDfa(model);
+    }
+
+    // The editor may be built off-screen (detached card, hidden tab): draw once the box has a size.
+    let pending = false;
+    if (canPreview && typeof ResizeObserver === 'function') {
+      new ResizeObserver(() => {
+        if (graphBox.clientWidth === 0) return;
+        if (pending) renderPreview();
+        else if (graphBox.tpGraph) { graphBox.tpGraph.cy.resize(); graphBox.tpGraph.cy.fit(undefined, 24); }
+      }).observe(graphBox);
+    }
+
+    /** Redraw the read-only preview from the model (no-op without Cytoscape). */
+    function renderPreview() {
+      if (!canPreview) return;
+      pending = graphBox.clientWidth === 0;
+      if (pending) return;
+      const a = previewAutomaton(Object.assign({ type: kind, alphabet: symbols }, current()));
+      positions = stablePositions(a.states, positions, Graph.ltrPositions(a));
+      Graph.render(graphBox, a, { positions, showStart: true, interactive: false, padding: 24 });
+    }
 
     function renderTable() {
       const head = el('tr', {},
@@ -147,11 +232,12 @@
       const rows = model.states.map(s => {
         const start = el('input', { type: 'radio', name: `${uid}-start`, 'aria-label': `מצב התחלה: ${s}` });
         start.checked = model.start === s;
-        start.addEventListener('change', () => { model.start = s; });
+        start.addEventListener('change', () => { model.start = s; renderPreview(); });
         const acc = el('input', { type: 'checkbox', 'aria-label': `מצב מקבל: ${s}` });
         acc.checked = model.accept.includes(s);
         acc.addEventListener('change', () => {
           model.accept = acc.checked ? [...model.accept, s] : model.accept.filter(x => x !== s);
+          renderPreview();
         });
         const cells = symbols.map(a => {
           if (isNfa) {
@@ -161,6 +247,7 @@
             inp.value = (model.transitions[s] || {})[a] || '';
             inp.addEventListener('input', () => {
               model.transitions[s] = { ...(model.transitions[s] || {}), [a]: inp.value };
+              renderPreview();
             });
             return el('td', {}, inp);
           }
@@ -171,6 +258,7 @@
           sel.value = (model.transitions[s] || {})[a] || '';
           sel.addEventListener('change', () => {
             model.transitions[s] = { ...(model.transitions[s] || {}), [a]: sel.value };
+            renderPreview();
           });
           return el('td', {}, sel);
         });
@@ -179,6 +267,7 @@
         return row;
       });
       table.replaceChildren(el('thead', {}, head), el('tbody', {}, ...rows));
+      renderPreview();
     }
 
     function applyStates() {
@@ -196,7 +285,7 @@
       checkBtn.disabled = true;
       result.textContent = '⏳ בודק…';
       try {
-        result.textContent = describeResult(await onCheck(isNfa ? buildNfa(model) : buildDfa(model)));
+        result.textContent = describeResult(await onCheck(current()));
       } catch (e) {
         result.textContent = describeResult({ ok: false, message: 'שגיאה בתקשורת עם השרת.' });
       } finally {
@@ -205,10 +294,10 @@
     });
 
     applyStates();
-    return { model, applyStates };
+    return { model, applyStates, preview: () => (canPreview ? graphBox.tpGraph : null) };
   }
 
-  const api = { parseStates, buildDfa, buildNfa, modelFrom, describeResult, mount };
+  const api = { parseStates, buildDfa, buildNfa, modelFrom, stablePositions, previewAutomaton, describeResult, mount };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

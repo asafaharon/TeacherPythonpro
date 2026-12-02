@@ -152,6 +152,8 @@ def test_nfa_editor_checks_an_nfa(page, server, console_errors):
     cell("q", "1", "r ghost")
     editor.locator(".dfa-check").click()
     expect(result).to_have_text("⚠️ מעבר למצב שלא הוגדר: ghost")
+    # the preview leaves the unknown target out instead of failing
+    assert editor.locator(".tp-graph--preview").evaluate("el => el.tpGraph.counts()") == {"states": 3, "transitions": 5}
     # the browser logs the 400 that carries this message; it is the expected answer here
     assert [e for e in console_errors if "status of 400" not in e] == []
 
@@ -438,4 +440,50 @@ def test_graph_defaults_stay_interactive(page, server, console_errors):
     # fixed positions alone keep the graph interactive
     g2 = render_in_page(page, {"positions": {"q0": {"x": 5, "y": 5}, "q1": {"x": 105, "y": 5}}})
     assert g2["positions"] == {"q0": {"x": 5, "y": 5}, "q1": {"x": 105, "y": 5}} and g2["grabbable"] is True
+    assert console_errors == []
+
+
+def test_editor_preview_graph_follows_the_table(page, server, console_errors):
+    page.goto(server + "/automata/exercises?q=a1-01")
+    card(page, "a1-01").locator(".open-editor").click()
+    editor = page.locator("#dfa-editor-a1-01")
+    box = editor.locator(".tp-graph--preview")
+    expect(box.locator("canvas").first).to_be_attached()
+    assert box.get_attribute("aria-hidden") == "true"
+    graph = "el => ({counts: el.tpGraph.counts(), positions: el.tpGraph.positions(), interactive: el.tpGraph.interactive," \
+            " grab: el.tpGraph.cy.nodes().some(n => n.grabbable()), zoom: el.tpGraph.cy.userZoomingEnabled()})"
+    g = box.evaluate(graph)
+    assert g["counts"] == {"states": 2, "transitions": 0}  # the default "q0, q1"
+    assert g["interactive"] is False and g["grab"] is False and g["zoom"] is False
+    before = g["positions"]
+
+    editor.locator('select.dfa-target[data-from="q0"][data-symbol="1"]').select_option("q1")
+    editor.get_by_label("מצב מקבל: q1").check()
+    g = box.evaluate(graph)
+    assert g["counts"] == {"states": 2, "transitions": 1} and g["positions"] == before
+    assert box.evaluate("el => el.tpGraph.cy.$id('q1').hasClass('accept')") is True
+
+    # a new state gets a place; the old ones do not move, and the selection survives
+    editor.locator(".dfa-states").fill("q0, q1, q2")
+    editor.locator(".dfa-apply").click()
+    g = box.evaluate(graph)
+    assert g["counts"]["states"] == 3
+    assert {k: g["positions"][k] for k in ("q0", "q1")} == before
+    assert g["positions"]["q2"] not in before.values()
+
+    # the check still sends the table's automaton, as before
+    editor.locator(".dfa-check").click()
+    expect(editor.locator(".tp-dfa-result")).to_contain_text("❌")
+    assert console_errors == []
+
+
+def test_editor_preview_on_unit_page_tab(page, server, console_errors):
+    # editors built in a detached card are drawn once the tab is shown
+    page.goto(server + "/automata/module/1")
+    page.locator('.tp-tab[data-tab="exercises"]').click()
+    box = page.locator("#dfa-editor-a1-03 .tp-graph--preview")
+    expect(box.locator("canvas").first).to_be_attached()
+    page.wait_for_function("() => document.querySelector('#dfa-editor-a1-03 .tp-graph--preview').tpGraph")
+    assert box.evaluate("el => el.tpGraph.counts().states") >= 1
+    assert box.evaluate("el => el.tpGraph.interactive") is False
     assert console_errors == []
