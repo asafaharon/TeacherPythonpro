@@ -1,0 +1,29 @@
+{# Lab pages (Tailwind inside): breadcrumbs and a switcher between the three labs, styled by
+   static/css/style.css like the rest of the site (the site header is _site_header.html).
+   ?description=... (links from the "נסה במעבדה" tab of the automata units) pre-fills the
+   language description; nothing is sent until the student presses the button. #}
+{% set lab_links = [("/automaton", "⚙ DFA"), ("/pda", "📦 PDA"), ("/tm", "🧠 מכונת טיורינג")] %}
+{% set lab_names = {"/automaton": "מעבדת DFA", "/pda": "מעבדת PDA", "/tm": "מעבדת מכונת טיורינג"} %}
+<div class="tp-lab-bar">
+  {% set crumbs = [("/", "דף הבית"), ("/automata", "מסלול האוטומטים"), (None, lab_names.get(request.url.path, "מעבדה"))] %}
+  {% include "_breadcrumbs.html" %}
+  <nav class="tp-lab-switch" aria-label="מעבר בין מעבדות">
+    {% for href, label in lab_links %}
+      {% if request.url.path == href %}
+        <a href="{{ href }}" aria-current="page">{{ label }}</a>
+      {% else %}
+        <a href="{{ href }}">{{ label }}</a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+</div>
+<script>
+  (function () {
+    var text = new URLSearchParams(location.search).get('description');
+    if (!text) return;
+    document.addEventListener('DOMContentLoaded', function () {
+      var box = document.getElementById('description') || document.getElementById('langDesc');
+      if (box) box.value = text.slice(0, 500);
+    });
+  })();
+</script>

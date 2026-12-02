@@ -9,39 +9,57 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.9/ace.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.9/ext-language_tools.min.js"></script>
 </head>
-<body>
-  <header class="tp-header">
-    <div class="tp-header__left">
-      <a class="tp-back" href="/">← חזרה למודולים</a>
-    </div>
-    <div class="tp-header__center">
-      <h1 id="module-title" class="tp-title">טוען מודול…</h1>
-    </div>
-    <div class="tp-header__right">
-      <span class="tp-badge" id="module-id">#</span>
-    </div>
-  </header>
+<body data-track="{{ track | default('python') }}">
+  {% set section = 'automata' if track == 'automata' else 'python' %}
+  {% include "_site_header.html" %}
 
-  <!-- ניווט בין מודולים (רק למעלה) -->
-  <div class="tp-nav">
-    <button id="go-home" class="tp-btn">🏠 חזור למסך הבית</button>
-    <button id="go-prev" class="tp-btn">⏪ מודול קודם</button>
-    <button id="go-next" class="tp-btn tp-btn--primary">➡ עבור למודול הבא</button>
-  </div>
+  <main id="main" class="tp-container">
+    <div class="tp-page-head">
+      {% if track == 'automata' %}
+        {% set crumbs = [("/", "דף הבית"), ("/automata", "מסלול האוטומטים"), (None, "יחידה")] %}
+      {% else %}
+        {% set crumbs = [("/", "דף הבית"), ("/modules", "מודולי פייתון"), (None, "מודול")] %}
+      {% endif %}
+      {% set current_id = "crumb-current" %}
+      {% include "_breadcrumbs.html" %}
+      <div class="tp-page-head__row">
+        <h1 id="module-title" class="tp-page-title">טוען מודול…</h1>
+        <span class="tp-badge" id="module-id">#</span>
+      </div>
+      <div id="module-progress" class="tp-progress" hidden>
+        <div class="tp-progress__head">
+          <span id="module-progress-label" class="tp-progress__label">התקדמות במודול</span>
+          <span class="tp-progress__value" aria-hidden="true">0%</span>
+        </div>
+        <div class="tp-progress__track" role="progressbar" aria-labelledby="module-progress-label"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="tp-progress__fill"></div>
+        </div>
+        <ul class="tp-progress__steps" aria-label="שלבי המודול"></ul>
+      </div>
+    </div>
 
-  <main class="tp-container">
+    <!-- ניווט בין מודולים -->
+    <div class="tp-nav">
+      <button id="go-home" class="tp-btn">🏠 חזור למסך הבית</button>
+      <span class="tp-nav__spacer"></span>
+      <button id="go-prev" class="tp-btn">⏪ מודול קודם</button>
+      <button id="go-next" class="tp-btn tp-btn--primary">➡ עבור למודול הבא</button>
+    </div>
+
     <nav class="tp-tabs" role="tablist" aria-label="ניווט בין חלקי המודול">
       <button class="tp-tab is-active" data-tab="theory" role="tab" aria-selected="true">📖 הסבר תיאורטי</button>
       <button class="tp-tab" data-tab="examples" role="tab" aria-selected="false">💻 דוגמאות קוד</button>
       <button class="tp-tab" data-tab="exercises" role="tab" aria-selected="false">🎯 תרגילים</button>
       <button class="tp-tab" data-tab="quiz" role="tab" aria-selected="false">📝 שאלון</button>
-     <button class="tp-tab" data-tab="ai" role="tab" aria-selected="false">🤖 שאל את ה-AI</button>
+      <button class="tp-tab" data-tab="ai" role="tab" aria-selected="false">🤖 שאל את ה-AI</button>
+      <button class="tp-tab" data-tab="lab" role="tab" aria-selected="false" hidden>🧪 נסה במעבדה</button>
 
     </nav>
 
     <!-- תוכן דינמי -->
-    <section id="tab-content" class="tp-card tp-content" aria-live="polite">
-      <!-- נטען ב־module.js -->
+    <section id="tab-content" class="tp-card tp-content" aria-live="polite" aria-busy="true">
+      <!-- נטען ב־module.js; עד אז שלד טעינה מ-CSS (aria-busy), בלי ילדים ב-DOM -->
     </section>
 
     <!-- כאן יוזרק העורך רק כשנמצאים בטאב "תרגילים" -->
@@ -50,6 +68,19 @@
 
   <div id="toast" class="tp-toast" role="status" aria-live="polite"></div>
 
+  <script src="/static/js/ai-format.js"></script>
+  <script src="/static/js/progress.js"></script>
+  <script src="/static/js/py-errors.js"></script>
+  <script src="/static/js/py-runner.js"></script>
+  <script src="/static/js/formula-dir.js"></script>
+  <script src="/static/js/code-highlight.js"></script>
+  {% if track == 'automata' %}
+  <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+  <script src="/static/js/automaton-graph.js"></script>
+  <script src="/static/js/automaton-view.js"></script>
+  {% endif %}
+  <script src="/static/js/dfa-editor.js"></script>
+  <script src="/static/js/automata-exercise.js"></script>
   <script src="/static/js/module.js"></script>
 </body>
 </html>

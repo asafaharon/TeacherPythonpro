@@ -1,15 +1,15 @@
-import os
 import json
 import logging
 from typing import Any, Dict, List
 
-from openai import OpenAI
+from services.ai_errors import AIServiceError, chat_completion
+from services.openai_client import make_openai_client
 
 from services.pda_simulator import run_pda
 
 logger = logging.getLogger(__name__)
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = make_openai_client()
 
 
 def _normalize_symbol(symbol: Any, allow_epsilon: bool = True) -> str:
@@ -126,7 +126,7 @@ def _normalize_pda(raw: Dict[str, Any]) -> Dict[str, Any]:
                 "read": read_symbol,
                 # pop == "" → לא מושכים מהמחסנית
                 "pop": pop_symbol,
-                # push: רשימת סמלים לפי סדר "מלמטה למעלה"
+                # push: רשימת סמלים; האיבר הראשון הוא ראש המחסנית החדש (AZ = A למעלה)
                 "push": push_list,
                 "_index": idx,  # אינדקס פנימי, שימושי ל־UI
             }
@@ -166,8 +166,8 @@ async def generate_pda(description: str) -> Dict[str, Any]:
         "- The PDA may have multiple transitions for the same (state, input_symbol, stack_top).\n"
         "- You MAY use epsilon-transitions where read == \"\" or \"ε\".\n"
         "- A transition with pop == \"\" means you do NOT pop from the stack.\n"
-        "- The 'push' field is a LIST of stack symbols, ordered from BOTTOM to TOP.\n"
-        "  For example, push: [\"A\", \"Z\"] means: first push Z, then A is below it.\n"
+        "- The 'push' field is a LIST of stack symbols; the FIRST element ends up on TOP.\n"
+        "  Standard notation: pop Z, push [\"A\", \"Z\"] (written AZ) leaves A on top of Z.\n"
         "Your PDA should be correct but also reasonably small and readable.\n"
     )
 
@@ -192,7 +192,7 @@ async def generate_pda(description: str) -> Dict[str, Any]:
         "      \"to\": \"q0\",\n"
         "      \"read\": \"a\" or \"\" or \"ε\",  // empty string means epsilon-transition\n"
         "      \"pop\": \"Z\" or \"\" or \"ε\",   // empty => do not pop\n"
-        "      \"push\": [\"A\", \"Z\"]          // list of symbols, bottom-to-top; [] means push nothing\n"
+        "      \"push\": [\"A\", \"Z\"]          // list of symbols, FIRST = new top of stack; [] means push nothing\n"
         "    }\n"
         "  ],\n"
         "  \"explanation\": \"הסבר בעברית על מה האוטומט מקבל.\",\n"
@@ -210,8 +210,8 @@ async def generate_pda(description: str) -> Dict[str, Any]:
     )
 
     try:
-        response = client.chat.completions.create(
-            model="gpt-4.1",
+        response = await chat_completion(
+            client, "pda_build",
             temperature=0.0,
             response_format={"type": "json_object"},
             messages=[
@@ -228,6 +228,8 @@ async def generate_pda(description: str) -> Dict[str, Any]:
         logger.info("PDA normalized successfully. Type=%s", normalized.get("type"))
         return normalized
 
+    except AIServiceError:
+        raise  # the router answers with a clear 502/503
     except Exception as exc:
         logger.exception("Error while calling OpenAI for PDA generation: %s", exc)
         return {

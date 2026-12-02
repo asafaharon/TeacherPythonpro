@@ -1,6 +1,6 @@
 {
   "id": 16,
-  "title": "חישוביות וזמן ריצה",
+  "title": "סיבוכיות זמן ריצה (Time Complexity)",
   "theoryHTML": "<h2>מה זה זמן ריצה?</h2><p>כשאנחנו מריצים תוכנית, היא מבצעת הוראות אחת אחרי השנייה. זמן הריצה מתאר כמה זמן לוקח לתוכנית לסיים את העבודה שלה. ככל שהבעיה גדולה יותר (למשל: רשימה עם יותר איברים), זמן הריצה משתנה.</p><h3>למה זה חשוב?</h3><p>אם נכתוב קוד לא יעיל, הוא יעבוד אולי על 10 נתונים, אבל על מיליון נתונים – ייקח שעות. לכן חשוב להבין את <b>סיבוכיות זמן הריצה</b>.</p><h3>סדרי גודל נפוצים</h3><ul><li><b>O(1)</b> – זמן ריצה קבוע. דוגמה: גישה לאיבר ברשימה לפי אינדקס.</li><li><b>O(log n)</b> – זמן ריצה לוגריתמי. דוגמה: חיפוש בינארי.</li><li><b>O(n)</b> – זמן ריצה ליניארי. דוגמה: מעבר על כל איברי רשימה.</li><li><b>O(n log n)</b> – דוגמה: מיון יעיל כמו Merge Sort.</li><li><b>O(n^2)</b> – זמן ריצה ריבועי. דוגמה: לולאה בתוך לולאה.</li><li><b>O(2^n)</b> – אקספוננציאלי. גדל מהר מאוד – לא פרקטי לנתונים גדולים.</li></ul><h3>איך יודעים מה זמן הריצה?</h3><p>אנחנו לא מודדים עם שעון אלא סופרים כמה צעדים נדרשים. אם לולאה רצה n פעמים – הזמן הוא O(n). אם יש לולאה בתוך לולאה – הזמן הוא O(n^2).</p><h3>סיכום</h3><p>זמן ריצה חשוב כדי להבין אם האלגוריתם שלנו מתאים לבעיה אמיתית. נלמד לראות את ההבדלים בין אלגוריתמים מהירים לאיטיים.</p>",
   "examples": [
     "### זמן ריצה קבוע O(1)",
@@ -41,7 +41,7 @@
   },
   {
     "question": "תרגיל 7 – השווה בין זמן הריצה של חיפוש רגיל לחיפוש בינארי.",
-    "solution": "def linear_search(lst, target):\n    for i, num in enumerate(lst):\n        if num == target:\n            return i\n    return -1\n\nlst = list(range(1000000))\n\n# חיפוש רגיל – O(n)\nprint(linear_search(lst, 999999))\n\n# חיפוש בינארי – O(log n)\nprint(binary_search(lst, 999999))"
+    "solution": "def binary_search(lst, target):\n    low, high = 0, len(lst) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if lst[mid] == target:\n            return mid\n        elif lst[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n\ndef linear_search(lst, target):\n    for i, num in enumerate(lst):\n        if num == target:\n            return i\n    return -1\n\nlst = list(range(1000000))\n\n# חיפוש רגיל – O(n)\nprint(linear_search(lst, 999999))\n\n# חיפוש בינארי – O(log n)\nprint(binary_search(lst, 999999))"
   },
   {
     "question": "תרגיל 8 – כתוב פונקציה שמבצעת לולאה בתוך לולאה. הסבר את סיבוכיות הזמן.",
@@ -53,7 +53,7 @@
   },
   {
     "question": "תרגיל 10 – עבור n=100000, מה יעבוד מהר יותר: מעבר על הרשימה פעם אחת או חיפוש בינארי?",
-    "solution": "# מעבר על כל הרשימה – O(n)\n# חיפוש בינארי – O(log n)\n# לכן חיפוש בינארי מהיר יותר בחיפוש איבר יחיד.\n\nlst = list(range(100000))\nprint(binary_search(lst, 54321))"
+    "solution": "# מעבר על כל הרשימה – O(n)\n# חיפוש בינארי – O(log n)\n# לכן חיפוש בינארי מהיר יותר בחיפוש איבר יחיד.\n\ndef binary_search(lst, target):\n    low, high = 0, len(lst) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if lst[mid] == target:\n            return mid\n        elif lst[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1\n\nlst = list(range(100000))\nprint(binary_search(lst, 54321))"
   }
 ]
 ,
@@ -87,7 +87,7 @@
         "answer": 1
       },
       {
-        "question": "מה הפלט של הקוד: nums=[1,2,3]; for i in nums: for j in nums: print(i,j)?",
+        "question": "מה סיבוכיות הזמן של הקוד הבא, כאשר n הוא אורך הרשימה?", "code": "nums = [1, 2, 3]\nfor i in nums:\n    for j in nums:\n        print(i, j)",
         "options": ["O(n)", "O(1)", "O(n^2)", "O(log n)"],
         "answer": 2
       },

@@ -19,7 +19,7 @@
   },
   {
     "question": "תרגיל 2 – צור שני אובייקטים שונים מסוג Person והדפס את השם של כל אחד.",
-    "solution": "p1 = Person(\"דנה\", 20)\np2 = Person(\"יוסי\", 25)\nprint(p1.name)\nprint(p2.name)"
+    "solution": "class Person:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\np1 = Person(\"דנה\", 20)\np2 = Person(\"יוסי\", 25)\nprint(p1.name)\nprint(p2.name)"
   },
   {
     "question": "תרגיל 3 – כתוב מחלקה Book עם כותרת ומחבר, ומתודה להצגת הספר.",
@@ -106,8 +106,8 @@
         "answer": 1
       },
       {
-        "question": "מה הפלט של הקוד: class Dog: pass; d=Dog(); print(type(d))?",
-        "options": ["<class 'Dog'>", "Dog()", "שגיאה", "object"],
+        "question": "מה הפלט של הקוד הבא?", "code": "class Dog:\n    pass\n\nd = Dog()\nprint(type(d))",
+        "options": ["<class '__main__.Dog'>", "Dog()", "שגיאה", "object"],
         "answer": 0
       }
     ]
@@ -121,7 +121,7 @@
         "answer": 0
       },
       {
-        "question": "מה יודפס: class Person: def __init__(self,name): self.name=name; p=Person(\"דנה\"); print(p.name)?",
+        "question": "מה יודפס בקוד הבא?", "code": "class Person:\n    def __init__(self, name):\n        self.name = name\n\np = Person(\"דנה\")\nprint(p.name)",
         "options": ["Person", "דנה", "name", "שגיאה"],
         "answer": 1
       },
@@ -131,7 +131,7 @@
         "answer": 0
       },
       {
-        "question": "מה הפלט של: class Car: def __init__(self,color): self.color=color; c=Car(\"אדום\"); print(c.color)?",
+        "question": "מה הפלט של הקוד הבא?", "code": "class Car:\n    def __init__(self, color):\n        self.color = color\n\nc = Car(\"אדום\")\nprint(c.color)",
         "options": ["Car", "color", "אדום", "שגיאה"],
         "answer": 2
       },
@@ -151,12 +151,12 @@
         "answer": 1
       },
       {
-        "question": "מה הפלט של: class Animal: def sound(self): print(\"קול\"); class Dog(Animal): pass; d=Dog(); d.sound()?",
+        "question": "מה הפלט של הקוד הבא?", "code": "class Animal:\n    def sound(self):\n        print(\"קול\")\n\nclass Dog(Animal):\n    pass\n\nd = Dog()\nd.sound()",
         "options": ["שגיאה", "Dog", "קול", "None"],
         "answer": 2
       },
       {
-        "question": "מה הפלט של: class Cat: def __init__(self): self.legs=4; c=Cat(); print(c.legs)?",
+        "question": "מה הפלט של הקוד הבא?", "code": "class Cat:\n    def __init__(self):\n        self.legs = 4\n\nc = Cat()\nprint(c.legs)",
         "options": ["Cat", "legs", "4", "שגיאה"],
         "answer": 2
       },

@@ -1,17 +1,13 @@
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
-import io, contextlib
 
 router = APIRouter()
 
+# Student code no longer runs on the server: the module page runs it in the browser
+# with Pyodide (static/js/py-worker.js). This endpoint only tells old clients so.
 @router.post("/run")
-async def run_code(payload: dict):
-    code = payload.get("code", "")
-    try:
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            exec(code, {}, {})
-        output = buf.getvalue()
-        return JSONResponse({"output": output})
-    except Exception as e:
-        return JSONResponse({"error": str(e)})
+async def run_code():
+    return JSONResponse(
+        {"error": "הרצת קוד מתבצעת עכשיו בדפדפן. רעננו את הדף."},
+        status_code=410,
+    )

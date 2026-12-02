@@ -76,7 +76,7 @@
         "answer": 0
       },
       {
-        "question": "מה הפלט של הקוד: class Animal: def sound(self): print(\"קול\"); class Dog(Animal): pass; Dog().sound()?",
+        "question": "מה הפלט של הקוד הבא?", "code": "class Animal:\n    def sound(self):\n        print(\"קול\")\n\nclass Dog(Animal):\n    pass\n\nDog().sound()",
         "options": ["Dog", "קול", "שגיאה", "None"],
         "answer": 1
       },
@@ -86,7 +86,7 @@
         "answer": 1
       },
       {
-        "question": "מה יודפס: class Student: def __init__(self,name): self.name=name; class HighSchoolStudent(Student): def __init__(self,name,grade): super().__init__(name); self.grade=grade; s=HighSchoolStudent(\"דנה\",11); print(s.name,s.grade)?",
+        "question": "מה יודפס בקוד הבא?", "code": "class Student:\n    def __init__(self, name):\n        self.name = name\n\nclass HighSchoolStudent(Student):\n    def __init__(self, name, grade):\n        super().__init__(name)\n        self.grade = grade\n\ns = HighSchoolStudent(\"דנה\", 11)\nprint(s.name, s.grade)",
         "options": ["דנה 11", "name grade", "שגיאה", "None"],
         "answer": 0
       },
@@ -126,7 +126,7 @@
         "answer": 1
       },
       {
-        "question": "מה יודפס: class Point: def __init__(self,x,y): self.x=x; self.y=y; def __add__(self,other): return Point(self.x+other.x,self.y+other.y); p1=Point(1,2); p2=Point(3,4); p3=p1+p2; print(p3.x,p3.y)?",
+        "question": "מה יודפס בקוד הבא?", "code": "class Point:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n\n    def __add__(self, other):\n        return Point(self.x + other.x, self.y + other.y)\n\np1 = Point(1, 2)\np2 = Point(3, 4)\np3 = p1 + p2\nprint(p3.x, p3.y)",
         "options": ["(1,2)(3,4)", "4 6", "שגיאה", "p3"],
         "answer": 1
       },
@@ -146,7 +146,7 @@
         "answer": 0
       },
       {
-        "question": "מה יודפס: class Counter: def __init__(self,val): self.val=val; def __add__(self,other): return Counter(self.val+other.val); c1=Counter(2); c2=Counter(5); c3=c1+c2; print(c3.val)?",
+        "question": "מה יודפס בקוד הבא?", "code": "class Counter:\n    def __init__(self, val):\n        self.val = val\n\n    def __add__(self, other):\n        return Counter(self.val + other.val)\n\nc1 = Counter(2)\nc2 = Counter(5)\nc3 = c1 + c2\nprint(c3.val)",
         "options": ["7", "25", "שגיאה", "c3"],
         "answer": 0
       },

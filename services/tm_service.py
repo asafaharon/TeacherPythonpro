@@ -1,18 +1,16 @@
 # services/tm_service.py
 import json
 import logging
-import os
 import re
 from typing import Any, Dict, Tuple
 
-from openai import OpenAI
+from services.ai_errors import AIServiceError, chat_completion
+from services.openai_client import make_openai_client
 
 from services.tm_simulator import validate_tm_spec, TMSpecError
 
 logger = logging.getLogger(__name__)
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-
-MODEL_NAME = os.getenv("TM_MODEL", "gpt-4o-mini")
+client = make_openai_client()
 
 
 def _extract_json(text: str) -> Dict[str, Any]:
@@ -78,24 +76,25 @@ def _build_prompts(language_description: str, alphabet_hint: str | None) -> Tupl
     return system_prompt, user_prompt
 
 
-def generate_tm_from_nl(language_description: str, alphabet_hint: str | None = None) -> Dict[str, Any]:
+async def generate_tm_from_nl(language_description: str, alphabet_hint: str | None = None) -> Dict[str, Any]:
     """
     Generate a TM spec from natural language description.
     Performs validation and one repair attempt if needed.
     """
     system_prompt, user_prompt = _build_prompts(language_description, alphabet_hint)
 
-    def call(messages):
-        resp = client.chat.completions.create(
-            model=MODEL_NAME,
+    async def call(messages):
+        resp = await chat_completion(
+            client, "tm_build",
             messages=messages,
             temperature=0.2,
             max_tokens=1200,
         )
         return (resp.choices[0].message.content or "").strip()
 
+    raw = ""
     try:
-        raw = call(
+        raw = await call(
             [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
@@ -128,11 +127,11 @@ def generate_tm_from_nl(language_description: str, alphabet_hint: str | None = N
         )
 
         try:
-            raw2 = call(
+            raw2 = await call(
                 [
                     {"role": "system", "content": repair_system},
                     {"role": "user", "content": user_prompt},
-                    {"role": "assistant", "content": "INVALID"},
+                    {"role": "assistant", "content": raw or "(empty response)"},
                     {"role": "user", "content": repair_user},
                 ]
             )
@@ -144,6 +143,8 @@ def generate_tm_from_nl(language_description: str, alphabet_hint: str | None = N
             data2.setdefault("start_state", "q0")
             validate_tm_spec(data2)
             return data2
+        except AIServiceError:
+            raise
         except Exception as e2:
             logger.exception("TM repair attempt failed")
             return {
@@ -151,6 +152,8 @@ def generate_tm_from_nl(language_description: str, alphabet_hint: str | None = N
                 "explanation_he": "לא הצלחתי לייצר מכונת טיורינג תקינה מהתיאור. נסה לתאר את השפה בצורה יותר פורמלית (אלפבית, תנאי קבלה, דוגמאות).",
                 "error": str(e2),
             }
+    except AIServiceError:
+        raise  # the router answers with a clear 502/503
     except Exception as e:
         logger.exception("Unexpected TM generation error")
         return {

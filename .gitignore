@@ -22,3 +22,10 @@ venv/
 # System files
 .DS_Store
 Thumbs.db
+
+# Test coverage data
+.coverage
+htmlcov/
+
+# Generated test reports (coverage HTML, accessibility report)
+reports/

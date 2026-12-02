@@ -1,8 +1,8 @@
 import json
-import os
-from openai import OpenAI
+from services.ai_errors import chat_completion
+from services.openai_client import make_openai_client
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = make_openai_client()
 
 """
 --------------------------------------------------------------------
@@ -17,7 +17,7 @@ client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 """
 
 
-def check_language_regularity(description: str) -> dict:
+async def check_language_regularity(description: str) -> dict:
     system_prompt = (
         "You are an expert in automata theory. "
         "Determine whether the described language is REGULAR. "
@@ -33,8 +33,8 @@ def check_language_regularity(description: str) -> dict:
         "}\n"
     )
 
-    response = client.chat.completions.create(
-        model="gpt-4.1",
+    response = await chat_completion(
+        client, "regularity_check",
         temperature=0.0,
         response_format={"type": "json_object"},
         messages=[
@@ -46,7 +46,7 @@ def check_language_regularity(description: str) -> dict:
     return json.loads(response.choices[0].message.content)
 
 
-def build_language_spec(description: str) -> dict:
+async def build_language_spec(description: str) -> dict:
     """
     מקבל תיאור טבעי של שפה ומחזיר SPEC פורמלי בעברית בלבד.
     """
@@ -102,8 +102,8 @@ def build_language_spec(description: str) -> dict:
     # -----------------------------
     # GPT CALL
     # -----------------------------
-    response = client.chat.completions.create(
-        model="gpt-4.1",
+    response = await chat_completion(
+        client, "language_spec",
         temperature=0.0,
         response_format={"type": "json_object"},
         messages=[

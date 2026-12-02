@@ -1,11 +1,11 @@
 {
   "id": 6,
   "title": "לולאות (while, for)",
-  "theoryHTML": "<h2>מהן לולאות?</h2><p>לולאות מאפשרות לנו לחזור על פעולה שוב ושוב. במקום לכתוב את אותה שורה עשר פעמים, אנחנו כותבים לולאה אחת שתעשה זאת בשבילנו.</p><h3>לולאת while</h3><p>לולאת <code>while</code> רצה כל עוד תנאי מסוים מתקיים.</p><pre style='direction:ltr; text-align:left;'><code>count = 1\nwhile count <= 5:\n    print(\"ספירה:\", count)\n    count = count + 1</code></pre><p>כאן יודפסו המספרים 1 עד 5.</p><h3>לולאת for</h3><p>לולאת <code>for</code> עוברת על סדרה של ערכים – למשל מספרים או רשימה.</p><pre style='direction:ltr; text-align:left;'><code>for i in range(5):\n    print(\"i הוא\", i)</code></pre><p>כאן יודפסו המספרים 0 עד 4.</p><h3>range()</h3><p>הפונקציה <code>range()</code> מייצרת רצף מספרים. לדוגמה <code>range(3)</code> נותנת 0,1,2.</p><h3>לולאות עם רשימות</h3><p>אפשר להשתמש ב־for כדי לעבור על כל פריט ברשימה:</p><pre style='direction:ltr; text-align:left;'><code>fruits = [\"תפוח\", \"בננה\", \"תפוז\"]\nfor fruit in fruits:\n    print(\"אני אוהב\", fruit)</code></pre><h3>שבירת לולאה</h3><p>אפשר לעצור לולאה בעזרת <code>break</code> או לדלג על חזרה בעזרת <code>continue</code>.</p><pre style='direction:ltr; text-align:left;'><code>for i in range(1, 6):\n    if i == 3:\n        continue  # דילוג על 3\n    if i == 5:\n        break     # עצירה בלולאה\n    print(i)</code></pre><h3>סיכום</h3><p>במודול זה למדנו איך להשתמש בלולאות while ו־for, איך להשתמש ב־range, איך לעבור על רשימות, ואיך לשלוט בלולאה עם break ו־continue.</p>",
+  "theoryHTML": "<h2>מהן לולאות?</h2><p>לולאות מאפשרות לנו לחזור על פעולה שוב ושוב. במקום לכתוב את אותה שורה עשר פעמים, אנחנו כותבים לולאה אחת שתעשה זאת בשבילנו.</p><h3>לולאת while</h3><p>לולאת <code>while</code> רצה כל עוד תנאי מסוים מתקיים.</p><pre style='direction:ltr; text-align:left;'><code>count = 1\nwhile count <= 5:\n    print(\"ספירה:\", count)\n    count = count + 1</code></pre><p>כאן יודפסו המספרים 1 עד 5.</p><h3>לולאת for</h3><p>לולאת <code>for</code> עוברת על סדרה של ערכים – למשל מספרים או רשימה.</p><pre style='direction:ltr; text-align:left;'><code>for i in range(5):\n    print(\"i הוא\", i)</code></pre><p>כאן יודפסו המספרים 0 עד 4.</p><h3>range()</h3><p>הפונקציה <code>range()</code> מייצרת רצף מספרים. לדוגמה <code>range(3)</code> נותנת 0,1,2.</p><h3>לולאות עם רשימות</h3><p>אפשר להשתמש ב־for כדי לעבור על כל פריט ברשימה:</p><pre style='direction:ltr; text-align:left;'><code>fruits = [\"תפוח\", \"בננה\", \"תפוז\"]\nfor fruit in fruits:\n    print(\"אני אוהב\", fruit)</code></pre><h3>שבירת לולאה</h3><p>אפשר לעצור לולאה בעזרת <code>break</code> או לדלג על חזרה בעזרת <code>continue</code>.</p><pre style='direction:ltr; text-align:left;'><code>for i in range(1, 6):\n    if i == 3:\n        continue  # דילוג על 3\n    if i == 5:\n        break     # עצירה בלולאה\n    print(i)</code></pre><h3>range עם צעד</h3><p>ל־<code>range</code> אפשר לתת שלושה ערכים: התחלה, סוף (לא כולל) וצעד. צעד שלילי סופר לאחור.</p><pre style='direction:ltr; text-align:left;'><code>for i in range(0, 10, 3):\n    print(i)    # 0 3 6 9\n\nfor i in range(5, 0, -1):\n    print(i)    # 5 4 3 2 1</code></pre><h3>לולאה בתוך לולאה</h3><p>אפשר לכתוב לולאה בתוך לולאה (<b>לולאה מקוננת</b>). בכל סיבוב של הלולאה החיצונית, הלולאה הפנימית רצה מההתחלה ועד הסוף.</p><pre style='direction:ltr; text-align:left;'><code>for row in range(1, 4):\n    for col in range(1, 4):\n        print(row * col, end=\" \")\n    print()   # ירידת שורה בסוף כל שורה\n# פלט:\n# 1 2 3\n# 2 4 6\n# 3 6 9</code></pre><p><code>end=&quot; &quot;</code> גורם ל־print להדפיס רווח במקום לרדת שורה, ו־<code>print()</code> ריק מוריד שורה.</p><h3>סיכום</h3><p>במודול זה למדנו איך להשתמש בלולאות while ו־for, איך להשתמש ב־range, איך לעבור על רשימות, ואיך לשלוט בלולאה עם break ו־continue.</p>",
   "examples": [
     "### לולאת while",
     "<pre style='direction:ltr; text-align:left;'><code># דוגמה 1\ncount = 1\nwhile count <= 3:\n    print(count)\n    count += 1\n# פלט: 1 2 3</code></pre>",
-    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 2\nx = 5\nwhile x > 0:\n    print(\"נשאר:\", x)\n    x -= 1\n# פלט: 5 4 3 2 1</code></pre>",
+    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 2\nx = 5\nwhile x > 0:\n    print(\"נשאר:\", x)\n    x -= 1\n# פלט: נשאר: 5 נשאר: 4 נשאר: 3 נשאר: 2 נשאר: 1</code></pre>",
     "<pre style='direction:ltr; text-align:left;'><code># דוגמה 3\nnum = 1\nwhile num < 10:\n    print(num)\n    num *= 2\n# פלט: 1 2 4 8</code></pre>",
 
     "### לולאת for עם range",
@@ -21,7 +21,11 @@
     "### break ו-continue",
     "<pre style='direction:ltr; text-align:left;'><code># דוגמה 10\nfor i in range(1, 6):\n    if i == 3:\n        break\n    print(i)\n# פלט: 1 2</code></pre>",
     "<pre style='direction:ltr; text-align:left;'><code># דוגמה 11\nfor i in range(1, 6):\n    if i == 3:\n        continue\n    print(i)\n# פלט: 1 2 4 5</code></pre>",
-    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 12\nx = 0\nwhile True:\n    x += 1\n    if x == 4:\n        break\n    print(x)\n# פלט: 1 2 3</code></pre>"
+    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 12\nx = 0\nwhile True:\n    x += 1\n    if x == 4:\n        break\n    print(x)\n# פלט: 1 2 3</code></pre>",
+
+    "### range עם צעד ולולאות מקוננות",
+    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 13\nfor i in range(10, 0, -2):\n    print(i)\n# פלט: 10 8 6 4 2</code></pre>",
+    "<pre style='direction:ltr; text-align:left;'><code># דוגמה 14\nfor i in range(1, 4):\n    for j in range(i):\n        print(\"*\", end=\"\")\n    print()\n# פלט:\n# *\n# **\n# ***</code></pre>"
   ],"exercises": [
   {
     "question": "תרגיל 1 – כתוב לולאת while שמדפיסה את המספרים מ־1 עד 10.",
@@ -62,6 +66,14 @@
   {
     "question": "תרגיל 10 – כתוב לולאה שמבקשת מהמשתמש מספרים עד שהוא מקליד 0.",
     "solution": "while True:\n    num = int(input(\"הכנס מספר (0 לסיום): \"))\n    if num == 0:\n        break\n    print(\"הזנת:\", num)"
+  },
+  {
+    "question": "תרגיל 11 – כתוב לולאת for עם range שמדפיסה את המספרים 20, 15, 10, 5, 0 (מ־20 עד 0 בקפיצות של 5).",
+    "solution": "for i in range(20, -1, -5):\n    print(i)"
+  },
+  {
+    "question": "תרגיל 12 – כתוב תוכנית עם לולאה מקוננת שמדפיסה את לוח הכפל מ־1 עד 10: עשר שורות, ובכל שורה עשרה מספרים.",
+    "solution": "for row in range(1, 11):\n    for col in range(1, 11):\n        print(row * col, end=\" \")\n    print()"
   }
 ]
 ,
@@ -75,7 +87,7 @@
         "answer": 0
       },
       {
-        "question": "מה יודפס מהקוד: count=1; while count<=3: print(count); count+=1?",
+        "question": "מה יודפס מהקוד הבא?", "code": "count = 1\nwhile count <= 3:\n    print(count)\n    count += 1",
         "options": ["1 2 3", "1 2", "שגיאה", "אין פלט"],
         "answer": 0
       },
@@ -130,7 +142,7 @@
         "answer": 0
       },
       {
-        "question": "מה הפלט של: x=5; while x>0: print(x); x-=2?",
+        "question": "מה הפלט של הקוד הבא?", "code": "x = 5\nwhile x > 0:\n    print(x)\n    x -= 2",
         "options": ["5 4 3 2 1", "5 3 1", "5 2", "שגיאה"],
         "answer": 1
       },
@@ -145,17 +157,17 @@
         "answer": 3
       },
       {
-        "question": "מה הפלט של: for i in range(1,6): if i==3: break; print(i)?",
+        "question": "מה הפלט של הקוד הבא?", "code": "for i in range(1, 6):\n    if i == 3:\n        break\n    print(i)",
         "options": ["1 2", "1 2 3 4 5", "שגיאה", "3"],
         "answer": 0
       },
       {
-        "question": "מה הפלט של: for i in range(1,6): if i==3: continue; print(i)?",
+        "question": "מה הפלט של הקוד הבא?", "code": "for i in range(1, 6):\n    if i == 3:\n        continue\n    print(i)",
         "options": ["1 2 4 5", "1 2 3 4 5", "שגיאה", "2 3 4"],
         "answer": 0
       },
       {
-        "question": "מה הפלט של: x=0; while True: x+=1; if x==4: break; print(x)?",
+        "question": "מה הפלט של הקוד הבא?", "code": "x = 0\nwhile True:\n    x += 1\n    if x == 4:\n        break\n    print(x)",
         "options": ["1 2 3", "1 2 3 4", "4", "שגיאה"],
         "answer": 0
       },

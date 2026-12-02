@@ -98,7 +98,7 @@
         "answer": 1
       },
       {
-        "question": "מה יודפס בקוד: try: x=10/0 except ZeroDivisionError: print(\"בעיה\")?",
+        "question": "מה יודפס בקוד הבא?", "code": "try:\n    x = 10 / 0\nexcept ZeroDivisionError:\n    print(\"בעיה\")",
         "options": ["בעיה", "שגיאה", "0", "שום דבר"],
         "answer": 0
       },
@@ -128,12 +128,12 @@
         "answer": 1
       },
       {
-        "question": "מה יודפס בקוד: try: num=int(\"5\") except ValueError: print(\"טעות\") else: print(\"עבר בהצלחה\")?",
+        "question": "מה יודפס בקוד הבא?", "code": "try:\n    num = int(\"5\")\nexcept ValueError:\n    print(\"טעות\")\nelse:\n    print(\"עבר בהצלחה\")",
         "options": ["טעות", "עבר בהצלחה", "שום דבר", "שגיאה"],
         "answer": 1
       },
       {
-        "question": "מה יודפס בקוד: try: f=open(\"nofile.txt\") except FileNotFoundError: print(\"אין קובץ\") finally: print(\"סיום\")?",
+        "question": "מה יודפס בקוד הבא? (הקובץ nofile.txt לא קיים)", "code": "try:\n    f = open(\"nofile.txt\")\nexcept FileNotFoundError:\n    print(\"אין קובץ\")\nfinally:\n    print(\"סיום\")",
         "options": ["אין קובץ", "אין קובץ ואחריו סיום", "סיום בלבד", "שגיאה"],
         "answer": 1
       },
@@ -143,7 +143,7 @@
         "answer": 2
       },
       {
-        "question": "מה יודפס: try: items=[1,2]; print(items[5]) except IndexError: print(\"אין אינדקס\")?",
+        "question": "מה יודפס בקוד הבא?", "code": "try:\n    items = [1, 2]\n    print(items[5])\nexcept IndexError:\n    print(\"אין אינדקס\")",
         "options": ["שגיאה", "אין אינדקס", "None", "5"],
         "answer": 1
       },
@@ -153,7 +153,7 @@
         "answer": 0
       },
       {
-        "question": "מה הפלט של: try: a=5; b=0; print(a/b) except ZeroDivisionError: print(\"חילוק באפס\") else: print(\"עבר\")?",
+        "question": "מה הפלט של הקוד הבא?", "code": "try:\n    a = 5\n    b = 0\n    print(a / b)\nexcept ZeroDivisionError:\n    print(\"חילוק באפס\")\nelse:\n    print(\"עבר\")",
         "options": ["חילוק באפס", "עבר", "שום דבר", "שגיאה"],
         "answer": 0
       },
@@ -163,7 +163,7 @@
         "answer": 0
       },
       {
-        "question": "מה יודפס: try: raise ValueError(\"גיל לא חוקי\") except ValueError as e: print(e)?",
+        "question": "מה יודפס בקוד הבא?", "code": "try:\n    raise ValueError(\"גיל לא חוקי\")\nexcept ValueError as e:\n    print(e)",
         "options": ["גיל לא חוקי", "ValueError", "שגיאה", "שום דבר"],
         "answer": 0
       },

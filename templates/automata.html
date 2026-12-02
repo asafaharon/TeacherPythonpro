@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TeacherPython • מסלול אוטומטים</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body data-track="automata">
+  {% set section = 'automata' %}
+  {% include "_site_header.html" %}
+
+  <main id="main" class="tp-container">
+    <div class="tp-page-head">
+      {% set crumbs = [("/", "דף הבית"), (None, "מסלול האוטומטים")] %}
+      {% include "_breadcrumbs.html" %}
+      <div class="tp-page-head__row">
+        <h1 class="tp-page-title">מסלול אוטומטים וחישוביות</h1>
+        <a class="tp-btn tp-btn--primary" href="/automata/exercises">🎯 כל התרגילים</a>
+      </div>
+    </div>
+    <section class="tp-card" aria-labelledby="units-title">
+      <h2 id="units-title" class="tp-section-title">יחידות הלימוד</h2>
+      <p class="tp-muted">
+        כל יחידה כתובה ברמת תיכון (5 יח"ל), ובכל יחידה יש גם בלוקים ותרגילים בסימון
+        <span class="tp-ext-badge">הרחבה לתואר ראשון</span>.
+        ההתקדמות נשמרת רק בדפדפן הזה.
+      </p>
+
+      <div id="level-filters" class="tp-filters" role="group" aria-label="סינון לפי רמה">
+        <button type="button" data-level="all" class="tp-btn tp-btn--active" aria-pressed="true">הכל</button>
+        <button type="button" data-level="high_school" class="tp-btn" aria-pressed="false">תיכון</button>
+        <button type="button" data-level="university" class="tp-btn" aria-pressed="false">תואר ראשון</button>
+      </div>
+
+      <div id="units-list" class="tp-modules-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="tp-card tp-track-card" aria-labelledby="labs-title">
+      <h2 id="labs-title" class="tp-section-title">מעבדות</h2>
+      <ul class="tp-lab-links">
+        <li><a class="tp-btn" href="/automaton">⚙ DFA מתיאור שפה</a></li>
+        <li><a class="tp-btn" href="/pda">📦 אוטומט מחסנית (PDA)</a></li>
+        <li><a class="tp-btn" href="/tm">🧠 מכונת טיורינג</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="tp-footer">
+    <p>© 2025 TeacherPython — למידה אינטראקטיבית של מדעי המחשב</p>
+  </footer>
+
+  <script src="/static/js/ai-format.js"></script>
+  <script src="/static/js/progress.js"></script>
+  <script src="/static/js/automata-home.js"></script>
+</body>
+</html>

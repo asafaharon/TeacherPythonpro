@@ -1,12 +1,17 @@
 # routers/tm_router.py
+import copy
 import logging
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
+from services.ai_errors import AIServiceError, ai_error_response
+from services.rate_limit import LIMIT_MESSAGE, request_limited
+from services.tm_language_library import get_language, list_languages
 from services.tm_service import generate_tm_from_nl
 from services.tm_simulator import (
     init_config,
@@ -18,9 +23,11 @@ from services.tm_simulator import (
 
 logger = logging.getLogger(__name__)
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 # חייב להיקרא router כדי שה-import ב-main.py יעבוד
 router = APIRouter(prefix="/tm", tags=["TM"])
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
 class GenerateRequest(BaseModel):
@@ -49,16 +56,49 @@ class RunRequest(BaseModel):
 
 @router.get("", response_class=HTMLResponse)
 async def tm_page(request: Request):
-    return templates.TemplateResponse("tm.html", {"request": request})
+    return templates.TemplateResponse(request, "tm.html")
+
+
+@router.get("/languages")
+async def tm_languages():
+    """
+    Ready-made, hand-written TMs (no LLM). List view: metadata and examples, no specs.
+    """
+    return {"ok": True, "languages": list_languages()}
+
+
+@router.get("/languages/{language_id}")
+async def tm_language(language_id: str):
+    """
+    One ready-made TM, including its spec, in the same shape /tm/generate returns.
+    """
+    try:
+        lang = get_language(language_id)
+    except ValueError:
+        return JSONResponse({"ok": False, "message": "שפה לא קיימת"}, status_code=404)
+    return {
+        "ok": True,
+        "type": "TM",
+        "id": lang.id,
+        "title": lang.title,
+        "description": lang.description,
+        "alphabet_hint": lang.alphabet_hint,
+        "spec": copy.deepcopy(lang.spec),
+        "explanation_he": lang.description,
+        "examples": {"accepted": lang.examples_accept, "rejected": lang.examples_reject},
+    }
 
 
 @router.post("/generate")
-async def tm_generate(payload: GenerateRequest):
+async def tm_generate(payload: GenerateRequest, request: Request):
     """
     Generate a TM spec from natural language (the core product behavior).
     """
+    if request_limited(request, "tm"):
+        return JSONResponse({"ok": False, "message": LIMIT_MESSAGE}, status_code=429)
+
     try:
-        spec = generate_tm_from_nl(
+        spec = await generate_tm_from_nl(
             language_description=payload.language_description,
             alphabet_hint=payload.alphabet_hint,
         )
@@ -75,6 +115,8 @@ async def tm_generate(payload: GenerateRequest):
             "examples": spec.get("examples", {}),
         }
 
+    except AIServiceError as exc:
+        return ai_error_response(exc, ok=False)  # message is added by ai_error_response
     except Exception:
         logger.exception("Unexpected TM generate error")
         return {"ok": False, "message": "שגיאה לא צפויה ביצירת TM"}

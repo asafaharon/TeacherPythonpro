@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TeacherPython • תרגילים באוטומטים</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body data-track="automata">
+  {% set section = 'exercises' %}
+  {% include "_site_header.html" %}
+
+  <main id="main" class="tp-container">
+    <div class="tp-page-head">
+      {% set crumbs = [("/", "דף הבית"), ("/automata", "מסלול האוטומטים"), (None, "תרגילים לדוגמה")] %}
+      {% include "_breadcrumbs.html" %}
+      <div class="tp-page-head__row">
+        <h1 class="tp-page-title">תרגילים לדוגמה</h1>
+      </div>
+    </div>
+    <section class="tp-card" aria-labelledby="filters-title">
+      <h2 id="filters-title" class="tp-section-title">סינון וחיפוש</h2>
+      <div class="tp-ex-filters">
+        <label>יחידה
+          <select id="filter-unit" class="tp-select"><option value="all">כל היחידות</option></select>
+        </label>
+        <label>רמה
+          <select id="filter-level" class="tp-select">
+            <option value="all">כל הרמות</option>
+            <option value="high_school">תיכון</option>
+            <option value="university">תואר ראשון</option>
+          </select>
+        </label>
+        <label>סוג
+          <select id="filter-kind" class="tp-select"><option value="all">כל הסוגים</option></select>
+        </label>
+        <label class="tp-ex-search">חיפוש
+          <input id="filter-search" class="tp-input" type="search" placeholder="למשל: מתחלק ב-3" />
+        </label>
+      </div>
+      <p id="results-count" class="tp-muted" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="exercises-list" class="tp-card tp-content" aria-label="רשימת התרגילים"></section>
+  </main>
+
+  <footer class="tp-footer">
+    <p>© 2025 TeacherPython — למידה אינטראקטיבית של מדעי המחשב</p>
+  </footer>
+
+  <script src="/static/js/ai-format.js"></script>
+  <script src="/static/js/progress.js"></script>
+  <script src="/static/js/formula-dir.js"></script>
+  <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+  <script src="/static/js/automaton-graph.js"></script>
+  <script src="/static/js/automaton-view.js"></script>
+  <script src="/static/js/dfa-editor.js"></script>
+  <script src="/static/js/automata-exercise.js"></script>
+  <script src="/static/js/automata-exercises-page.js"></script>
+</body>
+</html>

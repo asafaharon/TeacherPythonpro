@@ -3,24 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>TeacherPython • מודולים</title>
+  <title>TeacherPython • כל המודולים</title>
   <link rel="stylesheet" href="/static/css/style.css" />
 </head>
 <body>
-  <!-- כותרת עליונה -->
-  <header class="tp-header">
-    <div class="tp-header__left">
-      <h1 class="tp-title">TeacherPython</h1>
-    </div>
-    <div class="tp-header__right">
-      <a class="tp-btn tp-btn--primary" href="/automaton">⚙ יצירת אוטומט</a>
-      <a class="tp-btn" href="/pda">📦 אוטומט מחסנית (PDA)</a>
-    <a class="tp-btn" href="/tm">🧠 מכונת טיורינג (TM)</a>
-    </div>
-  </header>
+  {% set section = 'python' %}
+  {% include "_site_header.html" %}
 
   <!-- גוף הדף -->
-  <main class="tp-container">
+  <main id="main" class="tp-container">
+    <div class="tp-page-head">
+      {% set crumbs = [("/", "דף הבית"), (None, "כל המודולים")] %}
+      {% include "_breadcrumbs.html" %}
+      <div class="tp-page-head__row"><h1 class="tp-page-title">כל המודולים</h1></div>
+    </div>
+
     <section class="tp-card">
       <h2 class="tp-section-title">בחר מודול ללמידה</h2>
 
@@ -38,12 +35,23 @@
       <!-- רשימת המודולים -->
       <div id="modules-list" class="tp-modules-grid"></div>
     </section>
+
+    <section class="tp-card tp-track-card" aria-labelledby="automata-track-title">
+      <h2 id="automata-track-title" class="tp-section-title">מסלול אוטומטים וחישוביות</h2>
+      <p class="tp-track-links">
+        <a class="tp-btn tp-btn--primary" href="/automata">📚 לדף המסלול</a>
+        <a class="tp-btn" href="/automata/exercises">🎯 תרגילים לדוגמה</a>
+      </p>
+      <div id="automata-list" class="tp-modules-grid"></div>
+    </section>
   </main>
 
   <footer class="tp-footer">
     <p>© 2025 TeacherPython — למידה אינטראקטיבית של מדעי המחשב</p>
   </footer>
 
+  <script src="/static/js/ai-format.js"></script>
+  <script src="/static/js/progress.js"></script>
   <script src="/static/js/modules.js"></script>
 </body>
 </html>

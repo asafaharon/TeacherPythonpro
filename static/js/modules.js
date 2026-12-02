@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!Array.isArray(modules)) throw new Error('פורמט index.json לא תקין');
 
     renderModules(modules);
+    loadAutomataTrack();
 
     // חיפוש
     searchEl.addEventListener('input', () => {
@@ -35,7 +36,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   } catch (e) {
     console.error('[modules] load error', e);
-    listEl.innerHTML = `<p class="tp-error">❌ ${e.message}</p>`;
+    listEl.innerHTML = `<p class="tp-error">❌ ${escapeHtml(e.message)}</p>`;
   }
 
   function applyFilters() {
@@ -79,6 +80,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <a href="/module/${m.id}" class="tp-card-link">
             <span class="tp-badge">#${m.id}</span>
             <span class="tp-module-title">${m.title}</span>
+            ${progressBadge(m.id)}
             <span class="tp-level-badge ${getLevelClass(m.level)}">${m.level}</span>
           </a>
         </li>
@@ -87,6 +89,49 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     listEl.innerHTML = html;
+  }
+
+  // small marker from TPProgress: opened (✓) and last quiz scores (numbers only)
+  function progressBadge(id) {
+    const key = String(id);
+    const scores = TPProgress.quizScores(key);
+    if (!TPProgress.isVisited(key) && !scores.length) return '';
+    const label = scores.length
+      ? '✓ ' + scores.map(s => `${Number(s.score)}/${Number(s.total)}`).join(' · ')
+      : '✓';
+    const title = scores.length ? 'נפתח · ציוני שאלונים אחרונים' : 'נפתח';
+    return `<span class="tp-progress-badge" title="${title}" aria-label="${title}: ${label}">${label}</span>`;
+  }
+
+  // Automata track (static/content/automata/index.json); separate from the Python list,
+  // so search and level filters keep working on the 19 Python modules only.
+  const TRACK_LEVELS = { high_school: 'תיכון', university: 'תואר ראשון' };
+
+  async function loadAutomataTrack() {
+    const box = document.getElementById('automata-list');
+    if (!box) return;
+    try {
+      const res = await fetch('/static/content/automata/index.json?ts=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const items = await res.json();
+      box.innerHTML = `<ul class="tp-list">${items.map(automataItem).join('')}</ul>`;
+    } catch (e) {
+      box.innerHTML = `<p class="tp-error">❌ ${escapeHtml(e.message)}</p>`;
+    }
+  }
+
+  function automataItem(m) {
+    const level = (m.levels || []).map(l => TRACK_LEVELS[l] || l).join(' + ');
+    return `
+      <li class="tp-list-item">
+        <a href="/automata/module/${Number(m.id)}" class="tp-card-link">
+          <span class="tp-badge">A${Number(m.id)}</span>
+          <span class="tp-module-title">${escapeHtml(m.title)}</span>
+          ${progressBadge('automata-' + Number(m.id))}
+          <span class="tp-level-badge tp-level-beginner">${escapeHtml(level)}</span>
+        </a>
+        ${m.summary ? `<p class="tp-muted tp-track-note">${escapeHtml(m.summary)}</p>` : ''}
+      </li>`;
   }
 
   function getLevelClass(level) {

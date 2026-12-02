@@ -1,0 +1,140 @@
+"""
+Deterministic, offline stand-in for AsyncOpenAI, used ONLY when E2E_FAKE_OPENAI=1
+(see services/openai_client.py). It recognises which service is calling from the
+prompt text and returns a fixed, valid answer, so browser tests can exercise the
+whole UI without network access or an API key.
+"""
+import asyncio
+import copy
+import json
+import os
+from types import SimpleNamespace
+
+import httpx
+import openai
+
+from services.tm_language_library import get_language
+
+# Description keywords that select scenarios in the browser tests
+NON_REGULAR_HINTS = ("a^n b^n", "anbn", "אותו מספר")
+PALINDROME_HINTS = ("פלינדרום", "wwr", "ww^r")
+XSS_HINT = "xss"
+MODEL_MISSING_HINT = "e2e-model-missing"  # any call whose prompt contains it fails like a retired model
+
+XSS_ANSWER = (
+    'תשובה עם קוד זדוני: <script>window.__xss = 1</script>'
+    '<img src=x onerror="window.__xss = 2"> סוף.'
+)
+CHAT_ANSWER = "print מדפיס טקסט למסך.\n```python\nprint('שלום')\n```\nבהצלחה!"
+
+ENDS_WITH_1_DFA = {
+    "type": "DFA",
+    "alphabet": ["0", "1"],
+    "states": ["q0", "q1"],
+    "start_state": "q0",
+    "accept_states": ["q1"],
+    "transitions": {"q0": {"0": "q0", "1": "q1"}, "q1": {"0": "q0", "1": "q1"}},
+    "explanation": "האוטומט מקבל מילים שמסתיימות ב-1.",
+    "logic": "q1 מציין שהתו האחרון שנקרא הוא 1.",
+}
+
+ENDS_WITH_1_SPEC = {
+    "alphabet": ["0", "1"],
+    "description_clean": "מילים מעל {0,1} שמסתיימות ב-1",
+    "formal_rules": ["כלל 1: התו האחרון הוא 1"],
+    "state_logic": ["q0 = התו האחרון אינו 1", "q1 = התו האחרון הוא 1"],
+    "accepted_examples": ["1", "01", "11"],
+    "rejected_examples": ["", "0", "10"],
+}
+
+
+def _pda(transitions, explanation):
+    return {
+        "type": "PDA", "input_alphabet": ["a", "b"], "stack_alphabet": ["Z", "A", "B"],
+        "states": ["q0", "q1", "q2"], "start_state": "q0", "accept_states": ["q2"],
+        "initial_stack_symbol": "Z", "transitions": transitions,
+        "explanation": explanation, "logic": "דוחפים בחצי הראשון ושולפים בחצי השני.",
+        "source": "model", "accuracy": 100,
+    }
+
+
+ANBN_PDA = _pda([
+    {"from": "q0", "to": "q0", "read": "a", "pop": "", "push": ["A"]},
+    {"from": "q0", "to": "q1", "read": "", "pop": "", "push": []},
+    {"from": "q1", "to": "q1", "read": "b", "pop": "A", "push": []},
+    {"from": "q1", "to": "q2", "read": "", "pop": "Z", "push": ["Z"]},
+], "השפה aⁿbⁿ.")
+
+# { w wᴿ }: the ε "guess the middle" move is listed last, so the first-choice path gets stuck
+PALINDROME_PDA = _pda([
+    {"from": "q0", "to": "q0", "read": "a", "pop": "", "push": ["A"]},
+    {"from": "q0", "to": "q0", "read": "b", "pop": "", "push": ["B"]},
+    {"from": "q0", "to": "q1", "read": "", "pop": "", "push": []},
+    {"from": "q1", "to": "q1", "read": "a", "pop": "A", "push": []},
+    {"from": "q1", "to": "q1", "read": "b", "pop": "B", "push": []},
+    {"from": "q1", "to": "q2", "read": "", "pop": "Z", "push": ["Z"]},
+], "פלינדרומים זוגיים wwᴿ.")
+
+
+def _text(messages):
+    return "\n".join(str(m.get("content", "")) for m in messages)
+
+
+def respond(messages) -> str:
+    """Return the fake model's message content for a chat.completions call."""
+    text = _text(messages)
+    low = text.lower()
+    user = str(messages[-1].get("content", "")) if messages else ""
+
+    if "עוזר בלמידת פייתון" in text:
+        question = user.split("\n\n")[0].lower()
+        return XSS_ANSWER if XSS_HINT in question else CHAT_ANSWER
+
+    if "determine whether the described language is regular" in low:
+        regular = not any(h in user.lower() for h in NON_REGULAR_HINTS)
+        return json.dumps({"is_regular": regular, "reason": "fake: בדיקת רגולריות"}, ensure_ascii=False)
+
+    if "precise spec used to build a dfa" in low:
+        return json.dumps(ENDS_WITH_1_SPEC, ensure_ascii=False)
+
+    if "build a dfa according to the following spec" in low or "repairing incorrect dfas" in low:
+        return json.dumps(ENDS_WITH_1_DFA, ensure_ascii=False)
+
+    if "pushdown automata" in low:
+        pda = PALINDROME_PDA if any(h in user.lower() for h in PALINDROME_HINTS) else ANBN_PDA
+        return json.dumps(pda, ensure_ascii=False)
+
+    if "turing machines" in low:
+        desc = user.lower()
+        lang_id = "anbncn" if "c^n" in desc else "anbn" if "b^n" in desc else "astar"
+        lang = get_language(lang_id)
+        spec = copy.deepcopy(lang.spec)
+        spec["explanation_he"] = lang.description
+        spec["examples"] = {"accepted": lang.examples_accept, "rejected": lang.examples_reject}
+        return json.dumps(spec, ensure_ascii=False)
+
+    raise ValueError("e2e fake: unrecognised prompt")
+
+
+def model_not_found(model) -> openai.NotFoundError:
+    """The error OpenAI returns for a retired or unknown model."""
+    request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+    body = {"message": f"The model `{model}` does not exist", "code": "model_not_found"}
+    return openai.NotFoundError(f"Error code: 404 - {body}", response=httpx.Response(404, request=request), body=body)
+
+
+class _Completions:
+    async def create(self, **kwargs):
+        delay = float(os.getenv("E2E_FAKE_DELAY", "0") or 0)
+        if delay:
+            await asyncio.sleep(delay)
+        messages = kwargs.get("messages", [])
+        if MODEL_MISSING_HINT in _text(messages):
+            raise model_not_found(kwargs.get("model"))
+        content = respond(messages)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+
+
+class FakeAsyncOpenAI:
+    def __init__(self):
+        self.chat = SimpleNamespace(completions=_Completions())

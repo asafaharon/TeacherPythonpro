@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TeacherPython • לומדים פייתון ותורת האוטומטים בעברית</title>
+  <meta name="description" content="לימוד פייתון ותורת האוטומטים בעברית, לתלמידי תיכון 5 יחידות ולסטודנטים: הסברים, דוגמאות, מעבדות אינטראקטיביות ומשוב מיידי." />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="tp-home">
+  {% set section = 'home' %}
+  {% include "_site_header.html" %}
+
+  <main id="main">
+    <section class="tp-hero" aria-labelledby="hero-title">
+      <div class="tp-hero__inner">
+        <p class="tp-hero__eyebrow">פייתון · אוטומטים · חישוביות</p>
+        <h1 id="hero-title" class="tp-hero__title">לומדים מדעי המחשב בעברית, צעד אחר צעד</h1>
+        <p class="tp-hero__lead">
+          לימוד פייתון ותורת האוטומטים בעברית, לתלמידי תיכון 5 יחידות ולסטודנטים:
+          הסברים ברורים, דוגמאות, מעבדות אינטראקטיביות ומשוב מיידי על כל תשובה.
+        </p>
+        <div class="tp-hero__actions">
+          <a class="tp-btn tp-btn--primary tp-btn--large" href="/module/1">▶ התחל ללמוד</a>
+          <a class="tp-btn tp-btn--large" href="/automata">📚 למסלול האוטומטים</a>
+        </div>
+        <p id="continue" class="tp-continue" hidden>
+          <a id="continue-link" class="tp-continue__link" href="/modules">
+            <span class="tp-continue__label">↩ המשך מהמקום שעצרת:</span>
+            <span class="tp-continue__title"></span>
+          </a>
+        </p>
+      </div>
+    </section>
+
+    <div class="tp-container tp-home__body">
+      <section aria-labelledby="tracks-title">
+        <h2 id="tracks-title" class="tp-home__h2">שני מסלולים</h2>
+        <div class="tp-tracks">
+          <article id="track-python" class="tp-track">
+            <div class="tp-track__icon" aria-hidden="true">🐍</div>
+            <h3 class="tp-track__title">מסלול פייתון</h3>
+            <p class="tp-track-count tp-muted">19 מודולים</p>
+            <p>מהדפסה ראשונה ועד רקורסיה, סיבוכיות ואלגוריתמים: הסבר, דוגמאות קוד שרצות בדפדפן, תרגילים ושאלון בכל מודול.</p>
+            <div class="tp-track-progress" hidden>
+              <div class="tp-progress__head">
+                <span class="tp-track-progress__text" id="track-python-progress"></span>
+                <span class="tp-progress__value" aria-hidden="true">0%</span>
+              </div>
+              <div class="tp-progress__track" role="progressbar" aria-labelledby="track-python-progress"
+                   aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="tp-progress__fill"></div></div>
+            </div>
+            <div class="tp-track__actions">
+              <a class="tp-btn tp-btn--primary" href="/modules">לכל מודולי פייתון</a>
+            </div>
+          </article>
+
+          <article id="track-automata" class="tp-track">
+            <div class="tp-track__icon" aria-hidden="true">⚙</div>
+            <h3 class="tp-track__title">מסלול אוטומטים וחישוביות</h3>
+            <p class="tp-track-count tp-muted">יחידות לימוד ומעבדות</p>
+            <p>DFA ו-NFA ביחידות לימוד עם עורך ובדיקה אוטומטית, ומעבדות שבונות DFA, אוטומט מחסנית (PDA) ומכונת טיורינג מתיאור בעברית.</p>
+            <div class="tp-track-progress" hidden>
+              <div class="tp-progress__head">
+                <span class="tp-track-progress__text" id="track-automata-progress"></span>
+                <span class="tp-progress__value" aria-hidden="true">0%</span>
+              </div>
+              <div class="tp-progress__track" role="progressbar" aria-labelledby="track-automata-progress"
+                   aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="tp-progress__fill"></div></div>
+            </div>
+            <div class="tp-track__actions">
+              <a class="tp-btn tp-btn--primary" href="/automata">למסלול האוטומטים</a>
+              <a class="tp-btn" href="/automata/exercises">🎯 תרגילים</a>
+            </div>
+            <ul class="tp-track__labs" aria-label="מעבדות">
+              <li><a href="/automaton">⚙ DFA</a></li>
+              <li><a href="/pda">📦 PDA</a></li>
+              <li><a href="/tm">🧠 מכונת טיורינג</a></li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="tp-how" aria-labelledby="how-title">
+        <h2 id="how-title" class="tp-home__h2">איך זה עובד</h2>
+        <div class="tp-how__grid">
+          <ol class="tp-steps">
+            <li class="tp-step">
+              <span class="tp-step__num" aria-hidden="true">1</span>
+              <div><h3 class="tp-step__title">לומדים</h3>
+                <p>הסבר קצר וברור לכל נושא, עם דוגמאות שאפשר להריץ ולשנות.</p></div>
+            </li>
+            <li class="tp-step">
+              <span class="tp-step__num" aria-hidden="true">2</span>
+              <div><h3 class="tp-step__title">מתרגלים במעבדה</h3>
+                <p>כותבים קוד בעורך, או בונים אוטומט בטבלה ורואים אותו מצויר בזמן אמת.</p></div>
+            </li>
+            <li class="tp-step">
+              <span class="tp-step__num" aria-hidden="true">3</span>
+              <div><h3 class="tp-step__title">מקבלים משוב</h3>
+                <p>הבדיקה אומרת מיד אם התשובה נכונה, ואם לא, מראה מילה שעליה הפתרון טועה.</p></div>
+            </li>
+          </ol>
+          <figure class="tp-how__figure">
+            <div id="home-graph" class="tp-graph tp-graph--home" aria-hidden="true"></div>
+            <figcaption class="tp-muted">DFA שמקבל מילים בינאריות שמסתיימות ב-1: מצב התחלה q0, מצב מקבל q1.</figcaption>
+          </figure>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="tp-footer">
+    <p>© 2025 TeacherPython — למידה אינטראקטיבית של מדעי המחשב · <a href="/about">אודות</a></p>
+  </footer>
+
+  <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js" defer></script>
+  <script src="/static/js/automaton-graph.js" defer></script>
+  <script src="/static/js/progress.js" defer></script>
+  <script src="/static/js/home.js" defer></script>
+</body>
+</html>

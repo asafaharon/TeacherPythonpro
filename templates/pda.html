@@ -1,29 +1,18 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>📚 יוצר אוטומט מחסנית (NPDA) | TeacherPython</title>
 
-  <!-- TailwindCSS & Cytoscape -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Cytoscape (Tailwind: static/css/tailwind.css, built by tools/tailwind) -->
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+  <script src="/static/js/ai-format.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
 
   <style>
     body {
-      font-family: 'Rubik', 'Segoe UI', Tahoma, sans-serif;
-      background: linear-gradient(135deg, #eef2ff, #c7d2fe);
-      min-height: 100vh;
-      margin: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 40px 20px;
-    }
-
-    main {
-      max-width: 1100px;
-      width: 100%;
+      font-family: var(--font-sans);
     }
 
     #cy {
@@ -149,13 +138,18 @@
       #cy, #treeGraph { height: 380px; }
     }
   </style>
+  <!-- last in <head>, where the Tailwind play CDN used to inject its styles -->
+  <link rel="stylesheet" href="/static/css/tailwind.css" />
 </head>
 
-<body>
+<body class="tp-lab-page">
+  {% set section = 'labs' %}
+  {% include "_site_header.html" %}
   <div id="edgeTooltip"></div>
 
-  <main class="w-full bg-white shadow-2xl rounded-3xl p-6 md:p-10 border border-indigo-100 fade-in">
-    <h1 class="text-3xl md:text-4xl font-extrabold text-indigo-700 mb-3 text-center">
+  <main id="main" class="tp-lab-card fade-in">
+    {% include "_lab_nav.html" %}
+    <h1 class="tp-page-title tp-lab-title">
       📚 יוצר אוטומט מחסנית (NPDA) משפה טבעית
     </h1>
     <p class="text-gray-600 text-center text-lg mb-8">
@@ -243,7 +237,7 @@
           <aside class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-sm text-gray-800 shadow-sm">
             <h2 class="text-base md:text-lg font-bold text-indigo-800 mb-2">🧠 מידע על מצב</h2>
             <div id="stateInfo">
-              <p class="text-gray-500 text-sm">לחץ על מצב בגרף לקבלת פרטים עליו.</p>
+              <p class="text-gray-600 text-sm">לחץ על מצב בגרף לקבלת פרטים עליו.</p>
             </div>
           </aside>
         </div>
@@ -285,7 +279,7 @@
           </p>
 
           <p class="mt-2"><strong>🎯 רמת דיוק (הערכת מודל):</strong>
-            <span id="accuracyText" class="font-semibold text-green-700"></span>%
+            <span id="accuracyText" class="font-semibold text-green-800"></span>%
           </p>
         </div>
 
@@ -312,7 +306,7 @@
             <!-- Trace -->
             <div>
               <h3 class="font-bold text-indigo-800 mb-2">🔎 Trace של הצעדים</h3>
-              <pre id="traceOutput"
+              <pre id="traceOutput" tabindex="0"
                    class="bg-white border border-indigo-100 rounded-xl p-3 text-sm text-gray-800 overflow-auto max-h-64"></pre>
             </div>
 
@@ -362,10 +356,12 @@
           </div>
 
           <div id="treeResult" class="text-center font-bold mb-3"></div>
+          <div id="nondetExplain" class="hidden mb-4 rounded-xl border p-4 text-gray-800 leading-relaxed"></div>
           <div id="treeGraph"></div>
 
           <p class="text-xs text-gray-600 mt-3 text-center">
             טיפ: צמתים ירוקים = מצב מקבל. צמתים אדומים = מסלול מת/נקטע. מסלול מקבל (אם קיים) יודגש בכחול.
+            המסלול הדטרמיניסטי ("תמיד המעבר הראשון") מסומן בכתום, והצומת שבו נעצר במסגרת כתומה עבה.
           </p>
         </div>
       </div>
@@ -415,6 +411,11 @@
     let treeCy = null;
 
     // ===== Utilities =====
+    // The server sends stacks bottom -> top; the UI always shows them top -> bottom.
+    function stackTopFirst(stack) {
+      return [...(stack || [])].reverse();
+    }
+
     function getWordForTreeOrSimulation() {
       const treeWord = (treeWordInput?.value || '').trim();
       const simWord = (wordInput?.value || '').trim();
@@ -500,7 +501,7 @@
       stackView.innerHTML = '<span class="text-gray-500">הרץ סימולציה כדי לראות את המחסנית.</span>';
       stackView.classList.remove('stack-pop-flash');
       if (transitionTableBody) transitionTableBody.innerHTML = '';
-      if (stateInfo) stateInfo.innerHTML = '<p class="text-gray-500 text-sm">לחץ על מצב בגרף לקבלת פרטים עליו.</p>';
+      if (stateInfo) stateInfo.innerHTML = '<p class="text-gray-600 text-sm">לחץ על מצב בגרף לקבלת פרטים עליו.</p>';
 
       // reset state
       currentPda = null;
@@ -530,7 +531,7 @@
           cyDiv.innerHTML = `
             <div class="bg-red-100 border-4 border-red-500 text-red-900 rounded-xl p-8 mt-6 text-center shadow-lg">
               <h2 class="text-3xl font-extrabold mb-2">🚫 לא נבנה NPDA</h2>
-              <p>${data.explanation || 'לא ניתן היה לבנות אוטומט מחסנית עבור התיאור שניתן.'}</p>
+              <p>${escapeHtml(data.explanation || 'לא ניתן היה לבנות אוטומט מחסנית עבור התיאור שניתן.')}</p>
             </div>`;
           result.classList.remove('hidden');
           setActiveTab('pda-tab');
@@ -754,11 +755,11 @@
                 class="border-b last:border-0 transition-row cursor-pointer"
                 onclick="onTransitionRowClick(${idx})">
               <td class="px-3 py-1">${idx}</td>
-              <td class="px-3 py-1">${t.from}</td>
-              <td class="px-3 py-1">${t.to}</td>
-              <td class="px-3 py-1">${read}</td>
-              <td class="px-3 py-1">${pop}</td>
-              <td class="px-3 py-1">${push}</td>
+              <td class="px-3 py-1">${escapeHtml(t.from)}</td>
+              <td class="px-3 py-1">${escapeHtml(t.to)}</td>
+              <td class="px-3 py-1">${escapeHtml(read)}</td>
+              <td class="px-3 py-1">${escapeHtml(pop)}</td>
+              <td class="px-3 py-1">${escapeHtml(push)}</td>
             </tr>
           `;
         })
@@ -830,15 +831,15 @@
       });
 
       stateInfo.innerHTML = `
-        <p><strong>שם המצב:</strong> ${stateId}</p>
+        <p><strong>שם המצב:</strong> ${escapeHtml(stateId)}</p>
         <p class="mt-1"><strong>סוג:</strong> ${isAccept ? 'מצב מקבל ✅' : 'מצב רגיל'}</p>
         <p class="mt-3"><strong>מעברים יוצאים:</strong></p>
         <ul class="list-disc pr-5 mt-1 text-xs md:text-sm">
-          ${ outgoingList.length ? outgoingList.map(x => `<li>${x}</li>`).join('') : '<li class="text-gray-500">אין מעברים יוצאים.</li>' }
+          ${ outgoingList.length ? outgoingList.map(x => `<li>${escapeHtml(x)}</li>`).join('') : '<li class="text-gray-500">אין מעברים יוצאים.</li>' }
         </ul>
         <p class="mt-3"><strong>מעברים נכנסים:</strong></p>
         <ul class="list-disc pr-5 mt-1 text-xs md:text-sm">
-          ${ incomingList.length ? incomingList.map(x => `<li>${x}</li>`).join('') : '<li class="text-gray-500">אין מעברים נכנסים.</li>' }
+          ${ incomingList.length ? incomingList.map(x => `<li>${escapeHtml(x)}</li>`).join('') : '<li class="text-gray-500">אין מעברים נכנסים.</li>' }
         </ul>
       `;
     }
@@ -874,16 +875,16 @@
 
         if (data.error) {
           simulateResult.textContent = data.error;
-          simulateResult.className = "mt-4 text-lg font-semibold text-red-700";
+          simulateResult.className = "mt-4 text-lg font-semibold text-red-800";
           return;
         }
 
         if (data.accepted) {
           simulateResult.textContent = "✅ המחרוזת התקבלה על ידי ה-NPDA.";
-          simulateResult.className = "mt-4 text-lg font-semibold text-green-700";
+          simulateResult.className = "mt-4 text-lg font-semibold text-green-800";
         } else {
           simulateResult.textContent = "❌ המחרוזת נדחתה על ידי ה-NPDA.";
-          simulateResult.className = "mt-4 text-lg font-semibold text-red-700";
+          simulateResult.className = "mt-4 text-lg font-semibold text-red-800";
         }
 
         traceOutput.textContent = buildTraceText(data.trace || []);
@@ -891,14 +892,14 @@
       } catch (err) {
         console.error(err);
         simulateResult.textContent = "❌ שגיאה בתקשורת עם השרת.";
-        simulateResult.className = "mt-4 text-lg font-semibold text-red-700";
+        simulateResult.className = "mt-4 text-lg font-semibold text-red-800";
       }
     });
 
     function buildTraceText(trace) {
       if (!trace.length) return "אין Trace להצגה.";
       return trace.map(step =>
-        `צעד ${step.step} | מצב: ${step.state} | נקרא: "${step.consumed}" | נותר קלט: "${step.remaining_input}" | מחסנית: [${(step.stack || []).join(", ")}]`
+        `צעד ${step.step} | מצב: ${step.state} | נקרא: "${step.consumed}" | נותר קלט: "${step.remaining_input}" | מחסנית (ראש→תחתית): [${stackTopFirst(step.stack).join(", ")}]`
       ).join("\n");
     }
 
@@ -930,14 +931,15 @@
       const isPush = stack.length > oldStack.length;
       const isPop  = stack.length < oldStack.length;
 
-      stack.forEach((sym, idx) => {
+      // stack is stored bottom -> top; draw it top -> bottom, matching the label
+      for (let idx = stack.length - 1; idx >= 0; idx--) {
         const span = document.createElement("span");
-        span.className = "stack-badge" + (idx === stack.length - 1 ? " stack-badge-bottom" : "");
-        span.textContent = sym;
+        span.className = "stack-badge" + (idx === 0 ? " stack-badge-bottom" : "");
+        span.textContent = stack[idx];
 
         if (isPush && idx >= oldStack.length) span.classList.add('stack-push');
         stackView.appendChild(span);
-      });
+      }
 
       if (isPop) {
         stackView.classList.add('stack-pop-flash');
@@ -1018,9 +1020,12 @@
         nodes.push({
           data: {
             id: id,
-            label: `${n.state}\n|${(n.stack || []).join("")}|`,
+            label: `${n.state}\n|${stackTopFirst(n.stack).join("")}|`,
             accepting: !!n.is_accepting,
-            dead: !!n.is_dead
+            dead: !!n.is_dead,
+            state: n.state,
+            position: n.position,
+            stack: n.stack || []
           }
         });
 
@@ -1053,7 +1058,7 @@
             }
           },
           {
-            selector: "node[accepting]",
+            selector: "node[?accepting]",
             style: {
               "background-color": "#22c55e",
               "color": "white",
@@ -1062,7 +1067,7 @@
             }
           },
           {
-            selector: "node[dead]",
+            selector: "node[?dead]",
             style: {
               "background-color": "#ef4444",
               "color": "white",
@@ -1121,13 +1126,54 @@
 
     runTreeBtn.onclick = runTreeSimulation;
 
+    const STOP_REASONS = {
+      no_transition: "אין אף מעבר שאפשר להפעיל",
+      loop: "המסלול חזר לאותה קונפיגורציה (לולאה)",
+      max_steps: "המסלול חרג ממספר הצעדים המותר",
+      accepted: "המסלול הגיע למצב מקבל",
+    };
+
+    // Walk the computation tree along the first-choice path (matching state, position, stack).
+    function highlightFirstChoicePath(trace, word) {
+      if (!treeCy || !trace.length) return;
+      const same = (n, step, pos) =>
+        n.data("state") === step.state && n.data("position") === pos &&
+        JSON.stringify(n.data("stack")) === JSON.stringify(step.stack);
+
+      let node = treeCy.nodes().roots().first();
+      for (let i = 0; node && node.nonempty(); i++) {
+        node.style({ "border-color": "#f97316", "border-width": 4 });
+        if (i === trace.length - 1) {
+          node.style({ "border-width": 8 });
+          break;
+        }
+        const next = trace[i + 1];
+        const pos = word.length - next.remaining_input.length;
+        node = node.outgoers("node").filter(n => same(n, next, pos)).first();
+      }
+    }
+
+    function showNondetExplain(lines, tone) {
+      const box = document.getElementById("nondetExplain");
+      const tones = {
+        good: "border-green-300 bg-green-50",
+        warn: "border-orange-300 bg-orange-50",
+        info: "border-indigo-200 bg-indigo-50",
+      };
+      box.className = "mb-4 rounded-xl border p-4 text-gray-800 leading-relaxed " + (tones[tone] || tones.info);
+      box.replaceChildren(...lines.map(text => {
+        const p = document.createElement("p");
+        p.textContent = text;
+        return p;
+      }));
+    }
+
     whyNondetBtn.onclick = async () => {
       if (!currentPda || currentPda.type !== 'PDA') {
         alert("קודם צור NPDA מתיאור השפה.");
         return;
       }
 
-      // ensure we are in tree tab and focus input
       setActiveTab('tree-tab', { focusTreeInput: true });
 
       const word = getWordForTreeOrSimulation();
@@ -1137,30 +1183,46 @@
       }
 
       try {
-        const dpdaRes = await fetch("/pda/simulate", {
+        const post = (url) => fetch(url, {
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({ pda: currentPda, word })
         }).then(r => r.json());
 
-        const npdaRes = await fetch("/pda/simulate/tree", {
-          method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({ pda: currentPda, word })
-        }).then(r => r.json());
+        const [single, tree] = await Promise.all([
+          post("/pda/simulate/first-choice"),
+          post("/pda/simulate/tree"),
+        ]);
 
-        let msg = "";
-        if (!dpdaRes.accepted && npdaRes.accepted) {
-          msg =
-            "🔴 מסלול יחיד נכשל\n" +
-            "🟢 מסלול אחר הצליח בעץ החישוב\n\n" +
-            "זה בדיוק הכוח של אי־דטרמיניזם.";
+        renderTree(tree);
+        highlightFirstChoicePath(single.trace || [], word);
+
+        const stop = single.stopped_at || {};
+        const consumed = word.slice(0, word.length - (stop.remaining_input || "").length);
+        const where =
+          `המסלול נעצר במצב ${stop.state} אחרי שקרא "${consumed}" ` +
+          `(נותר: "${stop.remaining_input || ""}"), כשבמחסנית (ראש→תחתית): [${stackTopFirst(stop.stack).join(", ")}]. ` +
+          `סיבה: ${STOP_REASONS[single.stop_reason] || single.stop_reason}.`;
+
+        if (!single.accepted && tree.accepted) {
+          showNondetExplain([
+            "🔴 מסלול דטרמיניסטי יחיד (תמיד המעבר הראשון) נכשל:",
+            where,
+            "🟢 בעץ החישוב יש ענף אחר שמגיע לקבלה (מודגש בכחול).",
+            "זה בדיוק הכוח של אי־דטרמיניזם: מספיק שענף אחד יקבל. מסלול שבוחר תמיד את האפשרות הראשונה \"מנחש לא נכון\" ונתקע.",
+          ], "warn");
+        } else if (single.accepted) {
+          showNondetExplain([
+            "🟢 גם המסלול הדטרמיניסטי (תמיד המעבר הראשון) מקבל את המילה הזו.",
+            "במילה הזו הבחירה הראשונה הייתה גם הנכונה, ולכן אי־דטרמיניזם לא נדרש. נסה מילה אחרת מהשפה.",
+          ], "good");
         } else {
-          msg =
-            "בדוגמה זו אין יתרון ברור לאי־דטרמיניזם.\n" +
-            "נסה מחרוזת אחרת.";
+          showNondetExplain([
+            "❌ המילה אינה מתקבלת: אף ענף בעץ החישוב לא מגיע לקבלה.",
+            where,
+            "כדי לראות את היתרון של אי־דטרמיניזם צריך לבחור מילה שכן שייכת לשפה.",
+          ], "info");
         }
-        alert(msg);
       } catch (err) {
         console.error(err);
         alert("❌ שגיאה בתקשורת עם השרת.");

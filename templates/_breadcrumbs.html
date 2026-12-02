@@ -1,0 +1,13 @@
+{# Breadcrumbs: crumbs = [(href, label), ...]; the last item is the current page (no link).
+   current_id (optional) gives the last item an id, for pages that fill it from JS. #}
+<nav class="tp-breadcrumbs" aria-label="פירורי לחם">
+  <ol>
+    {% for href, label in crumbs %}
+      {% if loop.last %}
+        <li><span aria-current="page"{% if current_id %} id="{{ current_id }}"{% endif %}>{{ label }}</span></li>
+      {% else %}
+        <li><a href="{{ href }}">{{ label }}</a></li>
+      {% endif %}
+    {% endfor %}
+  </ol>
+</nav>
