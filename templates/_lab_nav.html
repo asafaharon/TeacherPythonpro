@@ -1,25 +1,22 @@
-{# Shared navigation for the automata lab pages (Tailwind is loaded on all of them).
+{# Lab pages (Tailwind inside): breadcrumbs and a switcher between the three labs, styled by
+   static/css/style.css like the rest of the site (the site header is _site_header.html).
    ?description=... (links from the "נסה במעבדה" tab of the automata units) pre-fills the
    language description; nothing is sent until the student presses the button. #}
 {% set lab_links = [("/automaton", "⚙ DFA"), ("/pda", "📦 PDA"), ("/tm", "🧠 מכונת טיורינג")] %}
-<nav class="flex flex-wrap items-center gap-2 mb-6 text-sm" aria-label="ניווט ראשי">
-  <a href="/" class="px-3 py-1.5 rounded-xl bg-white border border-indigo-300 text-indigo-800 font-semibold hover:bg-indigo-50">
-    ← חזרה לדף הבית
-  </a>
-  <a href="/automata" class="px-3 py-1.5 rounded-xl bg-white border border-amber-400 text-amber-900 font-semibold hover:bg-amber-50">
-    📚 מסלול האוטומטים
-  </a>
-  <span class="text-gray-400" aria-hidden="true">|</span>
-  {% for href, label in lab_links %}
-    {% if request.url.path == href %}
-      <a href="{{ href }}" aria-current="page"
-         class="px-3 py-1.5 rounded-xl bg-indigo-700 text-white font-semibold">{{ label }}</a>
-    {% else %}
-      <a href="{{ href }}"
-         class="px-3 py-1.5 rounded-xl bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-50">{{ label }}</a>
-    {% endif %}
-  {% endfor %}
-</nav>
+{% set lab_names = {"/automaton": "מעבדת DFA", "/pda": "מעבדת PDA", "/tm": "מעבדת מכונת טיורינג"} %}
+<div class="tp-lab-bar">
+  {% set crumbs = [("/", "דף הבית"), ("/automata", "מסלול האוטומטים"), (None, lab_names.get(request.url.path, "מעבדה"))] %}
+  {% include "_breadcrumbs.html" %}
+  <nav class="tp-lab-switch" aria-label="מעבר בין מעבדות">
+    {% for href, label in lab_links %}
+      {% if request.url.path == href %}
+        <a href="{{ href }}" aria-current="page">{{ label }}</a>
+      {% else %}
+        <a href="{{ href }}">{{ label }}</a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+</div>
 <script>
   (function () {
     var text = new URLSearchParams(location.search).get('description');

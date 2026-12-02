@@ -5,17 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>🧠 מכונת טיורינג – שפה טבעית → ויזואליזציה</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
   <style>
-    body { font-family: 'Rubik','Segoe UI',Tahoma,sans-serif; background: linear-gradient(135deg,#eef2ff,#c7d2fe); }
+    body { font-family: var(--font-sans); }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
     .cell { width: 52px; height: 60px; border-radius: 14px; }
     .cell-head { outline: 3px solid #f97316; }
   </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-6">
-<main class="w-full max-w-6xl bg-white rounded-3xl shadow-2xl p-6 md:p-10 border border-indigo-100">
+<body class="tp-lab-page">
+  {% set section = 'labs' %}
+  {% include "_site_header.html" %}
+<main id="main" class="tp-lab-card">
   {% include "_lab_nav.html" %}
-  <h1 class="text-3xl md:text-4xl font-extrabold text-indigo-700 text-center">🧠 מכונת טיורינג – שפה טבעית → ויזואליזציה</h1>
+  <h1 class="tp-page-title tp-lab-title">🧠 מכונת טיורינג – שפה טבעית → ויזואליזציה</h1>
   <p class="text-gray-600 text-center mt-2">
     כתוב/י את השפה בשפת יום־יום, והמערכת תייצר מכונת טיורינג מאחורי הקלעים ותציג סימולציה עם סרט וראש.
   </p>

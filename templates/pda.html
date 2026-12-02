@@ -9,22 +9,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
   <script src="/static/js/ai-format.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css" />
 
   <style>
     body {
-      font-family: 'Rubik', 'Segoe UI', Tahoma, sans-serif;
-      background: linear-gradient(135deg, #eef2ff, #c7d2fe);
-      min-height: 100vh;
-      margin: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 40px 20px;
-    }
-
-    main {
-      max-width: 1100px;
-      width: 100%;
+      font-family: var(--font-sans);
     }
 
     #cy {
@@ -152,12 +141,14 @@
   </style>
 </head>
 
-<body>
+<body class="tp-lab-page">
+  {% set section = 'labs' %}
+  {% include "_site_header.html" %}
   <div id="edgeTooltip"></div>
 
-  <main class="w-full bg-white shadow-2xl rounded-3xl p-6 md:p-10 border border-indigo-100 fade-in">
+  <main id="main" class="tp-lab-card fade-in">
     {% include "_lab_nav.html" %}
-    <h1 class="text-3xl md:text-4xl font-extrabold text-indigo-700 mb-3 text-center">
+    <h1 class="tp-page-title tp-lab-title">
       📚 יוצר אוטומט מחסנית (NPDA) משפה טבעית
     </h1>
     <p class="text-gray-600 text-center text-lg mb-8">

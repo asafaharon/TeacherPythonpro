@@ -151,3 +151,14 @@ def _write_report():
         lines.append("")
     REPORT.parent.mkdir(exist_ok=True)
     REPORT.write_text("\n".join(lines), encoding="utf-8")
+
+
+@pytest.mark.parametrize("width", [375, 768])
+@pytest.mark.parametrize("name", PAGES)
+def test_no_horizontal_overflow_on_phone_and_tablet(page, server, name, width):
+    # nothing wider than the screen (the site nav scrolls inside itself)
+    page.set_viewport_size({"width": width, "height": 800})
+    page.goto(server + PAGES[name][0])
+    page.wait_for_load_state("networkidle")
+    wait_for_tailwind(page)
+    assert page.evaluate("document.documentElement.scrollWidth") <= width

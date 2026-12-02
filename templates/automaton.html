@@ -14,7 +14,7 @@
   <style>
     /* בסיס כללי: פונט קריא וצבע טקסט כהה */
     body {
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-family: var(--font-sans);
       color: #111827; /* gray-900 */
     }
 
@@ -77,13 +77,15 @@
   </style>
 </head>
 
-<body class="bg-gray-100">
+<body class="tp-lab-page">
+  {% set section = 'labs' %}
+  {% include "_site_header.html" %}
 
-<main class="max-w-5xl mx-auto bg-white shadow-2xl rounded-3xl p-10 border border-indigo-100 mt-6 fade-in">
+<main id="main" class="tp-lab-card fade-in">
   {% include "_lab_nav.html" %}
 
   <!-- כותרת הדף -->
-  <h1 class="text-4xl font-extrabold text-indigo-700 mb-3 text-center">
+  <h1 class="tp-page-title tp-lab-title">
     🎯 יוצר אוטומטים דטרמיניסטיים (DFA)
   </h1>
 

@@ -327,14 +327,27 @@ def test_tm_page_has_example_loader(client):
 
 # ================= lab pages: shared navigation and DFA quality box =================
 
-@pytest.mark.parametrize("path", ["/automaton", "/pda", "/tm"])
-def test_lab_pages_have_shared_nav_with_home_link(client, path):
+@pytest.mark.parametrize("path,name", [("/automaton", "מעבדת DFA"), ("/pda", "מעבדת PDA"),
+                                       ("/tm", "מעבדת מכונת טיורינג")])
+def test_lab_pages_have_site_shell_and_lab_switcher(client, path, name):
+    # the site header + breadcrumbs + a switcher between the labs (templates/_lab_nav.html)
     html = client.get(path).text
-    assert 'aria-label="ניווט ראשי"' in html and 'href="/"' in html and "חזרה לדף הבית" in html
-    current = re.search(r'<a href="([^"]+)" aria-current="page"', html)
-    assert current and current.group(1) == path
-    for other in {"/automaton", "/pda", "/tm"} - {path}:
-        assert f'href="{other}"' in html
+    assert 'class="tp-header tp-site-header"' in html
+    assert 'id="main"' in html and "/static/css/style.css" in html and 'class="tp-lab-page"' in html
+    switch = html[html.index('aria-label="מעבר בין מעבדות"'):]
+    switch = switch[:switch.index("</nav>")]
+    assert re.findall(r'<a href="([^"]+)" aria-current="page"', switch) == [path]
+    for other in {"/automaton", "/pda", "/tm"}:
+        assert f'href="{other}"' in switch
+    trail = html[html.index('aria-label="פירורי לחם"'):]
+    trail = trail[:trail.index("</nav>")]
+    assert re.findall(r'<a href="[^"]+">([^<]+)</a>', trail) == ["דף הבית", "מסלול האוטומטים"]
+    assert f'<span aria-current="page">{name}</span>' in trail
+    # the site nav marks the current lab as well
+    site = html[html.index('aria-label="ניווט באתר"'):]
+    site = site[:site.index("</nav>")]
+    assert re.findall(r'<a href="([^"]+)" aria-current="page"', site) == [path]
+    assert html.count("<h1") == 1
 
 
 def test_automaton_page_shows_warnings_and_note(client):
