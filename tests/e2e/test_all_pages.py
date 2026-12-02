@@ -59,6 +59,11 @@ def wait_for_tailwind(page):
             "() => [...document.querySelectorAll('style')].some(s => s.textContent.includes('--tw-'))")
 
 
+def wait_for_animations(page):
+    """Entrance animations (the labs fade in from opacity 0) must end before contrast is measured."""
+    page.wait_for_function("() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity)")
+
+
 def _prepare(page, server, state):
     """Bring the page into a state where most of its UI is visible."""
     if state == "automata-exercises":
@@ -142,6 +147,7 @@ def test_accessibility_scan(page, server, name, scheme):
         page.locator("#tab-content > *").first.wait_for()
     _prepare(page, server, name)
     wait_for_tailwind(page)
+    wait_for_animations(page)
     violations = Axe().run(page).response["violations"]
     _results[(name, scheme)] = violations
     _write_report()

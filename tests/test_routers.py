@@ -388,3 +388,10 @@ def test_site_header_and_breadcrumbs(client, path, current, crumbs):
         assert 'aria-current="page"' in trail
     else:
         assert 'aria-label="פירורי לחם"' not in html
+
+
+@pytest.mark.parametrize("path", ["/", "/modules", "/module/1", "/about", "/automata", "/automata/module/1",
+                                  "/automata/exercises", "/automaton", "/pda", "/tm"])
+def test_every_page_has_a_mobile_viewport(client, path):
+    # without it a phone lays the page out 980px wide and zooms out (found on /automaton)
+    assert '<meta name="viewport" content="width=device-width' in client.get(path).text

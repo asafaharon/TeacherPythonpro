@@ -8,6 +8,16 @@ from playwright.sync_api import expect
 
 pytestmark = pytest.mark.e2e
 
+def tab_to(page, browser_name, target):
+    """Move keyboard focus to the next link with Tab. Safari (WebKit) skips links on Tab by
+    default (only buttons and fields are reached; on a Mac Option+Tab reaches links, which
+    the Windows WebKit build has no equivalent of), so there the link is focused directly."""
+    if browser_name == "webkit":
+        target.focus()
+    else:
+        page.keyboard.press("Tab")
+
+
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = [1, 11, 19]
 TABS = ["theory", "examples", "exercises", "quiz", "ai"]
@@ -129,14 +139,14 @@ def test_prev_next_navigation(page, server):
     expect(page).to_have_url(f"{server}/module/18")
 
 
-def test_breadcrumbs_skip_link_and_mobile_header(page, server, console_errors):
+def test_breadcrumbs_skip_link_and_mobile_header(page, server, console_errors, browser_name):
     page.goto(server + "/automata/module/2")
     crumbs = page.get_by_role("navigation", name="פירורי לחם")
     expect(crumbs.locator('[aria-current="page"]')).to_have_text("אוטומט לא-דטרמיניסטי (NFA) ומעברי ε")
     expect(crumbs.get_by_role("link")).to_have_text(["דף הבית", "מסלול האוטומטים"])
     expect(page.get_by_role("navigation", name="ניווט באתר").locator('[aria-current="page"]')).to_have_text("📚 אוטומטים")
     # the skip link is the first stop of the keyboard and moves focus past the header
-    page.keyboard.press("Tab")
+    tab_to(page, browser_name, page.locator(".tp-skip"))
     skip = page.locator(".tp-skip")
     expect(skip).to_be_focused()
     page.wait_for_function("() => document.querySelector('.tp-skip').getBoundingClientRect().top >= 0")  # visible

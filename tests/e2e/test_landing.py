@@ -8,6 +8,16 @@ from playwright.sync_api import expect
 
 pytestmark = pytest.mark.e2e
 
+def tab_to(page, browser_name, target):
+    """Move keyboard focus to the next link with Tab. Safari (WebKit) skips links on Tab by
+    default (only buttons and fields are reached; on a Mac Option+Tab reaches links, which
+    the Windows WebKit build has no equivalent of), so there the link is focused directly."""
+    if browser_name == "webkit":
+        target.focus()
+    else:
+        page.keyboard.press("Tab")
+
+
 ROOT = Path(__file__).resolve().parents[2]
 PY_INDEX = json.loads((ROOT / "static" / "content" / "index.json").read_text(encoding="utf-8"))
 AUTOMATA_INDEX = json.loads((ROOT / "static" / "content" / "automata" / "index.json").read_text(encoding="utf-8"))
@@ -80,11 +90,11 @@ def test_landing_with_saved_progress(page, server, console_errors):
     assert console_errors == []
 
 
-def test_landing_keyboard_and_about(page, server, console_errors):
+def test_landing_keyboard_and_about(page, server, console_errors, browser_name):
     page.goto(server + "/")
-    page.keyboard.press("Tab")
+    tab_to(page, browser_name, page.locator(".tp-skip"))
     expect(page.locator(".tp-skip")).to_be_focused()
-    page.keyboard.press("Tab")
+    tab_to(page, browser_name, page.locator(".tp-brand"))
     expect(page.locator(".tp-brand")).to_be_focused()
     # the footer and the site nav lead to the about page
     page.get_by_role("navigation", name="ניווט באתר").get_by_role("link", name="אודות").click()

@@ -212,11 +212,21 @@
 
     // The editor may be built off-screen (detached card, hidden tab): draw once the box has a size.
     let pending = false;
+    // Only a real width change matters, and the redraw runs in the next frame: changing the
+    // layout inside the callback makes Safari report "ResizeObserver loop completed ...".
     if (canPreview && typeof ResizeObserver === 'function') {
-      new ResizeObserver(() => {
-        if (graphBox.clientWidth === 0) return;
-        if (pending) renderPreview();
-        else if (graphBox.tpGraph) graphBox.tpGraph.fit();
+      let lastWidth = -1;
+      let frame = 0;
+      new ResizeObserver((entries) => {
+        const width = Math.round(entries[entries.length - 1].contentRect.width);
+        if (width === lastWidth) return;
+        lastWidth = width;
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          if (graphBox.clientWidth === 0) return;
+          if (pending) renderPreview();
+          else if (graphBox.tpGraph) graphBox.tpGraph.fit();
+        });
       }).observe(graphBox);
     }
 
