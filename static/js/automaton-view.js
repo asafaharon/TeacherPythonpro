@@ -64,6 +64,15 @@
       el('thead', {}, head), el('tbody', {}, ...rows));
   }
 
+  /** How to read the drawing (same marks in the units, the editor preview and the lab). */
+  function legend(withSimulation) {
+    const item = (mark, text) => el('li', {}, el('span', { class: `tp-legend-mark tp-legend-mark--${mark}`, 'aria-hidden': 'true' }), text);
+    return el('ul', { class: 'tp-graph-legend', 'aria-label': 'מקרא' },
+      item('start', 'מצב התחלה (חץ נכנס)'),
+      item('accept', 'מצב מקבל (טבעת ירוקה)'),
+      ...(withSimulation ? [item('current', 'המצב הנוכחי בסימולציה')] : []));
+  }
+
   function mount(host, automaton, { label = '' } = {}) {
     const G = Graph();
     const uid = `av${++counter}`;
@@ -81,7 +90,7 @@
       el('label', { for: `${uid}-word`, text: `מילה לסימולציה (מעל {${(automaton.alphabet || []).join(',')}})` }),
       el('div', { class: 'tp-dfa-row' }, input, stepBtn, resetBtn), status);
 
-    figure.append(caption, graphBox, el('div', { class: 'tp-dfa-scroll' }, table), sim);
+    figure.append(caption, graphBox, legend(true), el('div', { class: 'tp-dfa-scroll' }, table), sim);
     host.replaceChildren(figure);
 
     const graph = G.render(graphBox, automaton, { layout: 'ltr', showStart: true, padding: 30 });
@@ -128,7 +137,7 @@
     return { graph, figure };
   }
 
-  const api = { mount, describe, setText };
+  const api = { legend, mount, describe, setText };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

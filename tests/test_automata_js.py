@@ -134,7 +134,8 @@ def test_automaton_graph_helpers():
     out = json.loads(res.stdout)
     # same edge ids as the lab page always used: src_dst_symbol
     assert out["ids"] == ["q0", "q1", "q0_q0_0", "q0_q1_1", "q1_q0_0", "q1_q1_1", "__start__", "__start___edge"]
-    assert out["classes"][:2] == ["", "accept"] and out["classes"][-2:] == ["start-anchor", "start-edge"]
+    # q0 is the start state (darker ring), q1 accepting
+    assert out["classes"][:2] == ["start", "accept"] and out["classes"][-2:] == ["start-anchor", "start-edge"]
     assert out["counts"] == [{"states": 2, "transitions": 4}, {"states": 4, "transitions": 5}]
     # left to right: start in column 0, then BFS levels; the unreachable z after them
     pos = out["pos"]
@@ -212,3 +213,54 @@ def test_module_progress_and_exercise_status():
     assert out["seen"] == ["theory"]
     assert out["status"] == ["solved", "started", "new"]
     assert out["old"] == ["solved", [], 0, True, ["quiz"]]
+
+
+def node_json(script):
+    res = subprocess.run([NODE, "-e", script + ";process.stdout.write(JSON.stringify(out));"],
+                         capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
+
+
+def test_graph_palette_from_css_variables():
+    out = node_json(
+        f"const G = require({json.dumps(str(JS / 'automaton-graph.js'))});"
+        "const vars = {'--graph-node': ' #123456 ', '--graph-accept': '', '--graph-start': '#000'};"
+        "const c = G.paletteFrom(n => vars[n]);"
+        "const style = sel => G.styleFor(c).find(r => r.selector === sel).style;"
+        "const both = G.toElements({states: ['s'], start_state: 's', accept_states: ['s'], transitions: {}})[0].classes;"
+        "const out = {c, node: style('node')['background-color'], start: style('node.start')['border-color'],"
+        " edge: style('edge.start-edge')['line-color'],"
+        " same: JSON.stringify(G.styleFor(G.paletteFrom(null))) === JSON.stringify(G.STYLE), both}"
+    )
+    assert out["node"] == "#123456"  # trimmed CSS value wins
+    assert out["c"]["accept"] == "#22c55e"  # empty value keeps the default
+    assert out["start"] == "#000" and out["edge"] == "#000"  # start ring and entry arrow share a color
+    assert out["same"] is True  # no CSS -> the original look
+    assert out["both"] == "start accept"
+
+
+HIGHLIGHT_CASES = [
+    'def f(x):  # הערה "לא"\n    return print("שלום # לא הערה", 3.5, x) if x else None',
+    "s = '''a\nb'''\nt = f'{x}' + r\"\d\"",
+    'print("לא נסגר',
+    "",
+    "מספר = 12e3 # 7",
+]
+
+
+def test_python_highlighter_keeps_the_text():
+    out = node_json(
+        f"const H = require({json.dumps(str(JS / 'code-highlight.js'))});"
+        f"const cases = {json.dumps(HIGHLIGHT_CASES)};"
+        "const out = cases.map(c => { const t = H.tokenize(c);"
+        " return {text: t.map(x => x.text).join(''), marked: t.filter(x => x.cls).map(x => [x.cls, x.text])}; })"
+    )
+    assert [c["text"] for c in out] == HIGHLIGHT_CASES  # nothing lost, added or reordered
+    assert out[0]["marked"] == [
+        ["keyword", "def"], ["comment", '# הערה "לא"'], ["keyword", "return"], ["builtin", "print"],
+        ["string", '"שלום # לא הערה"'], ["number", "3.5"], ["keyword", "if"], ["keyword", "else"], ["keyword", "None"]]
+    assert [m[0] for m in out[1]["marked"]] == ["string", "string", "string"]  # ''' ''', f'', r""
+    assert out[2]["marked"] == [["builtin", "print"], ["string", '"לא נסגר']]  # an unclosed string ends the line
+    assert out[3]["marked"] == []
+    assert out[4]["marked"] == [["number", "12e3"], ["comment", "# 7"]]

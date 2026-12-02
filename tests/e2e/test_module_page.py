@@ -1,4 +1,6 @@
+import html
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -145,4 +147,21 @@ def test_breadcrumbs_skip_link_and_mobile_header(page, server, console_errors):
     assert page.evaluate("document.documentElement.scrollWidth") <= 375
     crumbs.get_by_role("link", name="מסלול האוטומטים").click()
     expect(page).to_have_url(server + "/automata")
+    assert console_errors == []
+
+
+def test_python_code_is_highlighted_without_changing_text(page, server, console_errors):
+    data = module_json(1)
+    page.goto(server + "/module/1")
+    page.locator('.tp-tab[data-tab="examples"]').click()
+    code = page.locator("#tab-content pre > code").first
+    expect(code.locator(".tp-tok-builtin").first).to_have_text("print")
+    expect(code.locator(".tp-tok-comment").first).to_be_visible()
+    # the text of every block is exactly the course's
+    texts = page.locator("#tab-content pre > code").all_text_contents()
+    expected = re.findall(r"<pre[^>]*><code>(.*?)</code></pre>", "".join(data["examples"]), re.S)
+    assert expected
+    assert texts == [html.unescape(t) for t in expected]
+    color = code.locator(".tp-tok-builtin").first.evaluate("el => getComputedStyle(el).color")
+    assert color == "rgb(125, 211, 252)"  # --tok-builtin
     assert console_errors == []

@@ -17,26 +17,60 @@
   const EPSILON = 'ε';
   const START_ANCHOR = '__start__';
 
-  const STYLE = [
-    { selector: 'node', style: {
-      'background-color': '#6366f1', 'label': 'data(label)', 'color': '#ffffff', 'font-size': '17px',
-      'text-valign': 'center', 'border-width': 2, 'border-color': '#312e81', 'width': 50, 'height': 50 } },
-    { selector: 'node.accept', style: {
-      'border-width': 6, 'border-color': '#22c55e', 'background-color': '#bbf7d0', 'color': '#065f46' } },
-    { selector: 'node.highlight', style: { 'background-color': '#facc15', 'color': '#000000' } },
-    { selector: 'edge', style: {
-      'curve-style': 'bezier', 'target-arrow-shape': 'triangle', 'label': 'data(label)', 'font-size': '14px',
-      'line-color': '#6366f1', 'target-arrow-color': '#4338ca', 'text-margin-y': -10 } },
-    { selector: 'edge.highlight', style: {
-      'line-color': '#facc15', 'target-arrow-color': '#facc15', 'font-weight': 'bold' } },
-    // entry arrow into the start state (units and editor; the lab does not draw it)
-    { selector: 'node.start-anchor', style: { 'width': 1, 'height': 1, 'opacity': 0, 'label': '' } },
-    { selector: 'edge.start-edge', style: {
-      'line-color': '#312e81', 'target-arrow-color': '#312e81', 'width': 3, 'label': '' } },
-    // graphical editor
-    { selector: 'node.selected', style: { 'border-color': '#f97316', 'border-width': 5 } },
-    { selector: 'node.problem', style: { 'border-color': '#dc2626', 'border-width': 6, 'border-style': 'dashed' } },
-  ];
+  /**
+   * Graph colors. The defaults are the lab's original look; a page can override any of them
+   * with CSS custom properties on :root (--graph-node, --graph-accept, ...), see style.css.
+   */
+  const PALETTE = {
+    node: '#6366f1', nodeText: '#ffffff', nodeBorder: '#312e81',
+    start: '#1e1b4b',
+    accept: '#22c55e', acceptFill: '#bbf7d0', acceptText: '#065f46',
+    edge: '#6366f1', arrow: '#4338ca',
+    highlight: '#facc15', highlightText: '#000000',
+  };
+  const CSS_VARS = {
+    node: '--graph-node', nodeText: '--graph-node-text', nodeBorder: '--graph-node-border', start: '--graph-start',
+    accept: '--graph-accept', acceptFill: '--graph-accept-fill', acceptText: '--graph-accept-text',
+    edge: '--graph-edge', arrow: '--graph-arrow', highlight: '--graph-highlight', highlightText: '--graph-highlight-text',
+  };
+
+  /** PALETTE with the values `read(cssVar)` returns (empty = keep the default). */
+  function paletteFrom(read) {
+    const out = Object.assign({}, PALETTE);
+    if (typeof read !== 'function') return out;
+    for (const [key, name] of Object.entries(CSS_VARS)) {
+      const v = String(read(name) || '').trim();
+      if (v) out[key] = v;
+    }
+    return out;
+  }
+
+  function styleFor(c) {
+    return [
+      { selector: 'node', style: {
+        'background-color': c.node, 'label': 'data(label)', 'color': c.nodeText, 'font-size': '17px',
+        'text-valign': 'center', 'border-width': 2, 'border-color': c.nodeBorder, 'width': 50, 'height': 50 } },
+      // start state: a darker, thicker ring (plus the entry arrow where it is drawn)
+      { selector: 'node.start', style: { 'border-width': 4, 'border-color': c.start } },
+      { selector: 'node.accept', style: {
+        'border-width': 6, 'border-color': c.accept, 'background-color': c.acceptFill, 'color': c.acceptText } },
+      { selector: 'node.highlight', style: { 'background-color': c.highlight, 'color': c.highlightText } },
+      { selector: 'edge', style: {
+        'curve-style': 'bezier', 'target-arrow-shape': 'triangle', 'label': 'data(label)', 'font-size': '14px',
+        'line-color': c.edge, 'target-arrow-color': c.arrow, 'text-margin-y': -10 } },
+      { selector: 'edge.highlight', style: {
+        'line-color': c.highlight, 'target-arrow-color': c.highlight, 'font-weight': 'bold' } },
+      // entry arrow into the start state
+      { selector: 'node.start-anchor', style: { 'width': 1, 'height': 1, 'opacity': 0, 'label': '' } },
+      { selector: 'edge.start-edge', style: {
+        'line-color': c.start, 'target-arrow-color': c.start, 'width': 3, 'label': '' } },
+      // graphical editor
+      { selector: 'node.selected', style: { 'border-color': '#f97316', 'border-width': 5 } },
+      { selector: 'node.problem', style: { 'border-color': '#dc2626', 'border-width': 6, 'border-style': 'dashed' } },
+    ];
+  }
+
+  const STYLE = styleFor(PALETTE);
 
   function targetsOf(dst) {
     if (dst === null || dst === undefined || dst === '') return [];
@@ -53,7 +87,7 @@
     const accept = new Set(automaton.accept_states || []);
     const elements = (automaton.states || []).map(s => ({
       data: { id: s, label: s },
-      classes: accept.has(s) ? 'accept' : '',
+      classes: [s === automaton.start_state ? 'start' : '', accept.has(s) ? 'accept' : ''].filter(Boolean).join(' '),
     }));
     for (const [src, row] of Object.entries(automaton.transitions || {})) {
       for (const [symbol, dst] of Object.entries(row || {})) {
@@ -166,9 +200,10 @@
   }
 
   /** Everything handed to cytoscape() except the container (pure, for Node tests). */
-  function graphOptions(automaton, { layout = 'circle', showStart = false, positions = null, interactive = true } = {}) {
+  function graphOptions(automaton, { layout = 'circle', showStart = false, positions = null, interactive = true,
+                                     palette = PALETTE } = {}) {
     const spec = layoutSpec(automaton, { layout, positions });
-    const options = { elements: toElements(automaton, { showStart }), style: STYLE, layout: spec };
+    const options = { elements: toElements(automaton, { showStart }), style: styleFor(palette), layout: spec };
     return interactive ? options : Object.assign(options, READ_ONLY);
   }
 
@@ -176,18 +211,46 @@
    * Draw `automaton` in `container`. Returns a controller {cy, highlight(states, edges), clear(),
    * counts(), positions(), destroy()}, also kept on container.tpGraph (used by the browser tests).
    */
+  function cssPalette() {
+    const doc = root.document;
+    if (!doc || typeof root.getComputedStyle !== 'function') return PALETTE;
+    const css = root.getComputedStyle(doc.documentElement);
+    return paletteFrom(name => css.getPropertyValue(name));
+  }
+
   function render(container, automaton, { layout = 'circle', showStart = false, padding = 0,
-                                           positions = null, interactive = true } = {}) {
+                                           positions = null, interactive = true, maxZoom = 1.4 } = {}) {
     if (container.tpGraph) container.tpGraph.destroy();
-    const options = graphOptions(automaton, { layout, showStart, positions, interactive });
+    const options = graphOptions(automaton, { layout, showStart, positions, interactive, palette: cssPalette() });
+    let circleWithStart = false;
     if (options.layout.name === 'preset') {
       const pos = options.layout.positions;
       options.layout = { name: 'preset', positions: (node) => pos[node.id()] || { x: 0, y: 0 } };
+    } else if (showStart) {
+      // the circle is laid out on the states only; the entry arrow is added on its left afterwards
+      options.layout = { name: 'preset' };
+      circleWithStart = true;
     }
     const cy = root.cytoscape(Object.assign({ container }, options));
-    cy.fit(undefined, padding);
+    if (circleWithStart) {
+      const anchor = cy.$id(START_ANCHOR);
+      cy.elements().not(anchor).not(anchor.connectedEdges()).layout({ name: 'circle' }).run();
+      const start = cy.$id(automaton.start_state);
+      if (start.nonempty()) {
+        const p = start.position();
+        anchor.position({ x: p.x - 80, y: p.y });
+      }
+    }
+    // a two-state automaton should not fill the whole panel
+    const fit = () => {
+      cy.fit(undefined, padding);
+      if (maxZoom && cy.zoom() > maxZoom) { cy.zoom(maxZoom); cy.center(); }
+    };
+    fit();
     const controller = {
       cy,
+      /** Fit the graph to the box again (after a resize), with the same padding and zoom cap. */
+      fit() { cy.resize(); fit(); },
       clear() { cy.elements().removeClass('highlight'); },
       highlight(states = [], edges = []) {
         controller.clear();
@@ -223,7 +286,7 @@
   }
 
   const api = {
-    EPSILON, STYLE, edgeId, toElements, countElements, ltrPositions,
+    EPSILON, PALETTE, STYLE, paletteFrom, styleFor, edgeId, toElements, countElements, ltrPositions,
     closure, startSet, step, isAccepting, READ_ONLY, layoutSpec, graphOptions, render,
   };
   if (typeof module !== 'undefined' && module.exports) {

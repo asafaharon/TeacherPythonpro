@@ -314,7 +314,7 @@ drawAutomaton(data);
   function drawAutomaton(auto) {
     if (!auto) return;
     // shared with the automata units (static/js/automaton-graph.js): same look, same edge ids
-    cy = AutomatonGraph.render(document.getElementById("cy"), auto).cy;
+    cy = AutomatonGraph.render(document.getElementById("cy"), auto, { showStart: true }).cy;
   }
 
   /* ------------------------------

@@ -572,3 +572,48 @@ def test_module_load_error_state(page, server, console_errors):
     expect(page.locator("#module-progress")).to_be_hidden()
     # the 404 of module.json and the logged load error are the expected outcome here
     assert [e for e in console_errors if "404" not in e and "load error" not in e] == []
+
+
+# ---------------- one graph style everywhere: start ring + entry arrow, legend, zoom cap, CSS colors ----------------
+
+def test_graph_style_start_arrow_legend_and_zoom(page, server, console_errors):
+    # the lab now draws the entry arrow too (circle layout, arrow left of the start state)
+    page.goto(server + "/automaton")
+    page.locator("#description").fill("מילים מעל {0,1} שמסתיימות ב-1")
+    page.locator("#automatonForm button[type=submit]").click()
+    graph = page.locator("#cy")
+    expect(graph.locator("canvas").first).to_be_attached()
+    lab = graph.evaluate("""el => { const cy = el.tpGraph.cy, a = cy.$id('__start__'), s = cy.$('node.start');
+        return {counts: el.tpGraph.counts(), start: s.map(n => n.id()), arrowLeft: a.position().x < s.position().x,
+                sameRow: Math.abs(a.position().y - s.position().y) < 1, zoom: cy.zoom()}; }""")
+    assert lab["counts"] == {"states": 2, "transitions": 4} and lab["start"] == ["q0"]
+    assert lab["arrowLeft"] and lab["sameRow"] and lab["zoom"] <= 1.4 + 1e-9
+
+    # units: legend under the graph, colors from the CSS tokens, zoom capped for small automata
+    page.goto(server + "/automata/module/1")
+    page.locator('.tp-tab[data-tab="examples"]').click()
+    host = page.locator("#graph-a1-x1")
+    expect(host.locator(".tp-graph-legend li")).to_have_text(
+        ["מצב התחלה (חץ נכנס)", "מצב מקבל (טבעת ירוקה)", "המצב הנוכחי בסימולציה"])
+    styles = host.locator(".tp-graph").evaluate("""el => { const cy = el.tpGraph.cy;
+        return {node: cy.$id('q0').style('border-color'), accept: cy.$id('q1').style('border-color'), zoom: cy.zoom()}; }""")
+    assert styles["node"] == "rgb(30,27,75)"  # --graph-start (#1e1b4b), the start ring
+    assert styles["accept"] == "rgb(34,197,94)"  # --graph-accept
+    assert styles["zoom"] <= 1.4 + 1e-9
+
+    # a page can recolor every graph through the tokens
+    page.evaluate("document.documentElement.style.setProperty('--graph-accept', '#ff0000')")
+    page.locator('.tp-tab[data-tab="theory"]').click()
+    page.locator('.tp-tab[data-tab="examples"]').click()
+    accept = page.locator("#graph-a1-x1 .tp-graph").evaluate("el => el.tpGraph.cy.$id('q1').style('border-color')")
+    assert accept == "rgb(255,0,0)"
+
+    # the editor preview: legend without the simulation item, zoom capped after a resize
+    page.goto(server + "/automata/exercises?q=a1-01")
+    card(page, "a1-01").locator(".open-editor").click()
+    editor = page.locator("#dfa-editor-a1-01")
+    expect(editor.locator(".tp-graph-legend li")).to_have_count(2)
+    page.set_viewport_size({"width": 1600, "height": 900})
+    page.wait_for_timeout(300)
+    assert editor.locator(".tp-graph--preview").evaluate("el => el.tpGraph.cy.zoom()") <= 1.4 + 1e-9
+    assert console_errors == []

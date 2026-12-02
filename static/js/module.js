@@ -143,6 +143,11 @@
     showFormulasLtr($('#tab-content'));
   }
 
+  // Python track: syntax colors for the course's code blocks (code-highlight.js)
+  function highlightCode(node) {
+    if (TRACK === 'python' && root.CodeHighlight) root.CodeHighlight.highlightAll(node);
+  }
+
   // automata track: formulas such as {p, q} or δ(q, a) read left-to-right inside Hebrew (formula-dir.js)
   function showFormulasLtr(node) {
     if (TRACK === 'automata' && root.FormulaDir) root.FormulaDir.wrapFormulas(node);
@@ -224,6 +229,7 @@ function renderTab(tab) {
   switch (tab) {
     case 'theory':
       container.innerHTML = moduleData.theoryHTML || "<p>אין תוכן תיאורטי</p>";
+      highlightCode(container);
       break;
 
     case 'examples':
@@ -234,6 +240,7 @@ function renderTab(tab) {
       container.innerHTML = (moduleData.examples || [])
         .map(renderExample)
         .join('') || "<p>אין דוגמאות</p>";
+      highlightCode(container);
       break;
 
 case 'exercises':
@@ -261,6 +268,8 @@ case 'exercises':
       if (!solDiv) return;
       solDiv.style.display = "block";
       solDiv.textContent = typeof ex === 'string' ? "אין פתרון זמין" : ex.solution || "אין פתרון זמין";
+      delete solDiv.dataset.hl;
+      if (typeof ex !== 'string' && ex.solution) highlightCode(solDiv.parentNode);
     });
   });
   break;

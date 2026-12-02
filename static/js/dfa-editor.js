@@ -188,7 +188,8 @@
     const preview = canPreview
       ? el('figure', { class: 'tp-graph-editor' },
           el('figcaption', { class: 'tp-graph-caption', text: 'תצוגה מקדימה של האוטומט (מתעדכנת לפי הטבלה)' }),
-          graphBox)
+          graphBox,
+          ...(root.AutomatonView && root.AutomatonView.legend ? [root.AutomatonView.legend(false)] : []))
       : null;
     let positions = {};
 
@@ -215,7 +216,7 @@
       new ResizeObserver(() => {
         if (graphBox.clientWidth === 0) return;
         if (pending) renderPreview();
-        else if (graphBox.tpGraph) { graphBox.tpGraph.cy.resize(); graphBox.tpGraph.cy.fit(undefined, 24); }
+        else if (graphBox.tpGraph) graphBox.tpGraph.fit();
       }).observe(graphBox);
     }
 
