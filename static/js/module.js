@@ -431,14 +431,14 @@ function renderNavButtons(currentId) {
           const feedback = document.getElementById(`feedback-${i}`);
           if (!selected) {
             feedback.textContent = "❓ לא נבחרה תשובה";
-            feedback.style.color = "orange";
+            feedback.className = "tp-feedback is-missing";
           } else if (parseInt(selected.value) === correct) {
             feedback.textContent = "נכון ✅";
-            feedback.style.color = "green";
+            feedback.className = "tp-feedback is-correct";
             correctCount++;
           } else {
             feedback.textContent = `לא נכון ❌. התשובה הנכונה: ${q.options[correct]}`;
-            feedback.style.color = "red";
+            feedback.className = "tp-feedback is-wrong";
             showFormulasLtr(feedback);
           }
           const explanation = document.getElementById(`explanation-${i}`);
