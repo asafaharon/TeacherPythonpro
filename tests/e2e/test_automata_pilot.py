@@ -6,7 +6,7 @@ pytestmark = pytest.mark.e2e
 
 
 def test_home_lists_automata_track(page, server, console_errors):
-    page.goto(server + "/")
+    page.goto(server + "/modules")
     item = page.locator("#automata-list .tp-list-item")
     expect(item).to_have_count(2)
     expect(item.first.locator("a")).to_have_attribute("href", "/automata/module/1")
@@ -99,7 +99,7 @@ def test_state_names_are_not_html(page, server, console_errors):
 def test_progress_marker_for_automata_module(page, server):
     page.goto(server + "/automata/module/1")
     expect(page.locator("#tab-content h2").first).to_be_visible()
-    page.goto(server + "/")
+    page.goto(server + "/modules")
     expect(page.locator('#automata-list a[href="/automata/module/1"] .tp-progress-badge')).to_have_text("✓")
     # the Python module with the same number is not marked
     expect(page.locator('#modules-list a[href="/module/1"] .tp-progress-badge')).to_have_count(0)

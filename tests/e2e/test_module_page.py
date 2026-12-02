@@ -95,7 +95,7 @@ def test_quiz_scoring_and_feedback(page, server, console_errors, mid):
     expect(page.locator("#feedback-2")).to_contain_text("נכון")
 
     # progress: the module list shows the last score
-    page.goto(server + "/")
+    page.goto(server + "/modules")
     badge = page.locator(f'#modules-list a[href="/module/{mid}"] .tp-progress-badge')
     expect(badge).to_contain_text(f"{n - 2}/{n}")
     assert console_errors == []
@@ -110,11 +110,11 @@ def test_last_tab_is_restored(page, server):
 
 
 def test_opened_module_is_marked_in_list(page, server):
-    page.goto(server + "/")
+    page.goto(server + "/modules")
     expect(page.locator('#modules-list a[href="/module/7"] .tp-progress-badge')).to_have_count(0)
     page.goto(f"{server}/module/7")
     expect(page.locator("#tab-content h2").first).to_be_visible()
-    page.goto(server + "/")
+    page.goto(server + "/modules")
     expect(page.locator('#modules-list a[href="/module/7"] .tp-progress-badge')).to_have_text("✓")
 
 

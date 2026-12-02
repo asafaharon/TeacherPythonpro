@@ -1,17 +1,18 @@
 {# Shared site header: brand, main navigation, skip link.
-   Set before including:  section = 'python' | 'automata' | 'exercises' | 'labs' (marks the current link),
-   brand_h1 = true on the home page only (the brand is the page's h1 there). #}
+   Set before including:  section = 'home' | 'python' | 'automata' | 'exercises' | 'labs' | 'about'
+   (marks the current link). Every page has its own h1; the brand is a link to the landing page. #}
 <a class="tp-skip" href="#main">דלג לתוכן</a>
 <header class="tp-header tp-site-header">
-  <a class="tp-brand" href="/">
-    {% if brand_h1 %}<h1 class="tp-brand__name">TeacherPython</h1>{% else %}<span class="tp-brand__name">TeacherPython</span>{% endif %}
+  <a class="tp-brand" href="/"{% if section == 'home' %} aria-current="page"{% endif %}>
+    <span class="tp-brand__name">TeacherPython</span>
   </a>
   <nav class="tp-site-nav" aria-label="ניווט באתר">
-    <a href="/" {% if section == 'python' %}aria-current="page"{% endif %}>🐍 פייתון</a>
+    <a href="/modules" {% if section == 'python' %}aria-current="page"{% endif %}>🐍 פייתון</a>
     <a href="/automata" {% if section == 'automata' %}aria-current="page"{% endif %}>📚 אוטומטים</a>
     <a href="/automata/exercises" {% if section == 'exercises' %}aria-current="page"{% endif %}>🎯 תרגילים</a>
     <a href="/automaton" {% if request.url.path == '/automaton' %}aria-current="page"{% endif %}>⚙ DFA</a>
     <a href="/pda" {% if request.url.path == '/pda' %}aria-current="page"{% endif %}>📦 PDA</a>
     <a href="/tm" {% if request.url.path == '/tm' %}aria-current="page"{% endif %}>🧠 TM</a>
+    <a href="/about" {% if section == 'about' %}aria-current="page"{% endif %}>אודות</a>
   </nav>
 </header>

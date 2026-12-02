@@ -136,6 +136,15 @@
         const percent = Math.round(100 * steps.reduce((sum, st) => sum + st.value, 0) / steps.length);
         return { steps, percent };
       },
+      /** The most recently opened module: {key, at} or null (key "3" or "automata-2"). */
+      lastVisited() {
+        const visited = read().visited;
+        let best = null;
+        for (const [key, at] of Object.entries(visited)) {
+          if (typeof at === 'number' && (!best || at > best.at)) best = { key, at };
+        }
+        return best;
+      },
       /** How many solved exercise ids start with this prefix (e.g. "a2-" = unit 2). */
       solvedWithPrefix(prefix) {
         return Object.keys(read().solved).filter(id => id.startsWith(prefix)).length;

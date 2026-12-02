@@ -10,8 +10,13 @@ router = APIRouter()
 
 @router.get("/", response_class=HTMLResponse)
 async def read_root(request: Request):
-    # הפתרון המנצח: request מועבר ראשון, ואחריו שם התבנית
-    return templates.TemplateResponse(request, "modules.html")
+    # landing page: what the site is, the two tracks, "continue where you stopped"
+    return templates.TemplateResponse(request, "home.html")
+
+
+@router.get("/about", response_class=HTMLResponse)
+async def about_page(request: Request):
+    return templates.TemplateResponse(request, "about.html")
 
 @router.get("/modules", response_class=HTMLResponse)
 async def modules_page(request: Request):

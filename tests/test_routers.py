@@ -363,8 +363,10 @@ def test_favicon_is_204(client):
 # ================= site header + breadcrumbs (templates/_site_header.html, _breadcrumbs.html) =================
 
 @pytest.mark.parametrize("path,current,crumbs", [
-    ("/", "/", []),
-    ("/module/1", "/", ["דף הבית"]),
+    ("/", None, []),  # the landing page: the brand is the current link, no breadcrumbs
+    ("/modules", "/modules", ["דף הבית"]),
+    ("/module/1", "/modules", ["דף הבית", "מודולי פייתון"]),
+    ("/about", "/about", ["דף הבית"]),
     ("/automata", "/automata", ["דף הבית"]),
     ("/automata/module/1", "/automata", ["דף הבית", "מסלול האוטומטים"]),
     ("/automata/exercises", "/automata/exercises", ["דף הבית", "מסלול האוטומטים"]),
@@ -372,9 +374,11 @@ def test_favicon_is_204(client):
 def test_site_header_and_breadcrumbs(client, path, current, crumbs):
     html = client.get(path).text
     assert 'class="tp-skip" href="#main"' in html and 'id="main"' in html
+    brand = html[html.index('class="tp-brand"'):html.index(">", html.index('class="tp-brand"'))]
+    assert ('aria-current="page"' in brand) == (path == "/")
     nav = html[html.index('aria-label="ניווט באתר"'):html.index("</nav>", html.index('aria-label="ניווט באתר"'))]
-    assert re.findall(r'<a href="([^"]+)" aria-current="page"', nav) == [current]
-    for href in ("/", "/automata", "/automata/exercises", "/automaton", "/pda", "/tm"):
+    assert re.findall(r'<a href="([^"]+)" aria-current="page"', nav) == ([current] if current else [])
+    for href in ("/modules", "/automata", "/automata/exercises", "/automaton", "/pda", "/tm", "/about"):
         assert f'href="{href}"' in nav
     assert html.count("<h1") == 1  # exactly one page title
     if crumbs:

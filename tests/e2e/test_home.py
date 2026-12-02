@@ -11,7 +11,7 @@ INDEX = json.loads((ROOT / "static" / "content" / "index.json").read_text(encodi
 
 
 def test_lists_all_19_modules_grouped_by_level(page, server, console_errors):
-    page.goto(server + "/")
+    page.goto(server + "/modules")
     items = page.locator("#modules-list .tp-list-item")
     expect(items).to_have_count(19)
     expect(page.locator("#modules-list h3.tp-section-title")).to_have_text(["מתחילים", "בינוני", "מתקדם"])
@@ -22,7 +22,7 @@ def test_lists_all_19_modules_grouped_by_level(page, server, console_errors):
 
 
 def test_search_by_title_and_id(page, server, console_errors):
-    page.goto(server + "/")
+    page.goto(server + "/modules")
     search = page.locator("#search")
 
     search.fill("רקורסיה")
@@ -43,7 +43,7 @@ def test_search_by_title_and_id(page, server, console_errors):
 
 @pytest.mark.parametrize("level", ["מתחילים", "בינוני", "מתקדם"])
 def test_filter_by_level(page, server, level):
-    page.goto(server + "/")
+    page.goto(server + "/modules")
     page.locator(f'#filters button[data-level="{level}"]').click()
     expected = [m["id"] for m in INDEX if m["level"] == level]
     items = page.locator("#modules-list .tp-list-item")
@@ -54,6 +54,6 @@ def test_filter_by_level(page, server, level):
 
 
 def test_home_links_to_labs(page, server):
-    page.goto(server + "/")
+    page.goto(server + "/modules")
     for href in ("/automaton", "/pda", "/tm"):
         expect(page.locator(f'header a[href="{href}"]')).to_be_visible()

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TeacherPython • אודות</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  {% set section = 'about' %}
+  {% include "_site_header.html" %}
+
+  <main id="main" class="tp-container">
+    <div class="tp-page-head">
+      {% set crumbs = [("/", "דף הבית"), (None, "אודות")] %}
+      {% include "_breadcrumbs.html" %}
+      <div class="tp-page-head__row"><h1 class="tp-page-title">אודות TeacherPython</h1></div>
+    </div>
+
+    <section class="tp-card tp-content">
+      <p>TeacherPython הוא אתר ללימוד מדעי המחשב בעברית, לתלמידי תיכון במגמת מדעי המחשב (5 יחידות) ולסטודנטים בשנה הראשונה.</p>
+
+      <h2>מה יש באתר</h2>
+      <ul>
+        <li><strong>מסלול פייתון:</strong> 19 מודולים, מהדפסה ומשתנים ועד רקורסיה, סיבוכיות ואלגוריתמים. בכל מודול יש הסבר, דוגמאות, תרגילים עם עורך קוד ושאלון.</li>
+        <li><strong>מסלול אוטומטים וחישוביות:</strong> יחידות לימוד על DFA ו-NFA, עם עורך אוטומטים ובדיקה אוטומטית, וחלקים מורחבים לתואר ראשון.</li>
+        <li><strong>מעבדות:</strong> בונים DFA, אוטומט מחסנית (PDA) או מכונת טיורינג מתיאור של שפה בעברית, ומריצים סימולציה.</li>
+      </ul>
+
+      <h2>איך נבדקות התשובות</h2>
+      <p>קוד פייתון רץ בתוך הדפדפן (Pyodide) ולא נשלח לשרת. אוטומט שבונים ביחידות הלימוד נבדק מול הפתרון בבדיקת שקילות מלאה, וכשהתשובה שגויה מוצגת מילה שמראה את ההבדל.</p>
+
+      <h2>פרטיות</h2>
+      <p>אין הרשמה ואין חשבונות. ההתקדמות (מודולים שנפתחו, ציוני שאלונים ותרגילים שנפתרו) נשמרת רק בדפדפן שלך, ומחיקת נתוני האתר בדפדפן מאפסת אותה.</p>
+
+      <p><a class="tp-btn tp-btn--primary" href="/">לדף הבית</a></p>
+    </section>
+  </main>
+
+  <footer class="tp-footer">
+    <p>© 2025 TeacherPython — למידה אינטראקטיבית של מדעי המחשב</p>
+  </footer>
+</body>
+</html>

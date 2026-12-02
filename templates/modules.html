@@ -3,15 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>TeacherPython • מודולים</title>
+  <title>TeacherPython • כל המודולים</title>
   <link rel="stylesheet" href="/static/css/style.css" />
 </head>
 <body>
-  {% set section = 'python' %}{% set brand_h1 = true %}
+  {% set section = 'python' %}
   {% include "_site_header.html" %}
 
   <!-- גוף הדף -->
   <main id="main" class="tp-container">
+    <div class="tp-page-head">
+      {% set crumbs = [("/", "דף הבית"), (None, "כל המודולים")] %}
+      {% include "_breadcrumbs.html" %}
+      <div class="tp-page-head__row"><h1 class="tp-page-title">כל המודולים</h1></div>
+    </div>
+
     <section class="tp-card">
       <h2 class="tp-section-title">בחר מודול ללמידה</h2>
 

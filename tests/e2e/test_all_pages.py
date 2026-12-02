@@ -17,6 +17,8 @@ REPORT = ROOT / "reports" / "a11y-report.md"
 # page -> (path, where its "back" link leads)
 PAGES = {
     "home": ("/", None),
+    "modules": ("/modules", "/"),
+    "about": ("/about", "/"),
     "module": ("/module/1", "/"),
     "dfa": ("/automaton", "/"),
     "pda": ("/pda", "/"),
@@ -78,6 +80,15 @@ def _prepare(page, server, state):
     elif state == "automata-lab":
         page.locator('.tp-tab[data-tab="lab"]').click()
         page.locator(".tp-lab-link").first.wait_for()
+    elif state == "home-progress":
+        # with saved progress: the "continue" link and both track bars are shown
+        page.goto(server + "/module/2")
+        page.locator("#tab-content > *").first.wait_for()
+        page.goto(server + "/automata/module/1")
+        page.locator("#tab-content > *").first.wait_for()
+        page.goto(server + "/")
+        page.locator("#continue").wait_for()
+        page.locator("#track-automata .tp-track-progress").wait_for()
     elif state == "track-home":
         page.locator(".tp-unit").first.wait_for()
     elif state == "track-exercises":
@@ -110,7 +121,7 @@ def _prepare(page, server, state):
 
 
 SCANS = {
-    "home": "/", "module": "/module/1", "module-examples": "/module/1", "module-exercises": "/module/1",
+    "home": "/", "home-progress": "/", "catalog": "/modules", "about": "/about", "module": "/module/1", "module-examples": "/module/1", "module-exercises": "/module/1",
     "module-quiz": "/module/1", "module-ai": "/module/1", "dfa": "/automaton", "dfa-result": "/automaton",
     "pda": "/pda", "pda-result": "/pda", "tm": "/tm", "tm-example": "/tm",
     "automata": "/automata/module/1", "automata-exercises": "/automata/module/1", "automata-lab": "/automata/module/1",

@@ -18,7 +18,7 @@
       {% if track == 'automata' %}
         {% set crumbs = [("/", "דף הבית"), ("/automata", "מסלול האוטומטים"), (None, "יחידה")] %}
       {% else %}
-        {% set crumbs = [("/", "דף הבית"), (None, "מודול")] %}
+        {% set crumbs = [("/", "דף הבית"), ("/modules", "מודולי פייתון"), (None, "מודול")] %}
       {% endif %}
       {% set current_id = "crumb-current" %}
       {% include "_breadcrumbs.html" %}

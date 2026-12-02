@@ -264,3 +264,26 @@ def test_python_highlighter_keeps_the_text():
     assert out[2]["marked"] == [["builtin", "print"], ["string", '"לא נסגר']]  # an unclosed string ends the line
     assert out[3]["marked"] == []
     assert out[4]["marked"] == [["number", "12e3"], ["comment", "# 7"]]
+
+
+def test_home_helpers():
+    out = node_json(
+        f"const P = require({json.dumps(str(JS / 'progress.js'))});"
+        f"const Home = require({json.dumps(str(JS / 'home.js'))});"
+        "let t = 0; const p = P.createProgress(P.memoryStorage(), () => ++t);"
+        "const none = p.lastVisited();"
+        "p.markVisited('3'); p.markVisited('automata-2'); p.markVisited('3');"
+        "p.markTabSeen('3', 'theory'); p.markTabSeen('3', 'examples');"
+        "p.markTabSeen('automata-2', 'theory'); p.markSolved('a2-01');"
+        "const out = {none, last: p.lastVisited(),"
+        " urls: ['3', 'automata-2', 'x', '', 'automata-', '12'].map(Home.moduleUrlFromKey),"
+        " py: Home.trackPercent(p, [{key: '1'}, {key: '3'}]),"
+        " au: Home.trackPercent(p, [{key: 'automata-1'}, {key: 'automata-2', exerciseIds: ['a2-01', 'a2-02']}]),"
+        " empty: Home.trackPercent(p, []), opened: Home.openedCount(p, ['1', '3', 'automata-2'])}"
+    )
+    assert out["none"] is None
+    assert out["last"] == {"key": "3", "at": 3}  # opened again last
+    assert out["urls"] == ["/module/3", "/automata/module/2", None, None, None, "/module/12"]
+    assert out["py"] == 25  # module 3 at 50%, module 1 at 0%
+    assert out["au"] == round((0 + round(100 * (1 + 0.5) / 4)) / 2)
+    assert out["empty"] == 0 and out["opened"] == 2
