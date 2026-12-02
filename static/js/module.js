@@ -61,6 +61,8 @@
       moduleData = JSON.parse(text);
 
       $('#module-title').textContent = moduleData.title || `מודול ${id}`;
+      const crumb = $('#crumb-current');
+      if (crumb) crumb.textContent = moduleData.title || `מודול ${id}`;
       $('#module-id').textContent = `#${moduleData.id || id}`;
       renderNavButtons(id);
       TPProgress.markVisited(progressKey());

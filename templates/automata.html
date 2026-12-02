@@ -7,19 +7,18 @@
   <link rel="stylesheet" href="/static/css/style.css" />
 </head>
 <body data-track="automata">
-  <header class="tp-header">
-    <div class="tp-header__left">
-      <a class="tp-back" href="/">← חזרה לדף הבית</a>
-    </div>
-    <div class="tp-header__center">
-      <h1 class="tp-title">מסלול אוטומטים וחישוביות</h1>
-    </div>
-    <div class="tp-header__right">
-      <a class="tp-btn tp-btn--primary" href="/automata/exercises">🎯 כל התרגילים</a>
-    </div>
-  </header>
+  {% set section = 'automata' %}
+  {% include "_site_header.html" %}
 
-  <main class="tp-container">
+  <main id="main" class="tp-container">
+    <div class="tp-page-head">
+      {% set crumbs = [("/", "דף הבית"), (None, "מסלול האוטומטים")] %}
+      {% include "_breadcrumbs.html" %}
+      <div class="tp-page-head__row">
+        <h1 class="tp-page-title">מסלול אוטומטים וחישוביות</h1>
+        <a class="tp-btn tp-btn--primary" href="/automata/exercises">🎯 כל התרגילים</a>
+      </div>
+    </div>
     <section class="tp-card" aria-labelledby="units-title">
       <h2 id="units-title" class="tp-section-title">יחידות הלימוד</h2>
       <p class="tp-muted">

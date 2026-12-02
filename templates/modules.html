@@ -7,20 +7,11 @@
   <link rel="stylesheet" href="/static/css/style.css" />
 </head>
 <body>
-  <!-- כותרת עליונה -->
-  <header class="tp-header">
-    <div class="tp-header__left">
-      <h1 class="tp-title">TeacherPython</h1>
-    </div>
-    <div class="tp-header__right">
-      <a class="tp-btn tp-btn--primary" href="/automaton">⚙ יצירת אוטומט</a>
-      <a class="tp-btn" href="/pda">📦 אוטומט מחסנית (PDA)</a>
-    <a class="tp-btn" href="/tm">🧠 מכונת טיורינג (TM)</a>
-    </div>
-  </header>
+  {% set section = 'python' %}{% set brand_h1 = true %}
+  {% include "_site_header.html" %}
 
   <!-- גוף הדף -->
-  <main class="tp-container">
+  <main id="main" class="tp-container">
     <section class="tp-card">
       <h2 class="tp-section-title">בחר מודול ללמידה</h2>
 

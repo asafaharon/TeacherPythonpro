@@ -1,0 +1,17 @@
+{# Shared site header: brand, main navigation, skip link.
+   Set before including:  section = 'python' | 'automata' | 'labs' (marks the current link),
+   brand_h1 = true on the home page only (the brand is the page's h1 there). #}
+<a class="tp-skip" href="#main">דלג לתוכן</a>
+<header class="tp-header tp-site-header">
+  <a class="tp-brand" href="/">
+    {% if brand_h1 %}<h1 class="tp-brand__name">TeacherPython</h1>{% else %}<span class="tp-brand__name">TeacherPython</span>{% endif %}
+  </a>
+  <nav class="tp-site-nav" aria-label="ניווט באתר">
+    <a href="/" {% if section == 'python' %}aria-current="page"{% endif %}>🐍 פייתון</a>
+    <a href="/automata" {% if section == 'automata' %}aria-current="page"{% endif %}>📚 אוטומטים</a>
+    <a href="/automata/exercises" {% if section == 'exercises' %}aria-current="page"{% endif %}>🎯 תרגילים</a>
+    <a href="/automaton">⚙ DFA</a>
+    <a href="/pda">📦 PDA</a>
+    <a href="/tm">🧠 TM</a>
+  </nav>
+</header>

@@ -345,3 +345,29 @@ def test_automaton_page_shows_warnings_and_note(client):
 
 def test_favicon_is_204(client):
     assert client.get("/favicon.ico").status_code == 204
+
+
+# ================= site header + breadcrumbs (templates/_site_header.html, _breadcrumbs.html) =================
+
+@pytest.mark.parametrize("path,current,crumbs", [
+    ("/", "/", []),
+    ("/module/1", "/", ["דף הבית"]),
+    ("/automata", "/automata", ["דף הבית"]),
+    ("/automata/module/1", "/automata", ["דף הבית", "מסלול האוטומטים"]),
+    ("/automata/exercises", "/automata/exercises", ["דף הבית", "מסלול האוטומטים"]),
+])
+def test_site_header_and_breadcrumbs(client, path, current, crumbs):
+    html = client.get(path).text
+    assert 'class="tp-skip" href="#main"' in html and 'id="main"' in html
+    nav = html[html.index('aria-label="ניווט באתר"'):html.index("</nav>", html.index('aria-label="ניווט באתר"'))]
+    assert re.findall(r'<a href="([^"]+)" aria-current="page"', nav) == [current]
+    for href in ("/", "/automata", "/automata/exercises", "/automaton", "/pda", "/tm"):
+        assert f'href="{href}"' in nav
+    assert html.count("<h1") == 1  # exactly one page title
+    if crumbs:
+        trail = html[html.index('aria-label="פירורי לחם"'):]
+        trail = trail[:trail.index("</nav>")]
+        assert re.findall(r'<a href="[^"]+">([^<]+)</a>', trail) == crumbs
+        assert 'aria-current="page"' in trail
+    else:
+        assert 'aria-label="פירורי לחם"' not in html

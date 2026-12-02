@@ -125,3 +125,24 @@ def test_prev_next_navigation(page, server):
     expect(page.locator("#go-next")).to_be_hidden()
     page.locator("#go-prev").click()
     expect(page).to_have_url(f"{server}/module/18")
+
+
+def test_breadcrumbs_skip_link_and_mobile_header(page, server, console_errors):
+    page.goto(server + "/automata/module/2")
+    crumbs = page.get_by_role("navigation", name="פירורי לחם")
+    expect(crumbs.locator('[aria-current="page"]')).to_have_text("אוטומט לא-דטרמיניסטי (NFA) ומעברי ε")
+    expect(crumbs.get_by_role("link")).to_have_text(["דף הבית", "מסלול האוטומטים"])
+    expect(page.get_by_role("navigation", name="ניווט באתר").locator('[aria-current="page"]')).to_have_text("📚 אוטומטים")
+    # the skip link is the first stop of the keyboard and moves focus past the header
+    page.keyboard.press("Tab")
+    skip = page.locator(".tp-skip")
+    expect(skip).to_be_focused()
+    page.wait_for_function("() => document.querySelector('.tp-skip').getBoundingClientRect().top >= 0")  # visible
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(server + "/automata/module/2#main")
+    # phone width: nothing wider than the screen, the site nav scrolls inside itself
+    page.set_viewport_size({"width": 375, "height": 800})
+    assert page.evaluate("document.documentElement.scrollWidth") <= 375
+    crumbs.get_by_role("link", name="מסלול האוטומטים").click()
+    expect(page).to_have_url(server + "/automata")
+    assert console_errors == []
