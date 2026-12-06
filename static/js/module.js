@@ -195,17 +195,20 @@
   function renderLabTab(container) {
     const items = Array.isArray(moduleData.lab) ? moduleData.lab : [];
     const intro = document.createElement('p');
-    intro.textContent = 'כאן אפשר לנסות את הנושא במעבדה: הקישור פותח את הדף עם תיאור שפה מוכן. לוחצים על "צור" כדי לבנות את האוטומט.';
+    intro.textContent = 'כאן אפשר לנסות את הנושא במעבדה. קישור למעבדת ה-NFA טוען אוטומט מוכן מהיחידה; קישור למעבדה אחרת ממלא תיאור שפה, ולוחצים על "צור" כדי לבנות את האוטומט.';
     const list = document.createElement('ul');
     list.className = 'tp-lab-links';
     for (const item of items) {
       const a = document.createElement('a');
       a.className = 'tp-btn tp-btn--primary tp-lab-link';
-      a.href = `${item.path}?description=${encodeURIComponent(item.description)}`;
+      // the NFA lab opens a ready-made automaton (?preset=); the AI labs get a description to fill in
+      a.href = item.preset
+        ? `${item.path}?preset=${encodeURIComponent(item.preset)}`
+        : `${item.path}?description=${encodeURIComponent(item.description)}`;
       a.textContent = item.label;
       const desc = document.createElement('p');
       desc.className = 'tp-muted';
-      desc.textContent = `התיאור שיוזן: "${item.description}"`;
+      desc.textContent = item.preset ? `ייטען: ${item.description}` : `התיאור שיוזן: "${item.description}"`;
       const li = document.createElement('li');
       li.append(a, desc);
       list.append(li);
