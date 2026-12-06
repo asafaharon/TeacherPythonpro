@@ -223,7 +223,7 @@ def test_complete_table_exercise_is_prefilled(page, server):
 def test_lab_tab_prefills_the_lab_page(page, server, console_errors):
     page.goto(server + "/automata/module/2")
     page.locator('.tp-tab[data-tab="lab"]').click()
-    link = page.locator(".tp-lab-link").first
+    link = page.locator('.tp-lab-link[href^="/automaton"]').first
     description = "מילים מעל {0,1} שהתו השני מהסוף שלהן הוא 1"
     expect(link).to_have_attribute("href", "/automaton?description=" + quote(description, safe=""))
     link.click()

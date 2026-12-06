@@ -121,7 +121,7 @@ def test_worker_that_does_not_start_shows_the_error(page, server):
 
 DEVICES = ["iPhone 13", "iPhone 13 landscape", "Pixel 7", "Pixel 7 landscape", "iPad (gen 7)"]
 PAGES = ["/", "/modules", "/module/1", "/automata", "/automata/module/1", "/automata/exercises", "/about",
-         "/automaton", "/pda", "/tm"]
+         "/automaton", "/nfa", "/pda", "/tm"]
 
 
 @pytest.fixture
