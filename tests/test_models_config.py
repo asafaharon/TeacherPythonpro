@@ -92,6 +92,8 @@ def test_services_use_configured_models(fake_openai, monkeypatch, client):
         monkeypatch.setenv(var, f"cfg-{use}")
     fake_openai["ai_service"].queue("x")
     client.post("/ask_ai", json={"question": "q", "module_id": 1})
+    fake_openai["nfa_ai_service"].queue("{}")
+    client.post("/nfa/generate", json={"description": "x"})
     models = _run_each_service(fake_openai)
     assert models == {
         "ai_service": ["cfg-ai_chat"],
@@ -99,4 +101,5 @@ def test_services_use_configured_models(fake_openai, monkeypatch, client):
         "automaton_service": ["cfg-dfa_build", "cfg-dfa_build"],
         "pda_service": ["cfg-pda_build"],
         "tm_service": ["cfg-tm_build"],
+        "nfa_ai_service": ["cfg-ai_chat"],  # the NFA lab uses the gpt-4o-mini entry of ai_chat
     }

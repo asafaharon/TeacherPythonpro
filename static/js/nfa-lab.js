@@ -66,6 +66,13 @@
       `מתוך 2${sup} = ${res.max_states} תת-קבוצות אפשריות.`;
   }
 
+  /** Status line after an NFA was generated: explanation, and the model's own examples it gets wrong. */
+  function aiMessage(data) {
+    const warnings = (data.warnings || []).length
+      ? ` ⚠️ שימו לב: ${data.warnings.join(' ')}` : '';
+    return `✔ נוצר NFA ונטען לעורך. ${data.explanation || ''}${warnings} בדקו אותו: ה-AI יכול לטעות.`.replace(/\s+/g, ' ');
+  }
+
   /** Message from a JSON answer or a failed request. */
   function errorText(data, fallback) {
     return (data && data.message) || fallback || 'משהו השתבש. נסו שוב.';
@@ -225,7 +232,7 @@
         }
         load(res.data.automaton);
         aiStatus.className = 'tp-sim-status is-ok';
-        aiStatus.textContent = `✔ נוצר NFA. ${res.data.explanation || ''} בדקו אותו: ה-AI יכול לטעות.`;
+        aiStatus.textContent = aiMessage(res.data);
       });
     }
 
@@ -298,15 +305,15 @@
 
     // ---- 3. the subset construction ----
     function showRows() {
-      const head = el('tr', {}, el('th', { scope: 'col', text: 'מצב ב-DFA (קבוצת מצבים)' }),
-        ...alphabetOf(subset).map(sym => el('th', { scope: 'col', text: `עם ${sym}` })));
+      const head = el('tr', {}, el('th', { scope: 'col', dir: 'rtl', text: 'מצב ב-DFA (קבוצת מצבים)' }),
+        ...alphabetOf(subset).map(sym => el('th', { scope: 'col', dir: 'rtl', text: `עם ${sym}` })));
       const rows = subset.rows.slice(0, shownRows).map(r => {
         const mark = (r.start ? '→ ' : '') + (r.accepting ? '* ' : '');
         return el('tr', { 'data-subset': r.name }, el('th', { scope: 'row', text: mark + r.name }),
           ...alphabetOf(subset).map(sym => el('td', { text: r.moves[sym] })));
       });
       subsetTable.replaceChildren(
-        el('caption', { class: 'tp-sr-caption', text: 'טבלת ה-DFA: → מצב התחלה, * מצב מקבל' }),
+        el('caption', { class: 'tp-sr-caption', dir: 'rtl', text: 'טבלת ה-DFA. הסימן → מסמן את מצב ההתחלה, והסימן * מסמן מצב מקבל.' }),
         el('thead', {}, head), el('tbody', {}, ...rows));
       const all = shownRows >= subset.rows.length;
       const r = subset.rows[shownRows - 1];
@@ -362,7 +369,7 @@
     }
   }
 
-  const api = { parseAlphabet, setText, edgeIds, runView, subsetSummary, errorText, init };
+  const api = { parseAlphabet, setText, edgeIds, runView, subsetSummary, errorText, aiMessage, init };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

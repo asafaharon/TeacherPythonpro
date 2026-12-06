@@ -37,7 +37,17 @@
           <button id="loadPreset" type="button" class="tp-btn tp-btn--small">טען דוגמה</button>
         </div>
       </div>
-      {% block ai_box %}{% endblock %}
+      <form id="aiForm" class="tp-nfa-box" novalidate>
+        <h3 class="tp-nfa-h3">יצירה מתיאור בעברית (AI)</h3>
+        <label for="description">תיאור השפה</label>
+        <textarea id="description" class="tp-input" maxlength="500"
+          placeholder="לדוגמה: מילים מעל {a,b} שהאות השלישית מהסוף שלהן היא a"></textarea>
+        <div class="tp-dfa-row">
+          <button id="aiButton" type="submit" class="tp-btn tp-btn--primary tp-btn--small">🪄 צור NFA</button>
+        </div>
+        <p id="aiStatus" class="tp-sim-status" aria-live="polite"></p>
+        <p class="tp-muted tp-nfa-note">ה-AI יכול לטעות: ה-NFA נטען לעורך כדי שתבדקו ותתקנו. העורך, הריצה ובניית תת-הקבוצות עובדים גם בלי AI.</p>
+      </form>
     </div>
 
     <div class="tp-nfa-box">
@@ -76,9 +86,9 @@
     <p id="runStatus" class="tp-sim-status" aria-live="polite"></p>
     <div class="tp-dfa-scroll">
       <table class="tp-dfa-table tp-nfa-steps">
-        <caption class="tp-sr-caption">הריצה: אחרי כל תו, המצבים שמגיעים אליהם ואחרי סגור ε</caption>
+        <caption class="tp-sr-caption" dir="rtl">הריצה: אחרי כל תו, המצבים שמגיעים אליהם, ואחר כך הסגור שלהם במעברי ε</caption>
         <thead>
-          <tr><th scope="col">צעד</th><th scope="col">תו</th><th scope="col">אחרי המעבר</th><th scope="col">מצבים פעילים (אחרי סגור ε)</th></tr>
+          <tr><th scope="col" dir="rtl">צעד</th><th scope="col" dir="rtl">תו</th><th scope="col" dir="rtl">אחרי המעבר</th><th scope="col" dir="rtl">מצבים פעילים (אחרי סגור ε)</th></tr>
         </thead>
         <tbody id="stepsBody"></tbody>
       </table>

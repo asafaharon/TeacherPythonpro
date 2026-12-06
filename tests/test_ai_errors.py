@@ -31,6 +31,7 @@ ROUTES = {
     "/pda/generate_and_simulate/tree": ("pda_service", {"json": {"description": "a^n b^n", "word": "ab"}},
                                         {"accepted": False, "error": MODEL_UNAVAILABLE}),
     "/tm/generate": ("tm_service", {"json": {"language_description": "a^n b^n"}}, {"ok": False}),
+    "/nfa/generate": ("nfa_ai_service", {"json": {"description": "מסתיימות ב-01"}}, {"ok": False}),
     "/ask_ai": ("ai_service", {"json": {"question": "מה זה print?", "module_id": 1}},
                 {"detail": MODEL_UNAVAILABLE}),
 }

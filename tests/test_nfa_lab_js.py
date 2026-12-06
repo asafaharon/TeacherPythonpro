@@ -54,3 +54,10 @@ def test_subset_summary_and_errors():
               "L.errorText({message: 'שגיאה'}), L.errorText(null, 'גיבוי'), L.errorText(null)];")
     assert "3 מצבים" in out[0] and "2³ = 8" in out[0]
     assert out[1:3] == ["שגיאה", "גיבוי"] and out[3]
+
+
+def test_ai_message_lists_warnings():
+    out = run("return [L.aiMessage({explanation: 'הסבר.', warnings: []}), "
+              "L.aiMessage({explanation: '', warnings: ['המילה 01 נדחית.']})];")
+    assert out[0].startswith("✔ נוצר NFA") and "הסבר." in out[0] and "⚠️" not in out[0]
+    assert "⚠️ שימו לב: המילה 01 נדחית." in out[1] and "  " not in out[1]
