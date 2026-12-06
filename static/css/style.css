@@ -699,6 +699,17 @@ pre code{direction:ltr; text-align:left; background:none; border:0; padding:0; c
 .tp-lab-switch a:hover{color:var(--text);}
 .tp-lab-switch a[aria-current="page"]{background:var(--surface); color:var(--primary-text); box-shadow:var(--shadow-sm);}
 .tp-lab-title{text-align:center; margin-bottom:var(--sp-3);}
+/* NFA lab (/nfa, templates/nfa.html): light only, like the other labs */
+.tp-nfa-intro{text-align:center; max-width:62ch; margin:0 auto var(--sp-4);}
+.tp-nfa-section{margin-top:var(--sp-5);}
+.tp-nfa-source{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap:var(--sp-4); margin-bottom:var(--sp-4);}
+.tp-nfa-box{padding:var(--sp-4); border:1px solid var(--border); border-radius:var(--radius); background:var(--surface-2); min-width:0;}
+.tp-nfa-box label{display:block; font-weight:600; margin-bottom:4px;}
+.tp-nfa-box textarea{width:100%; min-height:5.5em; resize:vertical;}
+.tp-nfa-h3{font-size:var(--fs-md, 1.05rem); font-weight:700; margin:0 0 var(--sp-2);}
+.tp-graph--lab{height:340px;}
+.tp-nfa-active{font-weight:700; text-align:start; min-height:1.5em;}
+.tp-nfa-steps tr.is-current td{background:var(--graph-highlight); color:var(--graph-highlight-text); font-weight:700;}
 
 /* ---------- responsive ---------- */
 @media (max-width:900px){

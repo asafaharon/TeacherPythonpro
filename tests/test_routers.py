@@ -327,7 +327,7 @@ def test_tm_page_has_example_loader(client):
 
 # ================= lab pages: shared navigation and DFA quality box =================
 
-@pytest.mark.parametrize("path,name", [("/automaton", "מעבדת DFA"), ("/pda", "מעבדת PDA"),
+@pytest.mark.parametrize("path,name", [("/automaton", "מעבדת DFA"), ("/nfa", "מעבדת NFA"), ("/pda", "מעבדת PDA"),
                                        ("/tm", "מעבדת מכונת טיורינג")])
 def test_lab_pages_have_site_shell_and_lab_switcher(client, path, name):
     # the site header + breadcrumbs + a switcher between the labs (templates/_lab_nav.html)
@@ -337,7 +337,7 @@ def test_lab_pages_have_site_shell_and_lab_switcher(client, path, name):
     switch = html[html.index('aria-label="מעבר בין מעבדות"'):]
     switch = switch[:switch.index("</nav>")]
     assert re.findall(r'<a href="([^"]+)" aria-current="page"', switch) == [path]
-    for other in {"/automaton", "/pda", "/tm"}:
+    for other in {"/automaton", "/nfa", "/pda", "/tm"}:
         assert f'href="{other}"' in switch
     trail = html[html.index('aria-label="פירורי לחם"'):]
     trail = trail[:trail.index("</nav>")]
