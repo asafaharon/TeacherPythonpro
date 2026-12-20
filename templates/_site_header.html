@@ -11,6 +11,7 @@
     <a href="/automata" {% if section == 'automata' %}aria-current="page"{% endif %}>📚 אוטומטים</a>
     <a href="/automata/exercises" {% if section == 'exercises' %}aria-current="page"{% endif %}>🎯 תרגילים</a>
     <a href="/automaton" {% if request.url.path == '/automaton' %}aria-current="page"{% endif %}>⚙ DFA</a>
+    <a href="/nfa" {% if request.url.path == '/nfa' %}aria-current="page"{% endif %}>🔀 NFA</a>
     <a href="/pda" {% if request.url.path == '/pda' %}aria-current="page"{% endif %}>📦 PDA</a>
     <a href="/tm" {% if request.url.path == '/tm' %}aria-current="page"{% endif %}>🧠 TM</a>
     <a href="/about" {% if section == 'about' %}aria-current="page"{% endif %}>אודות</a>

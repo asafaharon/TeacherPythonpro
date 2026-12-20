@@ -168,9 +168,13 @@
   /**
    * @param {HTMLElement} container
    * @param {{alphabet: string[], onCheck: (automaton) => Promise<object>, initialStates?: string,
-   *          kind?: 'DFA'|'NFA', epsilon?: boolean, initial?: object}} opts
+   *          kind?: 'DFA'|'NFA', epsilon?: boolean, initial?: object,
+   *          showCheck?: boolean, preview?: boolean, onChange?: (automaton) => void}} opts
+   * The NFA lab (/nfa) mounts it without the check button and the preview (it draws its own
+   * graph) and listens to every change with onChange.
    */
-  function mount(container, { alphabet, onCheck, initialStates = 'q0, q1', kind = 'DFA', epsilon = false, initial = null }) {
+  function mount(container, { alphabet, onCheck, initialStates = 'q0, q1', kind = 'DFA', epsilon = false, initial = null,
+                              showCheck = true, preview: withPreview = true, onChange = null }) {
     const uid = `dfa${++editorCounter}`;
     const isNfa = kind === 'NFA';
     const symbols = isNfa && epsilon ? [...alphabet, EPSILON] : [...alphabet];
@@ -183,7 +187,7 @@
     const checkBtn = el('button', { class: 'tp-btn tp-btn--primary dfa-check', type: 'button', text: 'בדיקה' });
     const result = el('p', { class: 'tp-dfa-result', 'aria-live': 'polite' });
     const Graph = root.AutomatonGraph;
-    const canPreview = Boolean(Graph && root.cytoscape);
+    const canPreview = withPreview && Boolean(Graph && root.cytoscape);
     const graphBox = el('div', { class: 'tp-graph tp-graph--preview', 'aria-hidden': 'true' });
     const preview = canPreview
       ? el('figure', { class: 'tp-graph-editor' },
@@ -202,8 +206,7 @@
       el('p', { class: 'tp-muted', text: isNfa
         ? 'בכל תא כותבים את מצבי היעד מופרדים ברווח (למשל: q0 q1). תא ריק = אין מעבר.'
         : 'מעבר שנשאר ריק (—) נחשב מעבר לבור: מצב לא מקבל שאי אפשר לצאת ממנו.' }),
-      el('div', { class: 'tp-dfa-row' }, checkBtn),
-      result,
+      ...(showCheck ? [el('div', { class: 'tp-dfa-row' }, checkBtn), result] : []),
     );
 
     function current() {
@@ -230,8 +233,9 @@
       }).observe(graphBox);
     }
 
-    /** Redraw the read-only preview from the model (no-op without Cytoscape). */
+    /** Redraw the read-only preview from the model (no-op without Cytoscape), and report the change. */
     function renderPreview() {
+      if (onChange) onChange(current());
       if (!canPreview) return;
       pending = graphBox.clientWidth === 0;
       if (pending) return;

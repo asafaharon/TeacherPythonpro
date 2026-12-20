@@ -2,8 +2,8 @@
    static/css/style.css like the rest of the site (the site header is _site_header.html).
    ?description=... (links from the "נסה במעבדה" tab of the automata units) pre-fills the
    language description; nothing is sent until the student presses the button. #}
-{% set lab_links = [("/automaton", "⚙ DFA"), ("/pda", "📦 PDA"), ("/tm", "🧠 מכונת טיורינג")] %}
-{% set lab_names = {"/automaton": "מעבדת DFA", "/pda": "מעבדת PDA", "/tm": "מעבדת מכונת טיורינג"} %}
+{% set lab_links = [("/automaton", "⚙ DFA"), ("/nfa", "🔀 NFA"), ("/pda", "📦 PDA"), ("/tm", "🧠 מכונת טיורינג")] %}
+{% set lab_names = {"/automaton": "מעבדת DFA", "/nfa": "מעבדת NFA", "/pda": "מעבדת PDA", "/tm": "מעבדת מכונת טיורינג"} %}
 <div class="tp-lab-bar">
   {% set crumbs = [("/", "דף הבית"), ("/automata", "מסלול האוטומטים"), (None, lab_names.get(request.url.path, "מעבדה"))] %}
   {% include "_breadcrumbs.html" %}

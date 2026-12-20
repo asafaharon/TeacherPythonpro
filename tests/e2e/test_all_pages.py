@@ -23,6 +23,7 @@ PAGES = {
     "dfa": ("/automaton", "/"),
     "pda": ("/pda", "/"),
     "tm": ("/tm", "/"),
+    "nfa": ("/nfa", "/"),
     "automata-home": ("/automata", "/"),
     "automata-exercises-page": ("/automata/exercises", "/automata"),
     "automata": ("/automata/module/1", "/automata"),
@@ -119,6 +120,31 @@ def _prepare(page, server, state):
         page.locator("#wordInput").fill("ab")
         page.locator("#simulateForm button[type=submit]").click()
         page.locator("#stackView .stack-badge").first.wait_for()
+    elif state == "nfa":
+        page.wait_for_function("() => document.getElementById('nfaGraph')?.tpGraph")
+    elif state == "nfa-run":
+        page.wait_for_function("() => document.getElementById('nfaGraph')?.tpGraph")
+        page.locator("#stepBtn").click()
+        page.locator("#stepBtn").click()
+        page.locator("#stepsBody tr[aria-current=step]").wait_for()
+        page.locator("#description").fill("מסתיימות ב-01")
+        page.locator("#aiButton").click()
+        page.locator("#aiStatus.is-ok").wait_for()
+    elif state == "nfa-subset":
+        page.wait_for_function("() => document.getElementById('nfaGraph')?.tpGraph")
+        page.locator("#subsetAll").click()
+        page.wait_for_function("() => document.getElementById('dfaGraph')?.tpGraph")
+        page.locator("#description").fill("e2e-invalid-nfa")
+        page.locator("#aiButton").click()
+        page.locator("#aiStatus.is-error").wait_for()
+    elif state == "unit2-quiz2":
+        page.locator('.tp-tab[data-tab="quiz"]').click()
+        page.locator('.quiz-selector[data-quiz-index="1"]').click()
+        page.locator("#finish-quiz").click()
+        page.locator("#explanation-0").wait_for()
+    elif state == "unit2-lab":
+        page.locator('.tp-tab[data-tab="lab"]').click()
+        page.locator('.tp-lab-link[href^="/nfa"]').first.wait_for()
     elif state == "tm-example":
         page.locator("#exampleSelect").select_option("anbn")
         page.locator("#loadExampleBtn").click()
@@ -133,6 +159,8 @@ SCANS = {
     "track-home": "/automata", "track-exercises": "/automata/exercises",
     "unit2-exercises": "/automata/module/2", "unit2-quiz": "/automata/module/2",
     "automata-examples": "/automata/module/1", "unit2-examples": "/automata/module/2",
+    "nfa": "/nfa", "nfa-run": "/nfa", "nfa-subset": "/nfa", "unit2-quiz2": "/automata/module/2",
+    "unit2-lab": "/automata/module/2",
 }
 
 

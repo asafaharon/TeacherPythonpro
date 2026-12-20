@@ -21,6 +21,7 @@ SERVICES_WITH_CLIENT = [
     "services.automaton_service",
     "services.pda_service",
     "services.tm_service",
+    "services.nfa_ai_service",
 ]
 
 

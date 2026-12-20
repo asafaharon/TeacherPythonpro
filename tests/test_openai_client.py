@@ -72,3 +72,46 @@ def test_fake_tm_is_valid(fake_everywhere, desc, start):
 def test_fake_chat_xss_payload(fake_everywhere):
     assert "<script>" in respond([{"role": "system", "content": "עוזר בלמידת פייתון"},
                                   {"role": "user", "content": "שאלה: XSS please\n\nתקציר"}])
+
+
+# --- no API key: the server still starts, AI calls fail with the usual Hebrew 503 ---
+
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_missing_key_gives_a_client_that_fails_like_a_bad_key(monkeypatch, value):
+    import openai
+    monkeypatch.delenv("E2E_FAKE_OPENAI", raising=False)
+    if value is None:
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("OPENAI_API_KEY", value)
+    client = openai_client.make_openai_client()
+    assert isinstance(client, openai_client.NoKeyClient)
+    with pytest.raises(openai.AuthenticationError):
+        asyncio.run(client.chat.completions.create(model="m", messages=[]))
+
+
+def test_missing_key_maps_to_the_hebrew_service_message():
+    from services.ai_errors import SERVICE_UNAVAILABLE, AIServiceError, chat_completion
+    with pytest.raises(AIServiceError) as exc:
+        asyncio.run(chat_completion(openai_client.NoKeyClient(), "ai_chat", messages=[]))
+    assert exc.value.status == 503 and exc.value.message == SERVICE_UNAVAILABLE
+
+
+def test_server_starts_without_a_key(tmp_path):
+    # a fresh interpreter, no key in the environment and no .env to load it from
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    env = {k: v for k, v in os.environ.items() if k not in ("OPENAI_API_KEY", "E2E_FAKE_OPENAI")}
+    code = (
+        "import sys, dotenv; dotenv.load_dotenv = lambda *a, **k: False; sys.path.insert(0, sys.argv[1]);"
+        "from fastapi.testclient import TestClient; import main; c = TestClient(main.app);"
+        "r = c.post('/nfa/subset', json={'automaton': {'alphabet': ['0'], 'states': ['p'], 'start_state': 'p'}});"
+        "print(c.get('/nfa').status_code, r.status_code)"
+    )
+    res = subprocess.run([sys.executable, "-c", code, str(root)], cwd=tmp_path, env=env,
+                         capture_output=True, text=True, timeout=60)
+    assert res.returncode == 0, res.stderr[-2000:]
+    assert res.stdout.split() == ["200", "200"]

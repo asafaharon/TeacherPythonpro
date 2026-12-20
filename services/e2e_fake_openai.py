@@ -19,6 +19,8 @@ from services.tm_language_library import get_language
 NON_REGULAR_HINTS = ("a^n b^n", "anbn", "אותו מספר")
 PALINDROME_HINTS = ("פלינדרום", "wwr", "ww^r")
 XSS_HINT = "xss"
+INVALID_NFA_HINT = "e2e-invalid-nfa"    # the NFA lab gets an automaton that fails validation
+NOT_JSON_HINT = "e2e-not-json"          # the NFA lab gets text that is not JSON
 MODEL_MISSING_HINT = "e2e-model-missing"  # any call whose prompt contains it fails like a retired model
 
 XSS_ANSWER = (
@@ -46,6 +48,22 @@ ENDS_WITH_1_SPEC = {
     "accepted_examples": ["1", "01", "11"],
     "rejected_examples": ["", "0", "10"],
 }
+
+
+# NFA lab: "ends with 01", with an ε move from a separate start state
+ENDS_01_NFA = {
+    "is_regular": True,
+    "alphabet": ["0", "1"],
+    "states": ["s", "p", "q", "r"],
+    "start_state": "s",
+    "accept_states": ["r"],
+    "transitions": {"s": {"eps": ["p"]}, "p": {"0": ["p", "q"], "1": ["p"]}, "q": {"1": ["r"]}},
+    "explanation": "p קורא כל תחילית, ועל 0 מנחשים שזה ה-0 שלפני ה-1 האחרון.",
+    "accepted_examples": ["01", "1101"],
+    "rejected_examples": ["", "10"],
+}
+
+INVALID_NFA = dict(ENDS_01_NFA, transitions={"s": {"0": ["nowhere"]}})
 
 
 def _pda(transitions, explanation):
@@ -99,6 +117,16 @@ def respond(messages) -> str:
 
     if "build a dfa according to the following spec" in low or "repairing incorrect dfas" in low:
         return json.dumps(ENDS_WITH_1_DFA, ensure_ascii=False)
+
+    if "nondeterministic finite automaton (nfa)" in low:
+        desc = user.lower()
+        if NOT_JSON_HINT in desc:
+            return "סליחה, הנה האוטומט: s -> p"
+        if INVALID_NFA_HINT in desc:
+            return json.dumps(INVALID_NFA, ensure_ascii=False)
+        if any(h in desc for h in NON_REGULAR_HINTS):
+            return json.dumps({"is_regular": False, "reason": "צריך לספור בלי חסם."}, ensure_ascii=False)
+        return json.dumps(ENDS_01_NFA, ensure_ascii=False)
 
     if "pushdown automata" in low:
         pda = PALINDROME_PDA if any(h in user.lower() for h in PALINDROME_HINTS) else ANBN_PDA

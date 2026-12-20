@@ -84,7 +84,11 @@ def test_unit_shape(i):
     for e in m["examples"]:
         assert (isinstance(e, str) and e.strip()) or ({"id", "html", "automaton"} <= set(e) and e["html"].strip())
     assert m["lab"] and all({"path", "label", "description"} <= set(x) for x in m["lab"])
-    assert all(x["path"] in {"/automaton", "/pda", "/tm"} for x in m["lab"])
+    assert all(x["path"] in {"/automaton", "/nfa", "/pda", "/tm"} for x in m["lab"])
+    # links to the NFA lab open one of its ready-made automata (services/nfa_lab.PRESETS)
+    from services.nfa_lab import PRESETS
+    assert all(x.get("preset") in {p["id"] for p in PRESETS} for x in m["lab"] if x["path"] == "/nfa")
+    assert all("preset" not in x for x in m["lab"] if x["path"] != "/nfa")
 
 
 @pytest.mark.parametrize("i", IDS)
