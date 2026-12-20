@@ -347,9 +347,20 @@ def test_example_step_by_step_simulation(page, server, console_errors):
     assert console_errors == []
 
 
+def wait_for_example_graph(page, host_id, timeout=30_000):
+    """
+    The example graphs of a unit are drawn once the unit JSON and Cytoscape (from unpkg) are
+    loaded; in Firefox, during a full three-browser run, that took longer than the 5 s of
+    expect(). Wait explicitly for the graph controller (container.tpGraph) instead.
+    """
+    page.wait_for_function(f"() => Boolean(document.querySelector('#{host_id} .tp-graph')?.tpGraph)", timeout=timeout)
+
+
 def test_nfa_example_simulation_with_epsilon(page, server, console_errors):
     page.goto(server + "/automata/module/2")
     page.locator('.tp-tab[data-tab="examples"]').click()
+    wait_for_example_graph(page, "graph-a2-x3")
+    wait_for_example_graph(page, "graph-a2-x4")
     host = page.locator("#graph-a2-x3")
     status = host.locator(".tp-sim-status")
     expect(status).to_contain_text("התחלה: {s, a0, b0}")  # ε-closure of the start state
