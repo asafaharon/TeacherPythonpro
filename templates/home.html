@@ -59,7 +59,7 @@
             <div class="tp-track__icon" aria-hidden="true">⚙</div>
             <h3 class="tp-track__title">מסלול אוטומטים וחישוביות</h3>
             <p class="tp-track-count tp-muted">יחידות לימוד ומעבדות</p>
-            <p>DFA ו-NFA ביחידות לימוד עם עורך ובדיקה אוטומטית, ומעבדות שבונות DFA, אוטומט מחסנית (PDA) ומכונת טיורינג מתיאור בעברית.</p>
+            <p>DFA ו-NFA ביחידות לימוד עם עורך ובדיקה אוטומטית, וארבע מעבדות: DFA, NFA (ריצה צעד אחר צעד ובניית תת-הקבוצות), אוטומט מחסנית (PDA) ומכונת טיורינג. בכולן אפשר לבנות את האוטומט מתיאור בעברית.</p>
             <div class="tp-track-progress" hidden>
               <div class="tp-progress__head">
                 <span class="tp-track-progress__text" id="track-automata-progress"></span>
@@ -111,9 +111,7 @@
     </div>
   </main>
 
-  <footer class="tp-footer">
-    <p>© 2025 TeacherPython — למידה אינטראקטיבית של מדעי המחשב · <a href="/about">אודות</a></p>
-  </footer>
+  {% include "_footer.html" %}
 
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js" defer></script>
   <script src="/static/js/automaton-graph.js" defer></script>

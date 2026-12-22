@@ -56,8 +56,22 @@ def test_subset_summary_and_errors():
     assert out[1:3] == ["שגיאה", "גיבוי"] and out[3]
 
 
-def test_ai_message_lists_warnings():
-    out = run("return [L.aiMessage({explanation: 'הסבר.', warnings: []}), "
-              "L.aiMessage({explanation: '', warnings: ['המילה 01 נדחית.']})];")
+def test_ai_message_never_claims_success_when_checks_failed():
+    out = run("return [L.aiMessage({explanation: 'הסבר.', warnings: [], verified: true}), "
+              "L.aiMessage({explanation: '', warnings: ['המילה 01 נדחית.'], verified: false}), "
+              "L.aiMessage({explanation: 'x', warnings: [], verified: false})];")
     assert out[0].startswith("✔ נוצר NFA") and "הסבר." in out[0] and "⚠️" not in out[0]
-    assert "⚠️ שימו לב: המילה 01 נדחית." in out[1] and "  " not in out[1]
+    for msg in out[1:]:
+        assert msg.startswith("⚠️ נוצר NFA ונטען לעורך, אבל הוא דורש בדיקה") and "✔" not in msg and "  " not in msg
+
+
+WORD = Path(__file__).resolve().parent.parent / "static" / "js" / "word-input.js"
+
+
+def test_empty_field_and_epsilon_are_the_empty_word():
+    script = (f"const W = require({json.dumps(str(WORD))});"
+              "process.stdout.write(JSON.stringify(['', '  ', 'ε', ' ε ', 'ϵ', 'aεb', ' ab ', null].map(W.normalizeWord)"
+              ".concat([W.showWord(''), W.showWord('ab')])));")
+    res = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert res.returncode == 0, res.stderr
+    assert json.loads(res.stdout) == ["", "", "", "", "", "ab", "ab", "", "ε (המילה הריקה)", "ab"]

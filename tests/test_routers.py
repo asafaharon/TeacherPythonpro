@@ -28,7 +28,7 @@ def test_module_page_passes_module_id(client):
 
 
 def test_module_page_rejects_non_int(client):
-    assert client.get("/module/abc").status_code == 422
+    assert client.get("/module/abc").status_code == 404  # the not-found page (tests/test_not_found.py)
 
 
 @pytest.mark.parametrize("path", ["/pda", "/tm"])

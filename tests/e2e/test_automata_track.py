@@ -574,7 +574,10 @@ def test_exercise_status_on_exercises_page(page, server, console_errors):
 
 
 def test_module_load_error_state(page, server, console_errors):
-    page.goto(server + "/automata/module/999")
+    # an unknown unit is now the server's 404 page (tests/e2e/test_qa_fixes.py); the client-side
+    # error state is still there for a unit whose JSON fails to load
+    page.route("**/static/content/automata/module-1/module.json*", lambda route: route.fulfill(status=404, body="not found"))
+    page.goto(server + "/automata/module/1")
     error = page.locator("#tab-content .tp-error")
     expect(error).to_be_visible()
     expect(error).to_have_attribute("role", "alert")

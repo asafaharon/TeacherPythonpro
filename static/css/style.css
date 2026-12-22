@@ -708,6 +708,9 @@ pre code{direction:ltr; text-align:left; background:none; border:0; padding:0; c
 .tp-nfa-box textarea{width:100%; min-height:5.5em; resize:vertical;}
 .tp-nfa-h3{font-size:var(--fs-base); font-weight:700; margin:0 0 var(--sp-2);}
 .tp-graph--lab{height:340px;}
+.tp-nfa-warn{margin-top:var(--sp-2); padding:var(--sp-3); border-radius:var(--radius); background:var(--danger-soft); color:var(--danger-text); border:1px solid color-mix(in srgb, var(--danger) 40%, transparent);}
+.tp-nfa-warn__title{font-weight:700; margin:0 0 4px;}
+.tp-nfa-warn ul{margin:0; padding-inline-start:1.2em;}
 .tp-nfa-note{font-size:var(--fs-sm); margin:var(--sp-2) 0 0;}
 .tp-nfa-active{font-weight:700; text-align:start; min-height:1.5em;}
 .tp-nfa-steps tr.is-current td{background:var(--graph-highlight); color:var(--graph-highlight-text); font-weight:700;}

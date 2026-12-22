@@ -4,9 +4,10 @@ NFA from a Hebrew description (the optional AI part of the NFA lab, POST /nfa/ge
 The model's answer is never shown as is: it must be JSON, and the automaton must pass
 services/nfa_lab.validate_nfa (states, alphabet, start/accepting states, every target a
 declared state, "ε" only as a move). Anything else becomes NfaLabError with a Hebrew
-message. When the model also lists example words, the NFA is run on them and every
-disagreement is returned as a warning (the NFA is still shown: the student is meant to
-check and fix it in the editor).
+message. A valid NFA is then checked for structural problems (nfa_lab.structure_problems:
+no accepting state, unreachable states, dead states, unused symbols), and run on the example
+words the model listed. Every problem is returned as a warning and verified is False; the
+NFA is still loaded into the editor, and the page says it needs checking.
 
 Model: chat_completion(client, "ai_chat") – the gpt-4o-mini entry of
 services/models_config.py, used here without adding a new entry to that file.
@@ -17,7 +18,7 @@ from typing import Any, Dict, List
 
 from services.ai_errors import chat_completion
 from services.dfa_check import EPSILON, accepts
-from services.nfa_lab import MAX_ALPHABET, MAX_STATES, NfaLabError, validate_nfa
+from services.nfa_lab import MAX_ALPHABET, MAX_STATES, NfaLabError, structure_problems, validate_nfa
 from services.openai_client import make_openai_client
 
 logger = logging.getLogger(__name__)
@@ -122,7 +123,11 @@ def parse_model_answer(content: Any) -> Dict[str, Any]:
         detail = str(exc).rstrip(".")
         raise NfaLabError(f"ה-AI החזיר אוטומט לא תקין: {detail}. אפשר לנסות שוב, או לבנות את ה-NFA בעורך.") from exc
     explanation = raw.get("explanation") if isinstance(raw.get("explanation"), str) else ""
-    return {"automaton": nfa, "explanation": explanation.strip()[:600], "warnings": check_examples(nfa, raw)}
+    # structural problems first, then the model's own example words that the NFA gets wrong;
+    # with any warning the page says "created, but needs checking" instead of success
+    warnings = structure_problems(nfa) + check_examples(nfa, raw)
+    return {"automaton": nfa, "explanation": explanation.strip()[:600], "warnings": warnings,
+            "verified": not warnings}
 
 
 async def generate_nfa(description: Any) -> Dict[str, Any]:

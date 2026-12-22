@@ -21,6 +21,8 @@ PALINDROME_HINTS = ("פלינדרום", "wwr", "ww^r")
 XSS_HINT = "xss"
 INVALID_NFA_HINT = "e2e-invalid-nfa"    # the NFA lab gets an automaton that fails validation
 NOT_JSON_HINT = "e2e-not-json"          # the NFA lab gets text that is not JSON
+TM_LOOPS_HINT = "e2e-tm-loops"          # the TM lab gets a machine that never halts on a non-empty word
+NFA_ORPHAN_HINT = "e2e-nfa-orphan"      # the NFA lab gets a valid NFA with an unreachable state
 MODEL_MISSING_HINT = "e2e-model-missing"  # any call whose prompt contains it fails like a retired model
 
 XSS_ANSWER = (
@@ -64,6 +66,18 @@ ENDS_01_NFA = {
 }
 
 INVALID_NFA = dict(ENDS_01_NFA, transitions={"s": {"0": ["nowhere"]}})
+ORPHAN_NFA = dict(ENDS_01_NFA, states=["s", "p", "q", "r", "orphan"])
+
+# "even number of a" done wrong: on a it toggles q0 <-> q1 without moving the head, forever
+LOOPING_TM = {
+    "type": "TM", "states": ["q0", "q1", "qa", "qr"], "input_alphabet": ["a"], "tape_alphabet": ["a", "_"],
+    "blank": "_", "start_state": "q0", "accept_states": ["qa"], "reject_states": ["qr"],
+    "transitions": [{"from": "q0", "read": "a", "to": "q1", "write": "a", "move": "S"},
+                    {"from": "q1", "read": "a", "to": "q0", "write": "a", "move": "S"},
+                    {"from": "q0", "read": "_", "to": "qa", "write": "_", "move": "S"}],
+    "explanation_he": "מספר זוגי של a.",
+    "examples": {"accepted": ["", "aa"], "rejected": ["a"]},
+}
 
 
 def _pda(transitions, explanation):
@@ -124,6 +138,8 @@ def respond(messages) -> str:
             return "סליחה, הנה האוטומט: s -> p"
         if INVALID_NFA_HINT in desc:
             return json.dumps(INVALID_NFA, ensure_ascii=False)
+        if NFA_ORPHAN_HINT in desc:
+            return json.dumps(ORPHAN_NFA, ensure_ascii=False)
         if any(h in desc for h in NON_REGULAR_HINTS):
             return json.dumps({"is_regular": False, "reason": "צריך לספור בלי חסם."}, ensure_ascii=False)
         return json.dumps(ENDS_01_NFA, ensure_ascii=False)
@@ -134,6 +150,8 @@ def respond(messages) -> str:
 
     if "turing machines" in low:
         desc = user.lower()
+        if TM_LOOPS_HINT in desc:
+            return json.dumps(LOOPING_TM, ensure_ascii=False)
         lang_id = "anbncn" if "c^n" in desc else "anbn" if "b^n" in desc else "astar"
         lang = get_language(lang_id)
         spec = copy.deepcopy(lang.spec)

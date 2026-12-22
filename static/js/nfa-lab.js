@@ -68,9 +68,11 @@
 
   /** Status line after an NFA was generated: explanation, and the model's own examples it gets wrong. */
   function aiMessage(data) {
-    const warnings = (data.warnings || []).length
-      ? ` ⚠️ שימו לב: ${data.warnings.join(' ')}` : '';
-    return `✔ נוצר NFA ונטען לעורך. ${data.explanation || ''}${warnings} בדקו אותו: ה-AI יכול לטעות.`.replace(/\s+/g, ' ');
+    // never claim success when the server's checks found problems (they are listed in #aiWarnings)
+    if ((data.warnings || []).length || data.verified === false) {
+      return `⚠️ נוצר NFA ונטען לעורך, אבל הוא דורש בדיקה: הבדיקה מצאה בעיות (ראו למטה). ${data.explanation || ''}`.replace(/\s+/g, ' ').trim();
+    }
+    return `✔ נוצר NFA ונטען לעורך. ${data.explanation || ''} הוא עבר את הבדיקות, אבל ה-AI יכול לטעות: בדקו אותו גם בעצמכם.`.replace(/\s+/g, ' ');
   }
 
   /** Message from a JSON answer or a failed request. */
@@ -117,6 +119,8 @@
     const dfaGraphBox = $('dfaGraph');
     const dfaFigure = $('dfaFigure');
 
+    // empty field or "ε" = the empty word (word-input.js)
+    const readWord = () => (root.WordInput ? root.WordInput.normalizeWord(wordInput.value) : wordInput.value.trim());
     let automaton = null;     // what the editor holds now (sent to the server as is)
     let alphabet = ['0', '1'];
     let run = null;           // the server's run for the current word
@@ -180,12 +184,21 @@
       drawNfa();
     }
 
-    function load(a, message) {
+    /** Load a new machine. A new machine never inherits the old word, run or verdict. */
+    function load(a, message, { clearWord = true } = {}) {
       alphabet = [...a.alphabet];
       alphabetInput.value = alphabet.join(', ');
       showError(automatonError, '');
-      mountEditor(a);
+      if (clearWord) wordInput.value = '';
+      mountEditor(a);  // the editor reports the change -> stale() clears run, verdict and subset table
       runStatus.textContent = message || '';
+    }
+
+    function showAiWarnings(warnings) {
+      const box = $('aiWarnings');
+      if (!box) return;
+      $('aiWarningsList').replaceChildren(...(warnings || []).map(w => el('li', { text: w })));
+      box.hidden = !(warnings || []).length;
     }
 
     // ---- 1. the automaton ----
@@ -194,7 +207,7 @@
     }
     $('loadPreset').addEventListener('click', () => {
       const p = presets.find(x => x.id === presetSelect.value);
-      if (p) load(p.automaton, `נטענה הדוגמה: ${p.label}.`);
+      if (p) { showAiWarnings([]); load(p.automaton, `נטענה הדוגמה: ${p.label}.`); }
     });
     $('applyAlphabet').addEventListener('click', () => {
       const next = parseAlphabet(alphabetInput.value);
@@ -216,6 +229,7 @@
         const description = $('description').value.trim();
         if (!description) { aiStatus.textContent = 'כתבו קודם תיאור של שפה.'; return; }
         aiButton.disabled = true;
+        showAiWarnings([]);
         aiStatus.className = 'tp-sim-status is-pending';
         aiStatus.textContent = '⏳ בונה NFA…';
         let res;
@@ -231,8 +245,10 @@
           return;
         }
         load(res.data.automaton);
-        aiStatus.className = 'tp-sim-status is-ok';
+        const needsCheck = (res.data.warnings || []).length > 0 || res.data.verified === false;
+        aiStatus.className = needsCheck ? 'tp-sim-status is-error' : 'tp-sim-status is-ok';
         aiStatus.textContent = aiMessage(res.data);
+        showAiWarnings(res.data.warnings);
       });
     }
 
@@ -260,7 +276,7 @@
     }
 
     async function ensureRun() {
-      const word = wordInput.value.trim();
+      const word = readWord();
       if (run && run.word === word) return true;
       if (!automaton) return false;
       const res = await postJson('/nfa/simulate', { automaton: Object.assign({ alphabet }, automaton), word });
@@ -279,7 +295,7 @@
     }
 
     $('stepBtn').addEventListener('click', () => safely(async () => {
-      const fresh = !(run && run.word === wordInput.value.trim());
+      const fresh = !(run && run.word === readWord());
       if (!(await ensureRun())) return;
       if (!fresh && !runView(run, position).done) position += 1;
       showPosition();
@@ -363,7 +379,7 @@
     const first = presets.find(p => p.id === wanted) || presets[0];
     if (first) {
       presetSelect.value = first.id;
-      load(first.automaton, wanted && first.id === wanted ? `נטענה הדוגמה: ${first.label}.` : '');
+      load(first.automaton, wanted && first.id === wanted ? `נטענה הדוגמה: ${first.label}.` : '', { clearWord: false });
     } else {
       mountEditor(null);
     }

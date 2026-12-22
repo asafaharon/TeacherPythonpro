@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>🧠 מכונת טיורינג – שפה טבעית → ויזואליזציה</title>
   <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="/static/js/word-input.js"></script>
   <style>
     body { font-family: var(--font-sans); }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
@@ -68,7 +69,11 @@
         <div id="modelStatus" class="text-sm text-gray-700 mt-1">לא נוצר מודל עדיין.</div>
         <div id="modelExplain" class="text-sm text-gray-700 mt-2"></div>
         <div id="exampleWords" class="hidden mt-2 text-sm"></div>
-        <div id="errorBox" class="text-sm text-red-700 font-semibold mt-2"></div>
+        <div id="genCheck" class="hidden mt-2 bg-yellow-50 border border-yellow-300 rounded-2xl p-3 text-yellow-900 text-sm" role="alert">
+          <p class="font-semibold">⚠️ המכונה נוצרה, אבל צריך לבדוק אותה. מה שנמצא בבדיקה על מילות הדוגמה:</p>
+          <ul id="genWarnings" class="list-disc pr-6 mt-1 space-y-1"></ul>
+        </div>
+        <div id="errorBox" class="text-sm text-red-700 font-semibold mt-2" role="status" aria-live="polite"></div>
       </div>
 
       <details class="mt-3 bg-white border border-indigo-100 rounded-2xl p-3">
@@ -81,7 +86,7 @@
     <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
       <h2 class="font-bold text-indigo-800 mb-2">2) בדיקת קלט + סימולציה</h2>
 
-      <label class="block text-sm font-semibold text-indigo-800 mb-1">מחרוזת לבדיקה</label>
+      <label for="inputStr" class="block text-sm font-semibold text-indigo-800 mb-1">מחרוזת לבדיקה (שדה ריק או ε = המילה הריקה)</label>
       <input id="inputStr" class="w-full px-3 py-2 rounded-xl border border-gray-300"
              placeholder="לדוגמה: aabbcc" />
 
@@ -139,6 +144,7 @@
     <p class="text-xs text-gray-500 mt-2">המסגרת הכתומה היא הראש. מוצג חלון סביב הראש (window_radius).</p>
   </section>
 </main>
+  {% include "_footer.html" %}
 
 <script>
   const langDesc = document.getElementById('langDesc');
@@ -167,10 +173,38 @@
   const curStatus = document.getElementById('curStatus');
   const lastTransition = document.getElementById('lastTransition');
   const traceBox = document.getElementById('traceBox');
+  const genCheck = document.getElementById('genCheck');
+  const genWarnings = document.getElementById('genWarnings');
 
   let tmSpec = null;    // hidden from user
   let config = null;
   let running = false;
+  // The run belongs to one input: configInput is the (normalized) input it was started from,
+  // halted says the run ended. A new input, example or machine always starts a fresh run,
+  // so an old tape can never produce a verdict for the new input.
+  let configInput = null;
+  let halted = false;
+
+  const currentInput = () => WordInput.normalizeWord(inputStr.value);
+  const stepCap = () => Math.min(5000, Math.max(1, parseInt(maxSteps.value || "600", 10) || 600));
+
+  function notHaltedMessage(cap) {
+    return `⏹ המכונה לא עצרה תוך ${cap} צעדים על הקלט הזה. ייתכן שהיא לא עוצרת לעולם – בדקו את המעברים.`;
+  }
+
+  /** Forget the current run (tape, head, state, verdict, trace). The next Step/Run starts from the input. */
+  function invalidateRun() {
+    running = false;
+    config = null;
+    configInput = null;
+    halted = false;
+    traceBox.textContent = "";
+    lastTransition.textContent = "";
+    curState.textContent = "";
+    curHead.textContent = "";
+    curStep.textContent = "";
+    setStatus("", "text-gray-700");
+  }
 
   function setStatus(text, cls) {
     curStatus.textContent = text;
@@ -209,6 +243,8 @@
   }
 
   async function generateTM() {
+    invalidateRun();
+    genCheck.classList.add('hidden');
     showError("");
     modelExplain.textContent = "";
     specPreview.textContent = "";
@@ -244,7 +280,7 @@
 
     tmSpec = res.spec;
     exampleWords.classList.add('hidden');
-    setModelStatus("מודל נוצר בהצלחה ✅", true);
+    showGenerationCheck(res);
     if (res.explanation_he) modelExplain.textContent = res.explanation_he;
 
     // Dev preview (collapsed)
@@ -254,10 +290,27 @@
     await initRun();
   }
 
+  /** After AI generation: the machine was created, but say it is verified only if its own examples passed. */
+  function showGenerationCheck(res) {
+    const warnings = Array.isArray(res.warnings) ? res.warnings : [];
+    genWarnings.replaceChildren(...warnings.map(w => {
+      const li = document.createElement('li');
+      li.textContent = w;
+      return li;
+    }));
+    genCheck.classList.toggle('hidden', !warnings.length);
+    if (res.verified && !warnings.length) {
+      setModelStatus("נוצרה מכונה. היא עברה את מילות הדוגמה שלה, אבל זו לא הוכחה – בדקו גם מילים משלכם.", true);
+    } else {
+      setModelStatus("⚠️ נוצרה מכונה, אבל היא דורשת בדיקה: הבדיקה לא אישרה אותה.", false);
+    }
+  }
+
   async function initRun() {
     showError("");
     traceBox.textContent = "";
     lastTransition.textContent = "";
+    halted = false;
 
     if (!tmSpec) {
       showError("קודם צריך ליצור מכונת טיורינג מהתיאור.");
@@ -270,7 +323,7 @@
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
         spec: tmSpec,
-        input_str: inputStr.value || "",
+        input_str: currentInput(),  // empty or "ε" = the empty word
         window_radius: r
       })
     }).then(r => r.json());
@@ -282,6 +335,7 @@
     }
 
     config = res.config;
+    configInput = currentInput();
     curState.textContent = config.state;
     curHead.textContent = config.head;
     curStep.textContent = config.step;
@@ -294,7 +348,7 @@
       showError("קודם צריך ליצור מכונת טיורינג מהתיאור.");
       return;
     }
-    if (!config) {
+    if (!config || configInput !== currentInput()) {
       await initRun();
       if (!config) return;
     }
@@ -334,6 +388,7 @@
     traceBox.textContent += `step ${curStep.textContent}: state=${curState.textContent} head=${curHead.textContent} reason=${res.reason}\n`;
 
     if (res.halted) {
+      halted = true;
       if (res.accepted === true) setStatus("ACCEPT ✅", "text-green-700");
       else setStatus("REJECT ❌", "text-red-700");
       running = false;
@@ -342,10 +397,44 @@
     }
   }
 
+  /** A fresh run is first checked on the server with the step cap, so a machine that never halts
+   *  gets a clear message at once instead of "Running…" until Stop. */
+  async function machineHalts(cap) {
+    try {
+      const res = await fetch('/tm/run', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ spec: tmSpec, input_str: currentInput(), max_steps: cap, window_radius: 3 })
+      }).then(r => r.json());
+      return !res.ok || res.halted;  // an error is reported by the steps themselves
+    } catch (e) {
+      return true;
+    }
+  }
+
   async function doRun() {
     if (running) return;
+    if (!tmSpec) {
+      showError("קודם צריך ליצור מכונת טיורינג מהתיאור.");
+      return;
+    }
     running = true;
     showError("");
+
+    // Run always answers for the input in the field: a finished or stale run starts over
+    if (!config || halted || configInput !== currentInput()) {
+      await initRun();
+      if (!config) { running = false; return; }
+    }
+    if (config.step === 0) {
+      const cap = stepCap();
+      if (!(await machineHalts(cap))) {
+        running = false;
+        setStatus("לא עצרה ⏹", "text-gray-700");
+        showError(notHaltedMessage(cap));
+        return;
+      }
+    }
 
     while (running) {
       await doStep();
@@ -356,11 +445,12 @@
         running = false;
       }
 
-      // soft max steps protection client-side (optional)
-      const ms = parseInt(maxSteps.value || "600", 10);
+      // step cap on the client too (a run continued after manual steps is not pre-checked)
+      const ms = stepCap();
       if (parseInt(curStep.textContent || "0", 10) >= ms && running) {
         running = false;
-        setStatus("Stopped (max steps)", "text-gray-700");
+        setStatus("לא עצרה ⏹", "text-gray-700");
+        showError(notHaltedMessage(ms));
       }
     }
   }
@@ -405,8 +495,8 @@
         chip.textContent = w === "" ? "ε" : w;
         chip.title = "לחץ כדי לבדוק את המילה";
         chip.addEventListener('click', async () => {
-          running = false;
           inputStr.value = w;
+          invalidateRun();
           await initRun();
         });
         row.appendChild(chip);
@@ -420,7 +510,8 @@
     const id = exampleSelect.value;
     if (!id) return;
     showError("");
-    running = false;
+    invalidateRun();
+    genCheck.classList.add('hidden');
     const res = await fetch(`/tm/languages/${encodeURIComponent(id)}`).then(r => r.json());
     if (!res.ok) {
       showError(res.message || "לא ניתן לטעון את הדוגמה");
@@ -448,6 +539,9 @@
     running = false;
     await initRun();
   });
+
+  // a new input means a new run: never reuse the tape of the previous input
+  inputStr.addEventListener('input', invalidateRun);
 
   stepBtn.addEventListener('click', async () => {
     running = false;

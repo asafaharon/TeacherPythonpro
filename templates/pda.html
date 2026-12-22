@@ -8,6 +8,7 @@
   <!-- Cytoscape (Tailwind: static/css/tailwind.css, built by tools/tailwind) -->
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
   <script src="/static/js/ai-format.js"></script>
+  <script src="/static/js/word-input.js"></script>
   <link rel="stylesheet" href="/static/css/style.css" />
 
   <style>
@@ -291,8 +292,8 @@
           </p>
 
           <form id="simulateForm" class="flex flex-col md:flex-row gap-4 items-center">
-            <input id="wordInput" type="text" required
-                   placeholder="לדוגמה: aaabbb"
+            <input id="wordInput" type="text" aria-label="מחרוזת לסימולציה"
+                   placeholder="לדוגמה: aaabbb. שדה ריק או ε = המילה הריקה"
                    class="flex-1 w-full md:w-auto rounded-xl border border-gray-300 px-4 py-2 focus:ring-2 focus:ring-indigo-400 focus:outline-none">
             <button type="submit"
                     class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2 rounded-xl shadow">
@@ -368,6 +369,7 @@
 
     </section>
   </main>
+  {% include "_footer.html" %}
 
   <script>
     // ===== DOM refs =====
@@ -417,8 +419,9 @@
     }
 
     function getWordForTreeOrSimulation() {
-      const treeWord = (treeWordInput?.value || '').trim();
-      const simWord = (wordInput?.value || '').trim();
+      // the two fields are synced; empty or "ε" = the empty word (word-input.js)
+      const treeWord = WordInput.normalizeWord(treeWordInput?.value);
+      const simWord = WordInput.normalizeWord(wordInput?.value);
       return treeWord || simWord;
     }
 
@@ -853,11 +856,7 @@
         return;
       }
 
-      const word = wordInput.value.trim();
-      if (!word) {
-        alert("אנא הזן מחרוזת לבדיקה.");
-        return;
-      }
+      const word = WordInput.normalizeWord(wordInput.value);  // "" = the empty word, a valid input
 
       simulateResult.textContent = "⏳ מריץ סימולציה...";
       traceOutput.textContent = "";
@@ -972,11 +971,7 @@
       // show tree tab + autofocus
       setActiveTab('tree-tab', { focusTreeInput: true });
 
-      const word = getWordForTreeOrSimulation();
-      if (!word) {
-        alert("אנא הזן מחרוזת לבדיקה (בשדה של עץ החישוב או בשדה הסימולציה).");
-        return;
-      }
+      const word = getWordForTreeOrSimulation();  // "" = the empty word, a valid input
 
       treeResult.textContent = "⏳ בונה עץ חישוב...";
       treeResult.className = "text-center font-bold mb-3 text-indigo-700";
@@ -1176,11 +1171,7 @@
 
       setActiveTab('tree-tab', { focusTreeInput: true });
 
-      const word = getWordForTreeOrSimulation();
-      if (!word) {
-        alert("אנא הזן מחרוזת לבדיקה (בשדה של עץ החישוב או בשדה הסימולציה).");
-        return;
-      }
+      const word = getWordForTreeOrSimulation();  // "" = the empty word, a valid input
 
       try {
         const post = (url) => fetch(url, {

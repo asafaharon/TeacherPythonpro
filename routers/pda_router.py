@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request, Form
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.templating import Jinja2Templates
+from services.templating import make_templates
 from pathlib import Path
 from pydantic import BaseModel
 from typing import Any, Dict
@@ -15,7 +15,7 @@ from services.pda_simulator import run_pda_first_choice
 logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates = make_templates()
 
 router = APIRouter()
 

@@ -6,13 +6,14 @@ from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.templating import Jinja2Templates
+from services.templating import make_templates
 from pydantic import BaseModel, Field
 
 from services.ai_errors import AIServiceError, ai_error_response
 from services.rate_limit import LIMIT_MESSAGE, request_limited
 from services.tm_language_library import get_language, list_languages
 from services.tm_service import generate_tm_from_nl
+from services.tm_checks import check_tm_examples
 from services.tm_simulator import (
     init_config,
     snapshot_window,
@@ -27,7 +28,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # חייב להיקרא router כדי שה-import ב-main.py יעבוד
 router = APIRouter(prefix="/tm", tags=["TM"])
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates = make_templates()
 
 
 class GenerateRequest(BaseModel):
@@ -106,13 +107,16 @@ async def tm_generate(payload: GenerateRequest, request: Request):
         if spec.get("type") == "none":
             return {"ok": False, "type": "none", "message": spec.get("explanation_he", "לא ניתן לייצר TM"), "raw": spec}
 
-        # success
+        # created, but not presented as verified: run it on its own example words first
+        check = check_tm_examples(spec)
         return {
             "ok": True,
             "type": "TM",
             "spec": spec,
             "explanation_he": spec.get("explanation_he", ""),
             "examples": spec.get("examples", {}),
+            "verified": check["verified"],
+            "warnings": check["warnings"],
         }
 
     except AIServiceError as exc:

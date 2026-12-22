@@ -8,6 +8,7 @@
   <!-- Cytoscape (Tailwind: static/css/tailwind.css, built by tools/tailwind) -->
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
   <script src="/static/js/automaton-graph.js"></script>
+  <script src="/static/js/word-input.js"></script>
 
   <link rel="stylesheet" href="/static/css/style.css">
 
@@ -148,7 +149,7 @@
       <h3 class="text-xl font-semibold mb-3 text-indigo-800">🔍 סימולציה על האוטומט</h3>
 
       <div class="flex flex-col md:flex-row items-stretch md:items-center gap-4 mb-4">
-        <input id="simInput" placeholder="הכנס מילה לסימולציה (לדוגמה: aaab)"
+        <input id="simInput" placeholder="מילה לסימולציה (לדוגמה: aaab). שדה ריק או ε = המילה הריקה" aria-label="מילה לסימולציה"
           class="flex-grow p-3 border rounded-xl shadow-inner text-lg bg-white" />
 
         <button type="button" onclick="simulateFast()"
@@ -170,8 +171,8 @@
       <p class="mb-2"><strong>🧩 הסבר:</strong><br><span id="explanationText"></span></p>
       <p class="mt-4 mb-2"><strong>⚙️ היגיון פנימי:</strong><br><span id="logicText"></span></p>
       <p class="mt-4 mb-2"><strong>🔍 מקור:</strong> <span id="sourceText" class="font-semibold text-indigo-700"></span></p>
-      <p class="mt-2"><strong>🎯 דיוק:</strong> <span id="accuracyText" class="font-semibold text-green-800"></span>%</p>
-      <p class="mt-2"><strong>📶 רמת אמינות:</strong> <span id="statusText" class="font-semibold"></span></p>
+      <p class="mt-2"><strong>📶 בדיקה מול מילות דוגמה:</strong> <span id="statusText" class="font-semibold"></span></p>
+      <p id="checkNote" class="mt-2">⚠️ האוטומט נבדק רק על כמה מילות דוגמה, ולכן זו לא הוכחה שהוא נכון. כדאי לבדוק אותו בסימולציה גם על מילים משלכם, כולל המילה הריקה.</p>
     </div>
 
     <!-- אזהרות מהשרת: דוגמאות מה-SPEC שהאוטומט טועה בהן, והערת אמינות נמוכה -->
@@ -184,6 +185,7 @@
   </section>
 
 </main>
+  {% include "_footer.html" %}
 
 <!-- -------------------------------------------------------------------------------- -->
 <!--                               JAVASCRIPT                                         -->
@@ -266,7 +268,6 @@ resultEl.classList.remove("hidden");
 document.getElementById("explanationText").textContent = data.explanation || "";
 document.getElementById("logicText").textContent = data.logic || "";
 document.getElementById("sourceText").textContent = data.source || "";
-document.getElementById("accuracyText").textContent = data.accuracy || "";
 
 renderQuality(data);
 drawAutomaton(data);
@@ -283,9 +284,9 @@ drawAutomaton(data);
         אזהרות ורמת אמינות
   ------------------------------ */
   const STATUS_LABELS = {
-    high_confidence: "גבוהה ✅",
-    approximate: "בינונית – יש טעויות בחלק מהדוגמאות",
-    low_confidence: "נמוכה ⚠️",
+    high_confidence: "כמעט כל מילות הדוגמה עברו",
+    approximate: "יש טעויות בחלק ממילות הדוגמה",
+    low_confidence: "יש טעויות ברבות ממילות הדוגמה ⚠️",
   };
 
   function describeWarning(w) {
@@ -340,16 +341,13 @@ drawAutomaton(data);
     clearInterval(stepInterval);
     clearHighlights();
 
-    const word = document.getElementById("simInput").value.trim();
+    // empty field or "ε" = the empty word: the verdict is whether the start state accepts
+    const word = WordInput.normalizeWord(document.getElementById("simInput").value);
     console.log("[DFA] simulateFast - word:", word);
 
-    if (!word) {
-      document.getElementById("trace").textContent = "לא הוזנה מילה לסימולציה.";
-      return;
-    }
 
     let state = currentDFA.start_state;
-    let trace = `Start at: ${state}\n`;
+    let trace = `מילה: ${WordInput.showWord(word)}\nStart at: ${state}\n`;
 
     cy.$id(state).addClass("highlight");
 
@@ -390,17 +388,14 @@ drawAutomaton(data);
     clearHighlights();
     clearInterval(stepInterval);
 
-    const word = document.getElementById("simInput").value.trim();
+    // empty field or "ε" = the empty word: the verdict is whether the start state accepts
+    const word = WordInput.normalizeWord(document.getElementById("simInput").value);
     console.log("[DFA] simulateStepByStep - word:", word);
 
-    if (!word) {
-      document.getElementById("trace").textContent = "לא הוזנה מילה לסימולציה.";
-      return;
-    }
 
     let state = currentDFA.start_state;
     let index = 0;
-    let trace = `Start at: ${state}\n`;
+    let trace = `מילה: ${WordInput.showWord(word)}\nStart at: ${state}\n`;
 
     cy.$id(state).addClass("highlight");
     document.getElementById("trace").textContent = trace;

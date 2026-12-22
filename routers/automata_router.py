@@ -2,15 +2,16 @@
 from pathlib import Path
 from typing import Any, Dict
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.templating import Jinja2Templates
+from services.templating import make_templates
 from pydantic import BaseModel, Field
 
 from services.dfa_check import DfaCheckError, check_exercise
+from services.not_found import content_exists
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates = make_templates()
 
 router = APIRouter(prefix="/automata", tags=["Automata track"])
 
@@ -32,8 +33,10 @@ async def automata_exercises(request: Request):
 
 
 @router.get("/module/{module_id}", response_class=HTMLResponse)
-async def automata_module_page(request: Request, module_id: int):
-    return templates.TemplateResponse(request, "module.html", {"module_id": module_id, "track": "automata"})
+async def automata_module_page(request: Request, module_id: str):
+    if not content_exists("automata", module_id):
+        raise HTTPException(status_code=404, detail=f"אין יחידה מספר {module_id} במסלול האוטומטים.")
+    return templates.TemplateResponse(request, "module.html", {"module_id": int(module_id), "track": "automata"})
 
 
 @router.post("/check")

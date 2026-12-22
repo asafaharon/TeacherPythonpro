@@ -7,7 +7,7 @@ from typing import Any, Dict
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.templating import Jinja2Templates
+from services.templating import make_templates
 from pydantic import BaseModel, Field
 
 from services.rate_limit import LIMIT_MESSAGE, request_limited
@@ -17,7 +17,7 @@ from services.nfa_ai_service import generate_nfa
 from services.nfa_lab import PRESETS, NfaLabError, simulate, subset_construction, validate_nfa
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates = make_templates()
 
 router = APIRouter(prefix="/nfa", tags=["NFA lab"])
 

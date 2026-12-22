@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Request, Form
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.templating import Jinja2Templates
+from services.templating import make_templates
 from services.ai_errors import AIServiceError, ai_error_response
 from services.automaton_service import generate_automaton_html
 from services.rate_limit import LIMIT_MESSAGE, request_limited
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates = make_templates()
 
 router = APIRouter()
 

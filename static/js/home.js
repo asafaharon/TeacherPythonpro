@@ -62,7 +62,9 @@
     } catch (e) { /* the card still links to the modules */ }
     try {
       const units = await getJson('/static/content/automata/index.json');
-      automata.querySelector('.tp-track-count').textContent = `${units.length} יחידות לימוד · 3 מעבדות`;
+      // the lab count follows the lab links listed on the card (DFA, NFA, PDA, TM), so it cannot go stale
+      const labs = automata.querySelectorAll('.tp-track__labs li').length;
+      automata.querySelector('.tp-track-count').textContent = `${units.length} יחידות לימוד · ${labs} מעבדות`;
       const touched = units.filter(u => progress.isVisited(`automata-${u.id}`) || progress.solvedWithPrefix(`a${u.id}-`));
       if (touched.length) {
         const withIds = await Promise.all(units.map(async (u) => {

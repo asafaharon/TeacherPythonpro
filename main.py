@@ -11,6 +11,11 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 
 app = FastAPI()
+
+# page requests for an unknown URL get the Hebrew not-found page; API calls keep JSON (services/not_found.py)
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from services.not_found import handle_http_exception
+app.add_exception_handler(StarletteHTTPException, handle_http_exception)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 # ====================================================

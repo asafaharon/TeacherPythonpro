@@ -20,8 +20,11 @@ def test_dfa_generate_and_simulate(page, server, console_errors):
     expect(page.locator("#result")).to_be_visible()
     expect(page.locator("#cy canvas").first).to_be_attached()
     expect(page.locator("#explanationText")).to_have_text("האוטומט מקבל מילים שמסתיימות ב-1.")
-    expect(page.locator("#accuracyText")).to_have_text("100")
-    expect(page.locator("#statusText")).to_contain_text("גבוהה")
+    # no unverifiable accuracy percentage; the page says the result must be checked
+    expect(page.locator("#accuracyText")).to_have_count(0)
+    expect(page.locator("#result")).not_to_contain_text("דיוק")
+    expect(page.locator("#statusText")).to_have_text("כמעט כל מילות הדוגמה עברו")
+    expect(page.locator("#checkNote")).to_contain_text("זו לא הוכחה")
     expect(page.locator("#qualityBox")).to_be_hidden()  # no warnings at 100%
 
     page.locator("#simInput").fill("1011")
@@ -130,7 +133,9 @@ def test_tm_generate_step_run_stop(page, server, console_errors):
     page.goto(server + "/tm")
     page.locator("#langDesc").fill("a^n b^n c^n")
     page.locator("#generateBtn").click()
-    expect(page.locator("#modelStatus")).to_contain_text("מודל נוצר בהצלחה")
+    # created and checked on its own example words, but never called "verified" as a proof
+    expect(page.locator("#modelStatus")).to_contain_text("נוצרה מכונה. היא עברה את מילות הדוגמה שלה")
+    expect(page.locator("#genCheck")).to_be_hidden()
     set_delay_zero(page)
 
     page.locator("#inputStr").fill("aabbcc")

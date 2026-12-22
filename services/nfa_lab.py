@@ -188,3 +188,46 @@ def preset(preset_id: str) -> Dict[str, Any]:
         if p["id"] == preset_id:
             return p
     raise LookupError("אין דוגמה מוכנה בשם הזה.")
+
+
+def structure_problems(nfa: Dict[str, Any]) -> List[str]:
+    """
+    Structural problems of a (valid) NFA, in Hebrew. Used for AI-generated machines, which
+    must not be shown as working when one of these holds:
+      - no accepting state (the language is empty),
+      - states that cannot be reached from the start state (orphans),
+      - reachable states from which no accepting state can be reached (every run there dies),
+      - alphabet symbols that no transition reads at all.
+    A state without a move on some symbol is NOT reported: in an NFA that is normal (the run dies).
+    """
+    problems: List[str] = []
+    states, accept = nfa["states"], set(nfa["accept_states"])
+    edges = [(s, sym, t) for s, row in nfa["transitions"].items() for sym, ts in row.items() for t in ts]
+    if not accept:
+        problems.append("אין אף מצב מקבל, ולכן ה-NFA לא מקבל אף מילה.")
+
+    def reach(starts, forward=True):
+        seen, stack = set(starts), list(starts)
+        while stack:
+            cur = stack.pop()
+            for s, _, t in edges:
+                a, b = (s, t) if forward else (t, s)
+                if a == cur and b not in seen:
+                    seen.add(b)
+                    stack.append(b)
+        return seen
+
+    reachable = reach([nfa["start_state"]])
+    orphans = [s for s in states if s not in reachable]
+    if orphans:
+        problems.append(f"אי אפשר להגיע ממצב ההתחלה למצבים: {', '.join(orphans)}.")
+    if accept:
+        alive = reach(accept, forward=False)
+        dead = [s for s in states if s in reachable and s not in alive]
+        if dead:
+            problems.append(f"מהמצבים {', '.join(dead)} אי אפשר להגיע למצב מקבל, ולכן כל ריצה שמגיעה אליהם נכשלת.")
+    used = {sym for _, sym, _ in edges}
+    unused = [a for a in nfa["alphabet"] if a not in used]
+    if unused:
+        problems.append(f"אף מעבר לא קורא את התו {', '.join(unused)}, ולכן כל מילה שיש בה את התו הזה נדחית.")
+    return problems

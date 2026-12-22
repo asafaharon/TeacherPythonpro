@@ -10,6 +10,7 @@
   <script src="/static/js/automaton-view.js"></script>
   <script src="/static/js/formula-dir.js"></script>
   <script src="/static/js/dfa-editor.js"></script>
+  <script src="/static/js/word-input.js"></script>
   <script src="/static/js/nfa-lab.js"></script>
 </head>
 <body class="tp-lab-page">
@@ -46,6 +47,10 @@
           <button id="aiButton" type="submit" class="tp-btn tp-btn--primary tp-btn--small">🪄 צור NFA</button>
         </div>
         <p id="aiStatus" class="tp-sim-status" aria-live="polite"></p>
+        <div id="aiWarnings" class="tp-nfa-warn" role="alert" hidden>
+          <p class="tp-nfa-warn__title">⚠️ ה-NFA נוצר, אבל צריך לבדוק ולתקן אותו לפני שסומכים עליו:</p>
+          <ul id="aiWarningsList"></ul>
+        </div>
         <p class="tp-muted tp-nfa-note">ה-AI יכול לטעות: ה-NFA נטען לעורך כדי שתבדקו ותתקנו. העורך, הריצה ובניית תת-הקבוצות עובדים גם בלי AI.</p>
       </form>
     </div>
@@ -75,7 +80,7 @@
       </ul>
     </figure>
 
-    <label for="wordInput">מילה להרצה</label>
+    <label for="wordInput">מילה להרצה (שדה ריק או ε = המילה הריקה)</label>
     <div class="tp-dfa-row">
       <input id="wordInput" class="tp-input" dir="ltr" value="1101" autocomplete="off" />
       <button id="stepBtn" type="button" class="tp-btn tp-btn--primary">▶ צעד</button>
@@ -116,6 +121,7 @@
     </figure>
   </section>
 </main>
+  {% include "_footer.html" %}
 
 <script type="application/json" id="nfaPresets">{{ presets | tojson }}</script>
 <script>
