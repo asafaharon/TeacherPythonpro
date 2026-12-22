@@ -86,7 +86,7 @@
       const counts = Graph.countElements(dfa);
       $('diagramCaption').textContent = `DFA עם ${counts.states} מצבים ו-${counts.transitions} מעברים מעל {${dfa.alphabet.join(',')}}. ` +
         `מצב התחלה: ${dfa.start_state}. מצבים מקבלים: ${(dfa.accept_states || []).join(', ') || 'אין'}. מעבר שחסר = בור.`;
-      if (canDraw) Graph.render(graphBox, dfa, { layout: 'ltr', showStart: true, padding: 30 });
+      if (canDraw) Graph.render(graphBox, dfa, { layout: 'ltr', showStart: true, padding: 30, merge: true, fitHeight: true });
     }
 
     // ---- manual: alphabet + the shared DFA table editor ----

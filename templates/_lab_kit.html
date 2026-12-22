@@ -48,7 +48,7 @@
   </section>
 {% endmacro %}
 
-{% macro diagram(number=2, extra_legend="", tall=false) %}
+{% macro diagram(number=2, epsilon=false, tall=false) %}
   <section class="tp-nfa-section" aria-labelledby="sec-diagram">
     <h2 id="sec-diagram" class="tp-section-title">{{ number }}. הדיאגרמה</h2>
     <p id="emptyState" class="lk-empty tp-muted">עוד אין מכונה. צרו אחת מתיאור, טענו דוגמה מוכנה או בנו אותה בעריכה הידנית.</p>
@@ -59,7 +59,7 @@
         <li><span class="tp-legend-mark tp-legend-mark--start" aria-hidden="true"></span>מצב התחלה (חץ נכנס)</li>
         <li><span class="tp-legend-mark tp-legend-mark--accept" aria-hidden="true"></span>מצב מקבל (טבעת ירוקה)</li>
         <li><span class="tp-legend-mark tp-legend-mark--current" aria-hidden="true"></span>מצב נוכחי בסימולציה (כתוב גם בטקסט)</li>
-        {% if extra_legend %}<li>{{ extra_legend }}</li>{% endif %}
+        {% if epsilon %}<li><span class="tp-legend-mark tp-legend-mark--epsilon" aria-hidden="true"></span>מעבר ε (קו מקווקו, בלי לקרוא תו)</li>{% endif %}
       </ul>
       {{ caller() if caller else "" }}
       <div id="exportBar"></div>

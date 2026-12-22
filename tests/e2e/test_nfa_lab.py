@@ -294,3 +294,60 @@ def test_unit2_quiz2_all_correct_with_explanations(page, server, console_errors)
     expect(page.locator("#quiz-result")).to_have_text("ענית נכון על 10 מתוך 10 שאלות.")
     expect(page.locator(".tp-explanation:visible")).to_have_count(10)
     assert console_errors == []
+
+
+# ---------------- queue 2: a readable diagram, clear ε moves, the subset construction next to its source ----------------
+
+def test_parallel_arrows_are_one_arrow_and_epsilon_is_dashed(page, server, console_errors):
+    open_lab(page, server, "?preset=eps-union")
+    info = page.evaluate("""() => { const g = document.getElementById('diagram').tpGraph, cy = g.cy;
+        const eps = cy.edges('.epsilon');
+        return {counts: g.counts(), arrows: g.arrows(), eps: eps.length, dashed: eps.first().style('line-style'),
+                loop: cy.$id('a0_a0_0|a0_a0_1').data('label'), height: document.getElementById('diagram').clientHeight}; }""")
+    assert info["counts"] == {"states": 5, "transitions": 9}  # every transition is still counted
+    assert info["arrows"] == 6 and info["loop"] == "0, 1"      # but parallel arrows are drawn once
+    assert info["eps"] == 2 and info["dashed"] == "dashed"
+    assert info["height"] < 340                                  # no tall empty box
+    expect(page.locator(".tp-graph-legend li", has_text="מעבר ε")).to_have_count(1)
+    assert console_errors == []
+
+
+def test_a_merged_arrow_lights_up_for_each_of_its_symbols(page, server, console_errors):
+    open_lab(page, server)  # ends with 01: p has one self-loop "0, 1"
+    page.locator("#nfa-word").fill("0")
+    page.locator("#runner .lk-end").click()
+    lit = page.evaluate("() => document.getElementById('diagram').tpGraph.cy.edges('.highlight').map(e => e.id()).sort()")
+    assert lit == ["p_p_0|p_p_1", "p_q_0"]
+    assert highlighted(page)["edges"] == ["p_p_0", "p_q_0"]
+    assert console_errors == []
+
+
+def test_the_dfa_is_shown_next_to_the_nfa_it_came_from(page, server, console_errors):
+    open_lab(page, server, "?preset=eps-union")
+    page.locator("#subsetAll").click()
+    expect(page.locator("#subsetNfaFigure")).to_be_visible()
+    expect(page.locator("#dfaFigure")).to_be_visible()
+    wait_for_graph(page, "subsetNfaGraph")
+    wait_for_graph(page, "dfaGraph")
+    page.locator('#subsetTable tbody tr[data-subset="{a0, a1, b1}"] .lk-subset-pick').click()
+    assert page.evaluate("() => document.getElementById('subsetNfaGraph').tpGraph.highlighted().states") == ["a0", "a1", "b1"]
+    assert page.evaluate("() => document.getElementById('dfaGraph').tpGraph.highlighted().states") == ["{a0, a1, b1}"]
+    expect(page.locator("#subsetStatus")).to_contain_text("הקבוצה {a0, a1, b1} מסומנת")
+    # set names fit their nodes
+    width = page.evaluate("() => document.getElementById('dfaGraph').tpGraph.cy.$id('{a0, a1, b1}').width()")
+    assert width > 100
+    # the source graph sits in its own half of the row, not cut off
+    box = page.evaluate("""() => { const g = document.getElementById('subsetNfaGraph').tpGraph.cy, bb = g.elements().renderedBoundingBox();
+        return [bb.x1 >= -1, bb.x2 <= g.width() + 1]; }""")
+    assert box == [True, True]
+    assert console_errors == []
+
+
+def test_the_empty_set_row_in_the_comparison(page, server, console_errors):
+    open_lab(page, server, "?preset=a-star-b-star")
+    page.locator("#subsetAll").click()
+    wait_for_graph(page, "dfaGraph")
+    page.locator('#subsetTable tbody tr[data-subset="∅"] .lk-subset-pick').click()
+    assert page.evaluate("() => document.getElementById('subsetNfaGraph').tpGraph.highlighted().states") == []
+    expect(page.locator("#subsetStatus")).to_contain_text("אין אף מצב (הקבוצה הריקה)")
+    assert console_errors == []

@@ -269,7 +269,8 @@ def test_dfa_and_nfa_have_the_same_page(page, server, console_errors):
     page.goto(server + DFA.path)
     dfa = page.evaluate(SHAPE)
     page.goto(server + NFA.path)
-    nfa = [x for x in page.evaluate(SHAPE) if not x.startswith("4. בניית תת-הקבוצות")]  # NFA-only section
+    # NFA-only: the subset construction section and the ε item of the legend
+    nfa = [x for x in page.evaluate(SHAPE) if not x.startswith(("4. בניית תת-הקבוצות", "מעבר ε"))]
     assert dfa == nfa
     assert console_errors == []
 

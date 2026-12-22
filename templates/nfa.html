@@ -35,7 +35,7 @@
     <div id="nfaEditor" class="tp-dfa-editor"></div>
   {% endcall %}
 
-  {% call kit.diagram(2) %}
+  {% call kit.diagram(2, epsilon=true) %}
     <div id="machineInfo" class="lk-section" hidden>
       <p><strong>הסבר מה-AI:</strong> <span id="machineInfoText"></span></p>
     </div>
@@ -57,10 +57,18 @@
     <div class="tp-dfa-scroll">
       <table id="subsetTable" class="tp-dfa-table tp-graph-table"></table>
     </div>
-    <figure id="dfaFigure" class="tp-graph-figure" aria-labelledby="dfaCaption" hidden>
-      <figcaption id="dfaCaption" class="tp-graph-caption"></figcaption>
-      <div id="dfaGraph" class="tp-graph tp-graph--lab" aria-hidden="true"></div>
-    </figure>
+    <p id="subsetHint" class="tp-muted" hidden>לחיצה על קבוצה בטבלה מסמנת אותה בשני הגרפים: את המצבים שלה ב-NFA, ואת המצב שהיא יוצרת ב-DFA.</p>
+    <!-- the NFA next to the DFA it became, so the source is never lost -->
+    <div class="lk-compare">
+      <figure id="subsetNfaFigure" class="tp-graph-figure" aria-labelledby="subsetNfaCaption" hidden>
+        <figcaption id="subsetNfaCaption" class="tp-graph-caption">ה-NFA המקורי</figcaption>
+        <div id="subsetNfaGraph" class="tp-graph tp-graph--lab" aria-hidden="true"></div>
+      </figure>
+      <figure id="dfaFigure" class="tp-graph-figure" aria-labelledby="dfaCaption" hidden>
+        <figcaption id="dfaCaption" class="tp-graph-caption"></figcaption>
+        <div id="dfaGraph" class="tp-graph tp-graph--lab" aria-hidden="true"></div>
+      </figure>
+    </div>
   </section>
 </main>
   {% include "_footer.html" %}

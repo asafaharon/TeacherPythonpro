@@ -92,6 +92,7 @@
   --graph-arrow:#4338ca;
   --graph-highlight:#facc15;
   --graph-highlight-text:#000000;
+  --graph-epsilon:#c2410c;
   /* Python syntax colors on the dark code background (all >= 7:1) */
   --tok-keyword:#c4b5fd;
   --tok-builtin:#7dd3fc;
@@ -478,6 +479,7 @@ pre code{direction:ltr; text-align:left; background:none; border:0; padding:0; c
 .tp-legend-mark--start::after{content:""; position:absolute; right:-6px; top:-4px; border-top:5px solid transparent; border-bottom:5px solid transparent; border-left:7px solid var(--graph-start);}
 .tp-legend-mark--accept{background:var(--graph-accept-fill); border:3px solid var(--graph-accept);}
 .tp-legend-mark--current{background:var(--graph-highlight); border:2px solid var(--graph-node-border);}
+.tp-legend-mark--epsilon{width:20px; height:0; border-radius:0; border-top:3px dashed var(--graph-epsilon);}
 .tp-graph-table caption.tp-sr-caption{caption-side:top; text-align:start; font-size:.85rem; color:var(--text-muted); padding-bottom:4px;}
 .tp-sim{margin-top:var(--sp-2);}
 .tp-sim .tp-sim-word{max-width:220px;}
@@ -730,6 +732,8 @@ pre code{direction:ltr; text-align:left; background:none; border:0; padding:0; c
 .lk-current{font-weight:700; margin:var(--sp-2) 0 0;}
 .lk-status{min-height:1.5em; margin:4px 0 var(--sp-2);}
 .lk-graph--tall{height:480px;}
+.lk-compare{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap:var(--sp-3);}
+.lk-subset-pick{font:inherit; font-weight:700; background:none; border:0; padding:2px 4px; cursor:pointer; color:var(--primary-text); text-decoration:underline; text-underline-offset:3px;}
 .lk-trace-box{max-height:22rem; overflow:auto; position:relative;}
 .lk-trace tr.is-current td{background:var(--graph-highlight); color:var(--graph-highlight-text); font-weight:700;}
 .lk-disabled-note{font-weight:600;}

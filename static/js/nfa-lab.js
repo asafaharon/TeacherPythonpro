@@ -168,6 +168,8 @@
       subsetTable.replaceChildren();
       subsetStatus.textContent = '';
       dfaFigure.hidden = true;
+      $('subsetNfaFigure').hidden = true;
+      $('subsetHint').hidden = true;
     }
 
     function drawNfa() {
@@ -192,7 +194,7 @@
           if (ok.length) transitions[s][sym] = ok;
         }
       }
-      Graph.render(graphBox, Object.assign({}, a, { transitions }), { layout: 'ltr', showStart: true, padding: 30 });
+      Graph.render(graphBox, Object.assign({}, a, { transitions }), { layout: 'ltr', showStart: true, padding: 30, merge: true, fitHeight: true });
     }
 
     function onEditorChange(current) {
@@ -287,7 +289,10 @@
         ...alphabetOf(subset).map(sym => el('th', { scope: 'col', dir: 'rtl', text: `עם ${sym}` })));
       const rows = subset.rows.slice(0, shownRows).map(r => {
         const mark = (r.start ? '→ ' : '') + (r.accepting ? '* ' : '');
-        return el('tr', { 'data-subset': r.name }, el('th', { scope: 'row', text: mark + r.name }),
+        const pick = el('button', { type: 'button', class: 'lk-subset-pick', text: mark + r.name,
+          'aria-label': `סימון הקבוצה ${r.name} בשני הגרפים` });
+        pick.addEventListener('click', () => markSubset(r));
+        return el('tr', { 'data-subset': r.name }, el('th', { scope: 'row' }, pick),
           ...alphabetOf(subset).map(sym => el('td', { text: r.moves[sym] })));
       });
       subsetTable.replaceChildren(
@@ -295,15 +300,42 @@
         el('thead', {}, head), el('tbody', {}, ...rows));
       const all = shownRows >= subset.rows.length;
       const r = subset.rows[shownRows - 1];
+      showSource();
       subsetStatus.textContent = all
         ? `✔ הטבלה הושלמה. ${subsetSummary(subset, automaton.states.length)}`
         : `שורה ${shownRows} מתוך ${subset.rows.length}: מהקבוצה ${r.name} ` +
           alphabetOf(subset).map(sym => `עם ${sym} מגיעים ל-${r.moves[sym]}`).join(', ') + '.';
+      if (root.FormulaDir) root.FormulaDir.wrapFormulas(subsetStatus);
       if (all) {
         dfaFigure.hidden = false;
         $('dfaCaption').textContent = `ה-DFA שהתקבל: ${subset.rows.length} מצבים. ${subset.dfa.accept_states.length} מהם מקבלים.`;
-        if (canDraw) Graph.render(dfaGraphBox, subset.dfa, { layout: 'ltr', showStart: true, padding: 30 });
+        if (canDraw) {
+          Graph.render(dfaGraphBox, subset.dfa, { layout: 'ltr', showStart: true, padding: 30, merge: true, fitHeight: true, fitLabels: true });
+          // the source NFA was drawn while it had the whole width; now it shares the row with the DFA
+          const source = $('subsetNfaGraph').tpGraph;
+          if (source) requestAnimationFrame(() => source.fit());
+        }
       }
+    }
+
+    /** The NFA the table is built from, drawn next to the result (once per construction). */
+    function showSource() {
+      $('subsetHint').hidden = false;
+      const fig = $('subsetNfaFigure');
+      if (!fig.hidden || !canDraw) { fig.hidden = false; return; }
+      fig.hidden = false;
+      const a = Object.assign({ type: 'NFA', alphabet }, automaton);
+      Graph.render($('subsetNfaGraph'), a, { layout: 'ltr', showStart: true, padding: 24, merge: true, fitHeight: true, interactive: false });
+    }
+
+    /** A row of the table: its NFA states in the source graph, its DFA state in the result. */
+    function markSubset(r) {
+      const nfaGraph = $('subsetNfaGraph').tpGraph;
+      if (nfaGraph) nfaGraph.highlight(r.members, []);
+      if (dfaGraphBox.tpGraph) dfaGraphBox.tpGraph.highlight([r.name], []);
+      subsetStatus.textContent = `הקבוצה ${r.name} מסומנת: ב-NFA ${r.members.length ? `המצבים ${r.members.join(', ')}` : 'אין אף מצב (הקבוצה הריקה)'}, ` +
+        `וב-DFA המצב ${r.name}${r.accepting ? ' (מקבל, כי יש בה מצב מקבל)' : ''}.`;
+      if (root.FormulaDir) root.FormulaDir.wrapFormulas(subsetStatus);
     }
 
     async function ensureSubset() {

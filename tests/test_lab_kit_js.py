@@ -156,3 +156,40 @@ def test_every_ready_example_opens_with_a_word_it_accepts(module, name):
     for p in getattr(importlib.import_module(module), name):
         a = p["automaton"]
         assert set(p["sample"]) <= set(a["alphabet"]) and accepts(a, p["sample"]), p["id"]
+
+
+# ---------------- the diagram (automaton-graph.js): readable in the DFA and NFA labs ----------------
+
+def graph_js(body):
+    script = (f"const G = require({json.dumps(str(JS / 'automaton-graph.js'))});"
+              f"process.stdout.write(JSON.stringify((() => {{ {body} }})()));")
+    res = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
+
+
+NFA_JS = "{states: ['p', 'q'], start_state: 'p', accept_states: ['q'], transitions: {p: {'0': ['p'], '1': ['p', 'q'], 'ε': ['q']}}}"
+
+
+def test_merged_arrows_keep_every_transition_and_epsilon_stays_apart():
+    edges = graph_js(f"return G.toElements({NFA_JS}, {{merge: true}}).filter(e => e.data.source)"
+                     ".map(e => [e.data.id, e.data.label, e.classes, e.data.members]);")
+    assert edges == [["p_p_0|p_p_1", "0, 1", "", ["p_p_0", "p_p_1"]],  # one self-loop, one label
+                     ["p_q_1", "1", "", ["p_q_1"]],
+                     ["p_q_ε", "ε", "epsilon", ["p_q_ε"]]]          # ε is its own dashed arrow
+
+
+def test_without_merge_epsilon_arrows_are_marked_too():
+    classes = graph_js(f"return G.toElements({NFA_JS}).filter(e => e.data.source).map(e => [e.data.id, e.classes]);")
+    assert ["p_q_ε", "epsilon"] in classes and ["p_p_0", ""] in classes
+
+
+def test_epsilon_is_dashed_in_its_own_color():
+    rule = graph_js("return G.styleFor(G.PALETTE).find(r => r.selector === 'edge.epsilon').style;")
+    assert rule["line-style"] == "dashed" and rule["line-color"] == "#c2410c"
+
+
+def test_box_height_follows_the_rows_and_wide_nodes_fit_set_names():
+    out = graph_js("return [G.fitHeightFor(1), G.fitHeightFor(2), G.fitHeightFor(9), "
+                   "G.nodeWidthFor('q0'), G.nodeWidthFor('{a0, a1, b1}') > 100];")
+    assert out == [215, 320, 440, 50, True]
