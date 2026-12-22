@@ -13,31 +13,15 @@ def expected_503_only(console_errors):
     return [e for e in console_errors if "status of 503" not in e]
 
 
-def test_dfa_page_shows_model_unavailable(page, server, console_errors):
-    page.goto(server + "/automaton")
-    page.locator("#description").fill(f"מילים שמסתיימות ב-1 {MODEL_MISSING_HINT}")
-    with page.expect_response("**/generate_automaton") as resp:
-        page.locator("#automatonForm button[type=submit]").click()
-    assert resp.value.status == 503
-    expect(page.locator("#errorBox")).to_be_visible()
-    expect(page.locator("#errorBox")).to_have_text(MODEL_UNAVAILABLE)
-    expect(page.locator("#loading")).to_be_hidden()
-    expect(page.locator("#result")).to_be_hidden()
-    assert expected_503_only(console_errors) == []
-
-
-def test_pda_page_shows_model_unavailable(page, server, console_errors):
-    page.goto(server + "/pda")
-    page.locator("#description").fill(f"aⁿbⁿ {MODEL_MISSING_HINT}")
-    page.locator("#pdaForm button[type=submit]").click()
-    expect(page.locator("#cy")).to_contain_text(MODEL_UNAVAILABLE)
-    assert expected_503_only(console_errors) == []
-
-
-def test_tm_page_shows_model_unavailable(page, server, console_errors):
-    page.goto(server + "/tm")
-    page.locator("#langDesc").fill(f"aⁿbⁿ {MODEL_MISSING_HINT}")
-    page.locator("#generateBtn").click()
-    expect(page.locator("#errorBox")).to_have_text(MODEL_UNAVAILABLE)
-    expect(page.locator("#modelStatus")).to_have_text("לא ניתן לייצר מודל.")
+@pytest.mark.parametrize("path, description", [
+    ("/automaton", "מילים שמסתיימות ב-1"), ("/nfa", "מסתיימות ב-01"), ("/pda", "aⁿbⁿ"), ("/tm", "aⁿbⁿ cⁿ"),
+])
+def test_every_lab_shows_model_unavailable(page, server, console_errors, path, description):
+    # the same place and the same message in all four labs (the shared AI tab)
+    page.goto(server + path)
+    page.locator("#description").fill(f"{description} {MODEL_MISSING_HINT}")
+    page.locator("#aiButton").click()
+    expect(page.locator("#aiStatus")).to_have_text("⚠️ " + MODEL_UNAVAILABLE)
+    expect(page.locator("#aiCheck")).to_be_hidden()
+    expect(page.locator("#aiButton")).to_be_enabled()
     assert expected_503_only(console_errors) == []

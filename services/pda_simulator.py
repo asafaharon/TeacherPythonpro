@@ -185,6 +185,7 @@ def _apply_transition(
             "consumed": consumed_symbol,
             "remaining_input": remaining,
             "stack": list(new_stack),
+            "transition_index": t.get("_index"),  # which transition (the UI highlights its arrow)
         }
     )
 

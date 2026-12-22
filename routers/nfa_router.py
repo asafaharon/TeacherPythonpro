@@ -40,7 +40,7 @@ def _error(exc: NfaLabError) -> JSONResponse:
 
 @router.get("", response_class=HTMLResponse)
 async def nfa_page(request: Request):
-    presets = [{k: p[k] for k in ("id", "label", "example", "automaton")} for p in PRESETS]
+    presets = [{k: p[k] for k in ("id", "label", "example", "sample", "automaton")} for p in PRESETS]
     return templates.TemplateResponse(request, "nfa.html", {"presets": presets})
 
 

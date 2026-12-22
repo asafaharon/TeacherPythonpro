@@ -80,12 +80,13 @@ LOOPING_TM = {
 }
 
 
-def _pda(transitions, explanation):
+def _pda(transitions, explanation, examples):
     return {
         "type": "PDA", "input_alphabet": ["a", "b"], "stack_alphabet": ["Z", "A", "B"],
         "states": ["q0", "q1", "q2"], "start_state": "q0", "accept_states": ["q2"],
         "initial_stack_symbol": "Z", "transitions": transitions,
         "explanation": explanation, "logic": "דוחפים בחצי הראשון ושולפים בחצי השני.",
+        "simulation_examples": examples,
         "source": "model", "accuracy": 100,
     }
 
@@ -95,7 +96,7 @@ ANBN_PDA = _pda([
     {"from": "q0", "to": "q1", "read": "", "pop": "", "push": []},
     {"from": "q1", "to": "q1", "read": "b", "pop": "A", "push": []},
     {"from": "q1", "to": "q2", "read": "", "pop": "Z", "push": ["Z"]},
-], "השפה aⁿbⁿ.")
+], "השפה aⁿbⁿ.", {"accepted": ["", "ab", "aabb"], "rejected": ["a", "ba", "aab"]})
 
 # { w wᴿ }: the ε "guess the middle" move is listed last, so the first-choice path gets stuck
 PALINDROME_PDA = _pda([
@@ -105,7 +106,7 @@ PALINDROME_PDA = _pda([
     {"from": "q1", "to": "q1", "read": "a", "pop": "A", "push": []},
     {"from": "q1", "to": "q1", "read": "b", "pop": "B", "push": []},
     {"from": "q1", "to": "q2", "read": "", "pop": "Z", "push": ["Z"]},
-], "פלינדרומים זוגיים wwᴿ.")
+], "פלינדרומים זוגיים wwᴿ.", {"accepted": ["", "aa", "abba"], "rejected": ["ab", "aba"]})
 
 
 def _text(messages):

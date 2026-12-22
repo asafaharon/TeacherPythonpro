@@ -19,7 +19,7 @@ def test_page_is_rtl_light_only_and_lists_the_presets(client):
     presets = json.loads(re.search(r'<script type="application/json" id="nfaPresets">(.*?)</script>', html, re.S).group(1))
     assert [p["id"] for p in presets] == [p["id"] for p in PRESETS]
     assert "regex" not in presets[0]
-    for needle in ('id="nfaEditor"', 'id="nfaGraph"', 'id="stepsBody"', 'id="subsetTable"', 'aria-live="polite"'):
+    for needle in ('id="nfaEditor"', 'id="diagram"', 'id="runner"', 'id="subsetTable"', 'aria-live="polite"'):
         assert needle in html
 
 

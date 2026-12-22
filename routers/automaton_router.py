@@ -3,6 +3,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from services.templating import make_templates
 from services.ai_errors import AIServiceError, ai_error_response
 from services.automaton_service import generate_automaton_html
+from services.dfa_presets import DFA_PRESETS
 from services.rate_limit import LIMIT_MESSAGE, request_limited
 from pathlib import Path
 
@@ -14,7 +15,7 @@ router = APIRouter()
 @router.get("/automaton", response_class=HTMLResponse)
 async def automaton_page(request: Request):
     # תוקן: request מועבר כפרמטר המיקומי הראשון כדי למנוע את שגיאת ה-dict ב-Render
-    return templates.TemplateResponse(request, "automaton.html")
+    return templates.TemplateResponse(request, "automaton.html", {"presets": DFA_PRESETS})
 
 @router.post("/generate_automaton", response_class=HTMLResponse)
 async def generate_automaton(request: Request, description: str = Form(...)):

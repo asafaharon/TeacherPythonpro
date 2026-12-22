@@ -60,9 +60,9 @@ def test_ai_message_never_claims_success_when_checks_failed():
     out = run("return [L.aiMessage({explanation: 'הסבר.', warnings: [], verified: true}), "
               "L.aiMessage({explanation: '', warnings: ['המילה 01 נדחית.'], verified: false}), "
               "L.aiMessage({explanation: 'x', warnings: [], verified: false})];")
-    assert out[0].startswith("✔ נוצר NFA") and "הסבר." in out[0] and "⚠️" not in out[0]
-    for msg in out[1:]:
-        assert msg.startswith("⚠️ נוצר NFA ונטען לעורך, אבל הוא דורש בדיקה") and "✔" not in msg and "  " not in msg
+    # the same line as the DFA lab; the explanation is shown under the diagram, not in the status
+    assert out[0] == "✔ נוצר NFA ונטען לעורך."
+    assert out[1:] == ["⚠️ נוצר NFA, אבל הוא דורש בדיקה."] * 2
 
 
 WORD = Path(__file__).resolve().parent.parent / "static" / "js" / "word-input.js"

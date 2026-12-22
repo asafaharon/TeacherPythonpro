@@ -229,7 +229,8 @@ def test_lab_tab_prefills_the_lab_page(page, server, console_errors):
     link.click()
     expect(page).to_have_url(server + "/automaton?description=" + quote(description, safe=""))
     expect(page.locator("#description")).to_have_value(description)
-    expect(page.locator("#result")).to_be_hidden()  # nothing is generated until the student asks
+    expect(page.locator("#aiStatus")).to_have_text("")  # nothing is generated until the student asks
+    expect(page.locator("#aiCheck")).to_be_hidden()
     assert console_errors == []
 
 
@@ -380,16 +381,16 @@ def test_nfa_example_simulation_with_epsilon(page, server, console_errors):
 def test_lab_page_uses_the_shared_graph(page, server, console_errors):
     page.goto(server + "/automaton")
     page.locator("#description").fill("מילים מעל {0,1} שמסתיימות ב-1")
-    page.locator("#automatonForm button[type=submit]").click()
-    expect(page.locator("#result")).to_be_visible()
-    graph = page.locator("#cy")
+    page.locator("#aiButton").click()
+    page.wait_for_function("() => document.getElementById('diagram')?.tpGraph", timeout=30_000)
+    graph = page.locator("#diagram")
     expect(graph.locator("canvas").first).to_be_attached()
     assert graph.evaluate("el => el.tpGraph.counts()") == {"states": 2, "transitions": 4}
-    page.locator("#simInput").fill("01")
-    page.get_by_role("button", name="סימולציה מהירה").click()
-    expect(page.locator("#trace")).to_contain_text("המילה מתקבלת")
-    assert graph.evaluate("el => el.tpGraph.highlighted()") == {
-        "states": ["q0", "q1"], "edges": ["q0_q0_0", "q0_q1_1"]}
+    page.locator("#dfa-word").fill("01")
+    page.locator("#runner .lk-check").click()
+    expect(page.locator("#runner .lk-verdict")).to_contain_text("מתקבלת")
+    # the highlight is the final frame: the state reached and the arrow used last
+    assert graph.evaluate("el => el.tpGraph.highlighted()") == {"states": ["q1"], "edges": ["q0_q1_1"]}
     assert console_errors == []
 
 
@@ -591,11 +592,12 @@ def test_module_load_error_state(page, server, console_errors):
 # ---------------- one graph style everywhere: start ring + entry arrow, legend, zoom cap, CSS colors ----------------
 
 def test_graph_style_start_arrow_legend_and_zoom(page, server, console_errors):
-    # the lab now draws the entry arrow too (circle layout, arrow left of the start state)
+    # the lab draws the entry arrow too (left-to-right layout, arrow left of the start state)
     page.goto(server + "/automaton")
     page.locator("#description").fill("מילים מעל {0,1} שמסתיימות ב-1")
-    page.locator("#automatonForm button[type=submit]").click()
-    graph = page.locator("#cy")
+    page.locator("#aiButton").click()
+    page.wait_for_function("() => document.getElementById('diagram')?.tpGraph", timeout=30_000)
+    graph = page.locator("#diagram")
     expect(graph.locator("canvas").first).to_be_attached()
     lab = graph.evaluate("""el => { const cy = el.tpGraph.cy, a = cy.$id('__start__'), s = cy.$('node.start');
         return {counts: el.tpGraph.counts(), start: s.map(n => n.id()), arrowLeft: a.position().x < s.position().x,

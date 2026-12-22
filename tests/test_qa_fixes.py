@@ -54,10 +54,14 @@ def test_home_lists_four_lab_links(client):
 
 # ---------------- 2. no unverifiable accuracy claim ----------------
 
+JS = ROOT / "static" / "js"
+
+
 def test_dfa_lab_has_no_accuracy_percentage(client):
     html = client.get("/automaton").text
     assert "דיוק" not in html and "accuracyText" not in html
-    assert "זו לא הוכחה" in html
+    assert "דיוק" not in (JS / "lab-dfa.js").read_text(encoding="utf-8")
+    assert "זו לא הוכחה" in (JS / "lab-kit.js").read_text(encoding="utf-8")  # the shared AI notice
 
 
 # ---------------- 3. footer year ----------------
@@ -82,13 +86,14 @@ def test_every_lab_uses_the_shared_word_rule(template):
     assert '<script src="/static/js/word-input.js"></script>' in html
 
 
-def test_dfa_and_pda_do_not_block_the_empty_word():
-    dfa = (TEMPLATES / "automaton.html").read_text(encoding="utf-8")
-    pda = (TEMPLATES / "pda.html").read_text(encoding="utf-8")
-    assert "לא הוזנה מילה לסימולציה" not in dfa and dfa.count("WordInput.normalizeWord(") == 2
-    sim_input = re.search(r'<input id="wordInput"[^>]*>', pda, re.S).group(0)
-    assert "required" not in sim_input  # the browser's English "Please fill out this field"
-    assert "אנא הזן מחרוזת לבדיקה" not in pda
+def test_labs_do_not_block_the_empty_word():
+    # one word field for every lab (lab-kit.js): no `required`, empty / ε is the empty word
+    kit = (JS / "lab-kit.js").read_text(encoding="utf-8")
+    assert "required" not in kit and "W.normalizeWord" in kit and "lk-epsilon" in kit
+    for name in ("automaton.html", "nfa.html", "pda.html", "tm.html"):
+        html = (TEMPLATES / name).read_text(encoding="utf-8")
+        assert "לא הוזנה מילה לסימולציה" not in html and "אנא הזן מחרוזת לבדיקה" not in html
+        assert not re.search(r"<input[^>]*required", html), name
 
 
 @pytest.mark.parametrize("url", ["/pda/simulate", "/pda/simulate/first-choice", "/pda/simulate/tree"])
@@ -177,10 +182,11 @@ def test_tm_generate_returns_the_check(client, fake_openai):
 
 
 def test_tm_page_never_claims_success_unconditionally():
-    html = (TEMPLATES / "tm.html").read_text(encoding="utf-8")
-    assert "מודל נוצר בהצלחה" not in html
-    assert "דורשת בדיקה" in html and 'id="genWarnings"' in html
-    assert "לא עצרה תוך" in html and "Stopped (max steps)" not in html
+    js = (JS / "lab-tm.js").read_text(encoding="utf-8")
+    assert "מודל נוצר בהצלחה" not in js
+    assert "feminine: true" in js and "K.aiCheck(" in js  # "נוצרה מכונת טיורינג, אבל היא דורשת בדיקה"
+    assert "היא דורשת בדיקה" in (JS / "lab-kit.js").read_text(encoding="utf-8")
+    assert "לא עצרה תוך" in js and "Stopped (max steps)" not in js
 
 
 def test_tm_run_reports_a_machine_that_does_not_halt(client):

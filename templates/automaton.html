@@ -3,442 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🎯 יוצר DFA אינטראקטיבי | TeacherPython</title>
-
-  <!-- Cytoscape (Tailwind: static/css/tailwind.css, built by tools/tailwind) -->
+  <title>⚙ מעבדת DFA | TeacherPython</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
   <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
   <script src="/static/js/automaton-graph.js"></script>
+  <script src="/static/js/formula-dir.js"></script>
+  <script src="/static/js/dfa-editor.js"></script>
   <script src="/static/js/word-input.js"></script>
-
-  <link rel="stylesheet" href="/static/css/style.css">
-
-  <style>
-    /* בסיס כללי: פונט קריא וצבע טקסט כהה */
-    body {
-      font-family: var(--font-sans);
-      color: #111827; /* gray-900 */
-    }
-
-    #cy {
-      width: 100%;
-      height: 500px;
-      background: #ffffff;
-      border-radius: 16px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
-    }
-
-    /* הדגשה בצהוב למסלול הסימולציה */
-    .highlight {
-      background-color: #facc15 !important;
-      line-color: #facc15 !important;
-      target-arrow-color: #facc15 !important;
-      transition: 0.25s ease;
-    }
-
-    /* טקסט התיאור שהמשתמש כתב */
-    #userInputText {
-      font-size: 1.05rem;
-      line-height: 1.7;
-      color: #111827; /* כהה מאוד */
-      font-weight: 500;
-      white-space: pre-wrap;
-    }
-
-    /* טקסט trace של הסימולציה */
-    #trace {
-      color: #111827;
-      font-size: 0.95rem;
-      line-height: 1.6;
-      direction: ltr;
-      text-align: left;
-    }
-
-    /* טקסטי ההסבר הפנימי */
-    #explanationText,
-    #logicText,
-    #sourceText {
-      color: #111827;
-      font-size: 1rem;
-      line-height: 1.8;
-      white-space: pre-wrap;
-    }
-
-    /* שדות קלט של המשתמש – טקסט כהה יותר */
-    #description,
-    #simInput {
-      color: #111827;
-      font-size: 1rem;
-      line-height: 1.6;
-    }
-
-    #description::placeholder,
-    #simInput::placeholder {
-      color: #6b7280; /* gray-500 */
-    }
-  </style>
-  <!-- last in <head>, where the Tailwind play CDN used to inject its styles -->
-  <link rel="stylesheet" href="/static/css/tailwind.css" />
+  <script src="/static/js/lab-kit.js"></script>
+  <script src="/static/js/lab-dfa.js"></script>
 </head>
-
 <body class="tp-lab-page">
   {% set section = 'labs' %}
   {% include "_site_header.html" %}
+  {% import "_lab_kit.html" as kit %}
 
-<main id="main" class="tp-lab-card fade-in">
+<main id="main" class="tp-lab-card">
   {% include "_lab_nav.html" %}
+  {{ kit.lab_intro("⚙ מעבדת DFA: אוטומט סופי דטרמיניסטי",
+     "אוטומט סופי דטרמיניסטי (DFA – Deterministic Finite Automaton) נמצא בכל רגע במצב אחד, ולכל מצב ותו יש לכל היותר מעבר אחד. מעבר שחסר נחשב מעבר לבור: מצב לא מקבל שאי אפשר לצאת ממנו. בונים DFA, ובודקים עליו מילים צעד אחר צעד.") }}
 
-  <!-- כותרת הדף -->
-  <h1 class="tp-page-title tp-lab-title">
-    🎯 יוצר אוטומטים דטרמיניסטיים (DFA)
-  </h1>
-
-  <p class="text-gray-800 text-center text-lg mb-8">
-    הזן תיאור שפה טבעית — והמערכת תייצר עבורך אוטומט מלא + סימולציה.
-  </p>
-
-  <!-- טופס יצירת DFA — תמיד למעלה -->
-  <form id="automatonForm" class="space-y-6">
-    <textarea id="description" required
-      placeholder="לדוגמה: שפת כל המילים שמתחילות ב-aaa ומסתיימות ב-b"
-      class="w-full h-36 p-4 rounded-2xl border border-gray-300 focus:ring-4
-             focus:ring-indigo-400 text-lg shadow-inner resize-none bg-white"></textarea>
-
-    <div class="flex justify-center">
-      <button type="submit"
-        class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700
-               hover:to-purple-700 text-white font-bold py-3 px-10 rounded-2xl shadow-lg">
-        🚀 צור אוטומט חדש
-      </button>
+  {% call kit.creation("DFA", "לדוגמה: מילים מעל {a,b} שמתחילות ב-aaa ומסתיימות ב-b",
+     "קובעים אלפבית, ואז ממלאים את טבלת המעברים: לכל מצב ותו בוחרים מצב יעד אחד. תא ריק (—) = מעבר לבור. הדיאגרמה מתעדכנת מיד.") %}
+    <label for="alphabetInput">אלפבית (תווים בודדים, מופרדים בפסיקים)</label>
+    <div class="tp-dfa-row">
+      <input id="alphabetInput" class="tp-input" dir="ltr" value="0, 1" autocomplete="off" />
+      <button id="applyAlphabet" type="button" class="tp-btn tp-btn--small">עדכן אלפבית</button>
     </div>
-  </form>
+    <div id="dfaEditor" class="tp-dfa-editor"></div>
+  {% endcall %}
 
-  <!-- אנימציית טעינה -->
-  <div id="loading" class="hidden text-center mt-6 text-indigo-600 font-medium">
-    ⏳ בונה את האוטומט...
-  </div>
-
-  <!-- שגיאה כללית -->
-  <div id="errorBox" class="hidden mt-4 text-center text-red-600 font-semibold">
-    אירעה שגיאה בעת יצירת האוטומט. נסה שוב בעוד רגע.
-  </div>
-  <!-- הודעה לשפה לא רגולרית -->
-<div id="infoBox"
-     class="hidden mt-6 text-center text-yellow-800 bg-yellow-100
-            border border-yellow-300 rounded-xl p-4 font-semibold">
-</div>
-
-
-  <!-- תוצאות יצירת האוטומט -->
-  <section id="result" class="hidden mt-10 fade-in">
-
-    <h2 class="text-2xl font-bold text-indigo-700 mb-4 text-center">
-      📌 האוטומט שנוצר
-    </h2>
-
-    <!-- הצגת השפה שנוצרה -->
-    <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 mb-6">
-      <p class="text-lg text-indigo-800 font-semibold">🔹 השפה שנוצרה כעת:</p>
-      <p id="userInputText" class="mt-1"></p>
+  {% call kit.diagram(2) %}
+    <div id="machineInfo" class="lk-section" hidden>
+      <p><strong>הסבר מה-AI:</strong> <span id="machineInfoText"></span></p>
     </div>
-
-    <!-- האוטומט -->
-    <div id="cy"></div>
-
-    <!-- סימולציה -->
-    <div class="mt-10 bg-indigo-50 border border-indigo-200 rounded-2xl p-6">
-      <h3 class="text-xl font-semibold mb-3 text-indigo-800">🔍 סימולציה על האוטומט</h3>
-
-      <div class="flex flex-col md:flex-row items-stretch md:items-center gap-4 mb-4">
-        <input id="simInput" placeholder="מילה לסימולציה (לדוגמה: aaab). שדה ריק או ε = המילה הריקה" aria-label="מילה לסימולציה"
-          class="flex-grow p-3 border rounded-xl shadow-inner text-lg bg-white" />
-
-        <button type="button" onclick="simulateFast()"
-          class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-xl shadow-md">
-          ⚡ סימולציה מהירה
-        </button>
-
-        <button type="button" onclick="simulateStepByStep()"
-          class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded-xl shadow-md">
-          ▶️ צעד־אחר־צעד
-        </button>
-      </div>
-
-      <pre id="trace" class="bg-white rounded-xl p-4 shadow-inner"></pre>
-    </div>
-
-    <!-- הסבר -->
-    <div class="mt-8 bg-indigo-50 border border-indigo-200 rounded-2xl p-6">
-      <p class="mb-2"><strong>🧩 הסבר:</strong><br><span id="explanationText"></span></p>
-      <p class="mt-4 mb-2"><strong>⚙️ היגיון פנימי:</strong><br><span id="logicText"></span></p>
-      <p class="mt-4 mb-2"><strong>🔍 מקור:</strong> <span id="sourceText" class="font-semibold text-indigo-700"></span></p>
-      <p class="mt-2"><strong>📶 בדיקה מול מילות דוגמה:</strong> <span id="statusText" class="font-semibold"></span></p>
-      <p id="checkNote" class="mt-2">⚠️ האוטומט נבדק רק על כמה מילות דוגמה, ולכן זו לא הוכחה שהוא נכון. כדאי לבדוק אותו בסימולציה גם על מילים משלכם, כולל המילה הריקה.</p>
-    </div>
-
-    <!-- אזהרות מהשרת: דוגמאות מה-SPEC שהאוטומט טועה בהן, והערת אמינות נמוכה -->
-    <div id="qualityBox" class="hidden mt-6 bg-yellow-50 border border-yellow-300 rounded-2xl p-6 text-yellow-900">
-      <p id="noteText" class="font-semibold"></p>
-      <p id="warningsTitle" class="font-semibold mt-2">⚠️ דוגמאות שהאוטומט טועה בהן:</p>
-      <ul id="warningsList" class="list-disc pr-6 mt-2 space-y-1"></ul>
-    </div>
-
-  </section>
-
+  {% endcall %}
+  {{ kit.runner(3) }}
 </main>
   {% include "_footer.html" %}
 
-<!-- -------------------------------------------------------------------------------- -->
-<!--                               JAVASCRIPT                                         -->
-<!-- -------------------------------------------------------------------------------- -->
-
+<script type="application/json" id="dfaPresets">{{ presets | tojson }}</script>
 <script>
-  let currentDFA = null;
-  let cy = null;
-  let stepInterval = null;
-
-  /* ------------------------------
-        שליחת בקשה לבניית DFA
-  ------------------------------ */
-  const form = document.getElementById("automatonForm");
-  const loadingEl = document.getElementById("loading");
-  const resultEl = document.getElementById("result");
-  const errorBox = document.getElementById("errorBox");
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-
-    errorBox.classList.add("hidden");
-    loadingEl.classList.remove("hidden");
-    resultEl.classList.add("hidden");
-
-    const description = document.getElementById("description").value.trim();
-    document.getElementById("userInputText").textContent = description;
-
-    if (!description) {
-      loadingEl.classList.add("hidden");
-      errorBox.textContent = "לא הוזן תיאור שפה. אנא כתוב תיאור ונסה מחדש.";
-      errorBox.classList.remove("hidden");
-      console.warn("[DFA] Empty description submitted");
-      return;
-    }
-
-    try {
-      console.log("[DFA] Sending description to /generate_automaton:", description);
-
-      const res = await fetch("/generate_automaton", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ description }),
-      });
-
-      // 429 (request limit) and 502/503 (AI service / model not available) carry a Hebrew message
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        const message = body.detail || body.message;
-        if (!message) throw new Error("Response not OK: " + res.status + " " + res.statusText);
-        loadingEl.classList.add("hidden");
-        errorBox.textContent = message;
-        errorBox.classList.remove("hidden");
-        return;
-      }
-
-const data = await res.json();
-console.log("[DFA] Received DFA data:", data);
-
-loadingEl.classList.add("hidden");
-
-// 👉 מקרה: שפה לא רגולרית
-if (data.status === "non_regular_language") {
-  resultEl.classList.add("hidden");
-
-  const infoBox = document.getElementById("infoBox");
-  infoBox.textContent = data.user_message || "השפה אינה רגולרית.";
-  infoBox.classList.remove("hidden");
-
-  return; // ❗ לא ממשיכים לציור אוטומט
-}
-
-// 👉 אחרת – DFA רגיל
-document.getElementById("infoBox").classList.add("hidden");
-
-currentDFA = data;
-resultEl.classList.remove("hidden");
-
-/* הצגת מידע */
-document.getElementById("explanationText").textContent = data.explanation || "";
-document.getElementById("logicText").textContent = data.logic || "";
-document.getElementById("sourceText").textContent = data.source || "";
-
-renderQuality(data);
-drawAutomaton(data);
-
-    } catch (err) {
-      console.error("[DFA] Error while generating automaton:", err);
-      loadingEl.classList.add("hidden");
-      errorBox.textContent = "אירעה שגיאה בעת יצירת האוטומט. נסה שוב בעוד רגע.";
-      errorBox.classList.remove("hidden");
-    }
+  document.addEventListener('DOMContentLoaded', function () {
+    DfaLab.init(document, JSON.parse(document.getElementById('dfaPresets').textContent));
   });
-
-  /* ------------------------------
-        אזהרות ורמת אמינות
-  ------------------------------ */
-  const STATUS_LABELS = {
-    high_confidence: "כמעט כל מילות הדוגמה עברו",
-    approximate: "יש טעויות בחלק ממילות הדוגמה",
-    low_confidence: "יש טעויות ברבות ממילות הדוגמה ⚠️",
-  };
-
-  function describeWarning(w) {
-    const word = w.word === "" ? "ε (המילה הריקה)" : `"${w.word}"`;
-    if (w.type === "false_reject") return `המילה ${word} הייתה אמורה להתקבל, אבל האוטומט דוחה אותה.`;
-    if (w.type === "false_accept") return `המילה ${word} הייתה אמורה להידחות, אבל האוטומט מקבל אותה.`;
-    return w.msg || w.type;
-  }
-
-  function renderQuality(data) {
-    const statusEl = document.getElementById("statusText");
-    statusEl.textContent = STATUS_LABELS[data.status] || data.status || "";
-
-    const box = document.getElementById("qualityBox");
-    const list = document.getElementById("warningsList");
-    const warnings = Array.isArray(data.warnings) ? data.warnings : [];
-    list.replaceChildren(...warnings.map(w => {
-      const li = document.createElement("li");
-      li.textContent = describeWarning(w);
-      return li;
-    }));
-    document.getElementById("warningsTitle").classList.toggle("hidden", warnings.length === 0);
-    document.getElementById("noteText").textContent = data.note || "";
-    box.classList.toggle("hidden", !warnings.length && !data.note);
-  }
-
-  /* ------------------------------
-          ציור אוטומט ב־Cytoscape
-  ------------------------------ */
-  function drawAutomaton(auto) {
-    if (!auto) return;
-    // shared with the automata units (static/js/automaton-graph.js): same look, same edge ids
-    cy = AutomatonGraph.render(document.getElementById("cy"), auto, { showStart: true }).cy;
-  }
-
-  /* ------------------------------
-            ניקוי הדגשות
-  ------------------------------ */
-  function clearHighlights() {
-    if (cy) {
-      cy.nodes().removeClass("highlight");
-      cy.edges().removeClass("highlight");
-    }
-  }
-
-  /* ------------------------------
-        סימולציה מהירה
-  ------------------------------ */
-  function simulateFast() {
-    if (!currentDFA) return;
-
-    clearInterval(stepInterval);
-    clearHighlights();
-
-    // empty field or "ε" = the empty word: the verdict is whether the start state accepts
-    const word = WordInput.normalizeWord(document.getElementById("simInput").value);
-    console.log("[DFA] simulateFast - word:", word);
-
-
-    let state = currentDFA.start_state;
-    let trace = `מילה: ${WordInput.showWord(word)}\nStart at: ${state}\n`;
-
-    cy.$id(state).addClass("highlight");
-
-    for (const symbol of word) {
-      const next = currentDFA.transitions[state]?.[symbol];
-
-      if (!next) {
-        trace += `❌ אין מעבר מהמצב ${state} עבור '${symbol}'\n`;
-        document.getElementById("trace").textContent = trace;
-        return;
-      }
-
-      const edgeId = `${state}_${next}_${symbol}`;
-      cy.$id(edgeId).addClass("highlight");
-
-      trace += `${state} --${symbol}--> ${next}\n`;
-      state = next;
-
-      cy.$id(state).addClass("highlight");
-    }
-
-    trace += `\nFinal state: ${state}\n`;
-
-    if (currentDFA.accept_states.includes(state))
-      trace += "✔ המילה מתקבלת!";
-    else
-      trace += "❌ המילה נדחית!";
-
-    document.getElementById("trace").textContent = trace;
-  }
-
-  /* ------------------------------
-      סימולציה צעד־אחר־צעד
-  ------------------------------ */
-  function simulateStepByStep() {
-    if (!currentDFA) return;
-
-    clearHighlights();
-    clearInterval(stepInterval);
-
-    // empty field or "ε" = the empty word: the verdict is whether the start state accepts
-    const word = WordInput.normalizeWord(document.getElementById("simInput").value);
-    console.log("[DFA] simulateStepByStep - word:", word);
-
-
-    let state = currentDFA.start_state;
-    let index = 0;
-    let trace = `מילה: ${WordInput.showWord(word)}\nStart at: ${state}\n`;
-
-    cy.$id(state).addClass("highlight");
-    document.getElementById("trace").textContent = trace;
-
-    stepInterval = setInterval(() => {
-      if (index >= word.length) {
-        clearInterval(stepInterval);
-
-        trace += `\nFinal state: ${state}\n`;
-        trace += currentDFA.accept_states.includes(state)
-          ? "✔ המילה מתקבלת!"
-          : "❌ המילה נדחית!";
-
-        document.getElementById("trace").textContent = trace;
-        return;
-      }
-
-      const symbol = word[index];
-      const next = currentDFA.transitions[state]?.[symbol];
-
-      if (!next) {
-        trace += `❌ אין מעבר מהמצב ${state} עבור '${symbol}'\n`;
-        document.getElementById("trace").textContent = trace;
-        clearInterval(stepInterval);
-        return;
-      }
-
-      const edgeId = `${state}_${next}_${symbol}`;
-      cy.$id(edgeId).addClass("highlight");
-
-      trace += `${state} --${symbol}--> ${next}\n`;
-      state = next;
-
-      cy.nodes().removeClass("highlight");
-      cy.$id(state).addClass("highlight");
-
-      document.getElementById("trace").textContent = trace;
-
-      index++;
-    }, 600);
-  }
-
 </script>
-
 </body>
 </html>

@@ -11,6 +11,7 @@ from services.pda_service import generate_pda, simulate_pda_word
 from services.rate_limit import LIMIT_MESSAGE, request_limited
 from services.npda_tree_engine import run_npda_with_tree
 from services.pda_simulator import run_pda_first_choice
+from services.pda_lab import PDA_PRESETS, PdaLabError, check_pda_examples, steps, validate_manual_pda
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +61,7 @@ async def pda_page(request: Request) -> HTMLResponse:
     """
     דף ה-UI למחולל אוטומט מחסנית (PDA).
     """
-    return templates.TemplateResponse(request, "pda.html")
+    return templates.TemplateResponse(request, "pda.html", {"presets": PDA_PRESETS})
 
 
 # ============================================================
@@ -81,6 +82,10 @@ async def generate_pda_endpoint(request: Request, description: str = Form(...)) 
     try:
         logger.info("PDA generation requested. Description=%s", description)
         pda = await generate_pda(description)
+        if pda.get("type") == "PDA":
+            # not presented as verified: run it on its own example words first
+            check = check_pda_examples(pda)
+            pda["verified"], pda["warnings"] = check["verified"], check["warnings"]
         return JSONResponse(pda)
 
     except AIServiceError as exc:
@@ -246,3 +251,28 @@ async def generate_and_simulate_pda_tree_endpoint(
             },
             status_code=500,
         )
+
+
+# ============================================================
+# API – lab: manual NPDA and the path for step-by-step (no AI)
+# ============================================================
+
+class PdaManualRequest(BaseModel):
+    pda: Dict[str, Any]
+
+
+@router.post("/pda/normalize", response_class=JSONResponse, tags=["PDA"])
+async def normalize_pda_endpoint(payload: PdaManualRequest) -> JSONResponse:
+    """An NPDA from the manual editor: validated with Hebrew messages, then normalized."""
+    try:
+        return JSONResponse({"ok": True, "pda": validate_manual_pda(payload.pda)})
+    except PdaLabError as exc:
+        return JSONResponse({"ok": False, "message": str(exc)}, status_code=400)
+
+
+@router.post("/pda/steps", response_class=JSONResponse, tags=["PDA"])
+async def pda_steps_endpoint(payload: PdaSimulationRequest) -> JSONResponse:
+    """The single path the lab steps through (accepting if one exists, else first-choice)."""
+    if payload.pda.get("type") != "PDA":
+        return JSONResponse({"ok": False, "message": "קודם צרו או טענו אוטומט מחסנית."}, status_code=400)
+    return JSONResponse({"ok": True, **steps(payload.pda, payload.word)})

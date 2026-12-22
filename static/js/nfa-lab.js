@@ -68,11 +68,10 @@
 
   /** Status line after an NFA was generated: explanation, and the model's own examples it gets wrong. */
   function aiMessage(data) {
-    // never claim success when the server's checks found problems (they are listed in #aiWarnings)
-    if ((data.warnings || []).length || data.verified === false) {
-      return `⚠️ נוצר NFA ונטען לעורך, אבל הוא דורש בדיקה: הבדיקה מצאה בעיות (ראו למטה). ${data.explanation || ''}`.replace(/\s+/g, ' ').trim();
-    }
-    return `✔ נוצר NFA ונטען לעורך. ${data.explanation || ''} הוא עבר את הבדיקות, אבל ה-AI יכול לטעות: בדקו אותו גם בעצמכם.`.replace(/\s+/g, ' ');
+    // the same line as the other labs; never success when the server's checks found problems
+    // (the problems are listed in the shared AI box, the explanation under the diagram)
+    const ok = !(data.warnings || []).length && data.verified !== false;
+    return ok ? '✔ נוצר NFA ונטען לעורך.' : '⚠️ נוצר NFA, אבל הוא דורש בדיקה.';
   }
 
   /** Message from a JSON answer or a failed request. */
@@ -100,34 +99,62 @@
     return { ok: res.ok && Boolean(data) && data.ok !== false, status: res.status, data };
   }
 
+  /** Runner frames from the server's run (POST /nfa/simulate). */
+  function framesFromRun(run) {
+    const frames = [{
+      read: '', before: '—', transition: '—', after: setText(run.start), current: setText(run.start),
+      text: runView(run, 0).text, highlight: { states: run.start, edges: [] },
+    }];
+    run.steps.forEach((s, i) => frames.push({
+      read: s.symbol, before: setText(s.before), transition: `${s.symbol}: ${setText(s.moved)}`,
+      after: setText(s.after), current: setText(s.after),
+      text: runView(run, i + 1).text, highlight: { states: s.after, edges: edgeIds(s.edges) },
+    }));
+    return frames;
+  }
+
   function init(doc, presets) {
     const $ = (id) => doc.getElementById(id);
+    const K = root.LabKit;
     const Graph = root.AutomatonGraph;
     const canDraw = Boolean(Graph && root.cytoscape);
     const presetSelect = $('presetSelect');
     const alphabetInput = $('alphabetInput');
     const editorBox = $('nfaEditor');
     const automatonError = $('automatonError');
-    const graphBox = $('nfaGraph');
-    const graphCaption = $('nfaGraphCaption');
-    const wordInput = $('wordInput');
-    const runStatus = $('runStatus');
-    const activeStates = $('activeStates');
-    const stepsBody = $('stepsBody');
+    const graphBox = $('diagram');
+    const graphCaption = $('diagramCaption');
     const subsetStatus = $('subsetStatus');
     const subsetTable = $('subsetTable');
     const dfaGraphBox = $('dfaGraph');
     const dfaFigure = $('dfaFigure');
 
-    // empty field or "ε" = the empty word (word-input.js)
-    const readWord = () => (root.WordInput ? root.WordInput.normalizeWord(wordInput.value) : wordInput.value.trim());
     let automaton = null;     // what the editor holds now (sent to the server as is)
     let alphabet = ['0', '1'];
-    let run = null;           // the server's run for the current word
-    let position = 0;
     let subset = null;
     let shownRows = 0;
     let drawTimer = 0;
+
+    K.tabs($('lab-create') || doc.querySelector('.lk-creation'));
+    const exporter = K.exportBar($('exportBar'), {
+      name: 'nfa', getGraph: () => graphBox.tpGraph,
+      getMachine: () => (automaton ? Object.assign({ type: 'NFA', alphabet }, automaton) : null),
+    });
+    const runnerApi = K.runner($('runner'), {
+      id: 'nfa', currentLabel: 'מצבים פעילים',
+      alphabet: () => alphabet,
+      simulate: async (word) => {
+        const res = await postJson('/nfa/simulate', { automaton: Object.assign({ alphabet }, automaton), word });
+        if (!res.ok) return { ok: false, message: errorText(res.data) };
+        return { ok: true, frames: framesFromRun(res.data), accepted: res.data.accepted,
+          summary: res.data.stuck ? 'כל הריצות נתקעו: הקבוצה ריקה (∅).' : '' };
+      },
+      onFrame: (frame) => {
+        if (!graphBox.tpGraph) return;
+        if (frame) graphBox.tpGraph.highlight(frame.highlight.states, frame.highlight.edges);
+        else graphBox.tpGraph.clear();
+      },
+    });
 
     function showError(box, text) {
       box.textContent = text || '';
@@ -135,13 +162,9 @@
     }
 
     function stale() {
-      run = null;
-      position = 0;
+      runnerApi.invalidate();
       subset = null;
       shownRows = 0;
-      stepsBody.replaceChildren();
-      runStatus.textContent = '';
-      activeStates.textContent = '';
       subsetTable.replaceChildren();
       subsetStatus.textContent = '';
       dfaFigure.hidden = true;
@@ -155,7 +178,11 @@
         ? `NFA עם ${counts.states} מצבים ו-${counts.transitions} מעברים מעל {${alphabet.join(',')}}. ` +
           `מצב התחלה: ${a.start_state || '—'}. מצבים מקבלים: ${(a.accept_states || []).join(', ') || 'אין'}.`
         : '';
-      if (!canDraw || !a.states.length || !a.start_state) return;
+      const ready = a.states.length > 0 && Boolean(a.start_state);
+      $('emptyState').hidden = ready;
+      exporter.setEnabled(ready);
+      runnerApi.setEnabled(ready);
+      if (!canDraw || !ready) return;
       const known = new Set(a.states);
       const transitions = {};
       for (const [s, row] of Object.entries(a.transitions || {})) {
@@ -184,142 +211,77 @@
       drawNfa();
     }
 
-    /** Load a new machine. A new machine never inherits the old word, run or verdict. */
-    function load(a, message, { clearWord = true } = {}) {
+    /** Load a new machine. A new machine never inherits the old word, run or verdict
+     *  (`word` is the sample word of a ready example when the page opens). */
+    function load(a, message, { word = '', info = '' } = {}) {
       alphabet = [...a.alphabet];
       alphabetInput.value = alphabet.join(', ');
       showError(automatonError, '');
-      if (clearWord) wordInput.value = '';
+      runnerApi.input.value = word;
       mountEditor(a);  // the editor reports the change -> stale() clears run, verdict and subset table
-      runStatus.textContent = message || '';
+      $('presetInfo').textContent = message || '';
+      $('machineInfo').hidden = !info;
+      $('machineInfoText').textContent = info;
     }
 
-    function showAiWarnings(warnings) {
-      const box = $('aiWarnings');
-      if (!box) return;
-      $('aiWarningsList').replaceChildren(...(warnings || []).map(w => el('li', { text: w })));
-      box.hidden = !(warnings || []).length;
-    }
+    const presetText = (p) => K.presetInfoText(`${p.label} (${p.example} ביחידה 2)`);
 
-    // ---- 1. the automaton ----
+    // ---- creation: ready examples ----
     for (const p of presets) {
       presetSelect.append(el('option', { value: p.id, text: `${p.label} (${p.example} ביחידה 2)` }));
     }
     $('loadPreset').addEventListener('click', () => {
       const p = presets.find(x => x.id === presetSelect.value);
-      if (p) { showAiWarnings([]); load(p.automaton, `נטענה הדוגמה: ${p.label}.`); }
+      if (p) { K.aiCheck($('aiCheck'), null); load(p.automaton, presetText(p)); }
     });
+
+    // ---- creation: manual (alphabet + the shared NFA table editor) ----
     $('applyAlphabet').addEventListener('click', () => {
       const next = parseAlphabet(alphabetInput.value);
       if (!next.length) { showError(automatonError, 'צריך לפחות תו אחד באלפבית.'); return; }
       if (next.includes(EPSILON)) { showError(automatonError, 'ε היא המילה הריקה ולא תו באלפבית.'); return; }
       showError(automatonError, '');
       alphabet = next;
+      K.keepWordFor(runnerApi.input, alphabet);
       const keep = automaton ? Object.assign({}, automaton, { start_state: automaton.start_state || automaton.states[0] }) : null;
       mountEditor(keep && keep.states.length ? keep : null);
     });
 
-    // AI (optional): the page works the same when it is unavailable
+    // ---- creation: AI (optional; everything else works without it) ----
     const aiForm = $('aiForm');
-    if (aiForm) {
-      const aiStatus = $('aiStatus');
-      const aiButton = $('aiButton');
-      aiForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const description = $('description').value.trim();
-        if (!description) { aiStatus.textContent = 'כתבו קודם תיאור של שפה.'; return; }
-        aiButton.disabled = true;
-        showAiWarnings([]);
-        aiStatus.className = 'tp-sim-status is-pending';
-        aiStatus.textContent = '⏳ בונה NFA…';
-        let res;
-        try {
-          res = await postJson('/nfa/generate', { description });
-        } catch (err) {
-          res = { ok: false, data: { message: 'אין תקשורת עם השרת. העורך, הריצה ובניית תת-הקבוצות עובדים גם בלי AI.' } };
-        }
-        aiButton.disabled = false;
-        if (!res.ok) {
-          aiStatus.className = 'tp-sim-status is-error';
-          aiStatus.textContent = '⚠️ ' + errorText(res.data, 'יצירת ה-NFA נכשלה.');
-          return;
-        }
-        load(res.data.automaton);
-        const needsCheck = (res.data.warnings || []).length > 0 || res.data.verified === false;
-        aiStatus.className = needsCheck ? 'tp-sim-status is-error' : 'tp-sim-status is-ok';
-        aiStatus.textContent = aiMessage(res.data);
-        showAiWarnings(res.data.warnings);
-      });
-    }
-
-    // ---- 2. the run ----
-    function showPosition() {
-      const view = runView(run, position);
-      runStatus.textContent = view.text;
-      activeStates.textContent = `מצבים פעילים: ${setText(view.states)}`;
-      if (graphBox.tpGraph) graphBox.tpGraph.highlight(view.states, view.edges);
-      const rows = [el('tr', { 'data-step': '0' },
-        el('td', { text: '0' }), el('td', { text: '—' }), el('td', { text: '—' }), el('td', { text: setText(run.start) }))];
-      run.steps.forEach((s, i) => rows.push(el('tr', { 'data-step': String(i + 1) },
-        el('td', { text: String(i + 1) }), el('td', { text: s.symbol }),
-        el('td', { text: setText(s.moved) }), el('td', { text: setText(s.after) }))));
-      rows.slice(0, position + 1).forEach((r, i) => {
-        if (i === position) {
-          r.setAttribute('aria-current', 'step');
-          r.className = 'is-current';
-          r.firstChild.textContent += ' ◀';
-        }
-      });
-      stepsBody.replaceChildren(...rows.slice(0, position + 1));
-      if (root.FormulaDir) { root.FormulaDir.wrapFormulas(runStatus); root.FormulaDir.wrapFormulas(activeStates); }
-      return view;
-    }
-
-    async function ensureRun() {
-      const word = readWord();
-      if (run && run.word === word) return true;
-      if (!automaton) return false;
-      const res = await postJson('/nfa/simulate', { automaton: Object.assign({ alphabet }, automaton), word });
-      if (!res.ok) {
-        run = null;
-        runStatus.textContent = '⚠️ ' + errorText(res.data);
-        return false;
+    const aiStatus = $('aiStatus');
+    const aiButton = $('aiButton');
+    aiForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (aiButton.disabled) return;  // no double submit while a generation runs
+      const description = $('description').value.trim();
+      if (!description) { aiStatus.textContent = 'כתבו קודם תיאור של שפה.'; return; }
+      aiButton.disabled = true;
+      K.aiCheck($('aiCheck'), null);
+      aiStatus.className = 'tp-sim-status is-pending';
+      aiStatus.textContent = '⏳ בונה NFA…';
+      let res;
+      try {
+        res = await postJson('/nfa/generate', { description });
+      } catch (err) {
+        res = { ok: false, data: { message: 'אין תקשורת עם השרת. העורך, הריצה ובניית תת-הקבוצות עובדים גם בלי AI.' } };
       }
-      run = res.data;
-      position = 0;
-      return true;
-    }
-
-    async function safely(fn) {
-      try { await fn(); } catch (err) { runStatus.textContent = '⚠️ אין תקשורת עם השרת. נסו שוב.'; }
-    }
-
-    $('stepBtn').addEventListener('click', () => safely(async () => {
-      const fresh = !(run && run.word === readWord());
-      if (!(await ensureRun())) return;
-      if (!fresh && !runView(run, position).done) position += 1;
-      showPosition();
-    }));
-    $('runBtn').addEventListener('click', () => safely(async () => {
-      if (!(await ensureRun())) return;
-      position = run.steps.length;
-      showPosition();
-    }));
-    $('resetBtn').addEventListener('click', () => safely(async () => {
-      if (!(await ensureRun())) return;
-      position = 0;
-      showPosition();
-    }));
-    wordInput.addEventListener('input', () => {
-      run = null;
-      position = 0;
-      stepsBody.replaceChildren();
-      activeStates.textContent = '';
-      runStatus.textContent = '';
-      if (graphBox.tpGraph) graphBox.tpGraph.clear();
+      aiButton.disabled = false;
+      if (!res.ok) {
+        aiStatus.className = 'tp-sim-status is-error';
+        aiStatus.textContent = '⚠️ ' + errorText(res.data, 'יצירת ה-NFA נכשלה.');
+        return;
+      }
+      load(res.data.automaton, '', { info: res.data.explanation || '' });
+      const needsCheck = (res.data.warnings || []).length > 0 || res.data.verified === false;
+      aiStatus.className = needsCheck ? 'tp-sim-status is-error' : 'tp-sim-status is-ok';
+      aiStatus.textContent = aiMessage(res.data);
+      K.aiCheck($('aiCheck'), { verified: !needsCheck, warnings: res.data.warnings || [] });
     });
 
-    // ---- 3. the subset construction ----
+    // ---- the subset construction (NFA only) ----
+    function alphabetOf(res) { return res.dfa.alphabet; }
+
     function showRows() {
       const head = el('tr', {}, el('th', { scope: 'col', dir: 'rtl', text: 'מצב ב-DFA (קבוצת מצבים)' }),
         ...alphabetOf(subset).map(sym => el('th', { scope: 'col', dir: 'rtl', text: `עם ${sym}` })));
@@ -343,8 +305,6 @@
         if (canDraw) Graph.render(dfaGraphBox, subset.dfa, { layout: 'ltr', showStart: true, padding: 30 });
       }
     }
-
-    function alphabetOf(res) { return res.dfa.alphabet; }
 
     async function ensureSubset() {
       if (subset) return true;
@@ -374,18 +334,18 @@
       showRows();
     }));
 
-    // start: ?preset=<id> (links from unit A2), else the first example
+    // start: ?preset=<id> (links from unit A2), else the first example (with the page's sample word)
     const wanted = new URLSearchParams(root.location ? root.location.search : '').get('preset');
     const first = presets.find(p => p.id === wanted) || presets[0];
     if (first) {
       presetSelect.value = first.id;
-      load(first.automaton, wanted && first.id === wanted ? `נטענה הדוגמה: ${first.label}.` : '', { clearWord: false });
+      load(first.automaton, presetText(first), { word: first.sample || '' });
     } else {
       mountEditor(null);
     }
   }
 
-  const api = { parseAlphabet, setText, edgeIds, runView, subsetSummary, errorText, aiMessage, init };
+  const api = { parseAlphabet, setText, edgeIds, runView, framesFromRun, subsetSummary, errorText, aiMessage, init };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

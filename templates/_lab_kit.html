@@ -1,0 +1,75 @@
+{# The one page structure of the four automata labs (DFA, NFA, PDA, TM), always in this order:
+   lab_intro -> creation (AI / ready examples / manual, same tab names) -> diagram (+ legend
+   + export) -> runner (word check + step-by-step + trace, built by static/js/lab-kit.js).
+   Model-specific parts (NFA subset construction, PDA stack and computation tree, TM tape)
+   come after the runner or inside the diagram block. Styles: static/css/style.css (.lk-*). #}
+
+{% macro lab_intro(title, text) %}
+  <h1 class="tp-page-title tp-lab-title">{{ title }}</h1>
+  <p class="tp-muted tp-nfa-intro">{{ text }}</p>
+{% endmacro %}
+
+{% macro creation(model, ai_placeholder, manual_note) %}
+  <section class="tp-nfa-section lk-creation" aria-labelledby="sec-create">
+    <h2 id="sec-create" class="tp-section-title">1. יצירת {{ model }}</h2>
+    <div class="lk-tabs" role="tablist" aria-label="דרכי יצירה">
+      <button type="button" role="tab" id="tab-ai" data-tab="ai" aria-controls="panel-ai" aria-selected="true">🪄 תיאור בעברית (AI)</button>
+      <button type="button" role="tab" id="tab-presets" data-tab="presets" aria-controls="panel-presets" aria-selected="false">📚 דוגמאות מוכנות</button>
+      <button type="button" role="tab" id="tab-manual" data-tab="manual" aria-controls="panel-manual" aria-selected="false">✏️ עריכה ידנית</button>
+    </div>
+
+    <div id="panel-ai" class="tp-nfa-box lk-panel" role="tabpanel" aria-labelledby="tab-ai">
+    <form id="aiForm" novalidate>
+      <label for="description">תיאור השפה בעברית</label>
+      <textarea id="description" class="tp-input" maxlength="500" placeholder="{{ ai_placeholder }}"></textarea>
+      <div class="tp-dfa-row">
+        <button id="aiButton" type="submit" class="tp-btn tp-btn--primary">🪄 צור {{ model }}</button>
+      </div>
+      <p id="aiStatus" class="tp-sim-status" aria-live="polite"></p>
+      <div id="aiCheck" class="lk-ai" role="status" hidden></div>
+      <p class="tp-muted tp-nfa-note">מכונה שנוצרה ב-AI עלולה לטעות. אחרי היצירה היא נבדקת אוטומטית, ואתם יכולים לבדוק ולתקן אותה בעריכה הידנית.</p>
+    </form>
+    </div>
+
+    <div id="panel-presets" class="tp-nfa-box lk-panel" role="tabpanel" aria-labelledby="tab-presets" hidden>
+      <label for="presetSelect">דוגמה מוכנה (נכתבה ונבדקה ידנית, בלי AI)</label>
+      <div class="tp-dfa-row">
+        <select id="presetSelect" class="tp-select"></select>
+        <button id="loadPreset" type="button" class="tp-btn">טען דוגמה</button>
+      </div>
+      <p id="presetInfo" class="tp-muted"></p>
+    </div>
+
+    <div id="panel-manual" class="tp-nfa-box lk-panel" role="tabpanel" aria-labelledby="tab-manual" hidden>
+      <p class="tp-muted">{{ manual_note }}</p>
+      <div id="manualEditor">{{ caller() if caller else "" }}</div>
+      <p id="manualError" class="tp-error" role="alert" hidden></p>
+    </div>
+  </section>
+{% endmacro %}
+
+{% macro diagram(number=2, extra_legend="", tall=false) %}
+  <section class="tp-nfa-section" aria-labelledby="sec-diagram">
+    <h2 id="sec-diagram" class="tp-section-title">{{ number }}. הדיאגרמה</h2>
+    <p id="emptyState" class="lk-empty tp-muted">עוד אין מכונה. צרו אחת מתיאור, טענו דוגמה מוכנה או בנו אותה בעריכה הידנית.</p>
+    <figure class="tp-graph-figure lk-figure" aria-labelledby="diagramCaption">
+      <figcaption id="diagramCaption" class="tp-graph-caption"></figcaption>
+      <div id="diagram" class="tp-graph tp-graph--lab {{ 'lk-graph--tall' if tall else '' }}" aria-hidden="true"></div>
+      <ul class="tp-graph-legend" aria-label="מקרא">
+        <li><span class="tp-legend-mark tp-legend-mark--start" aria-hidden="true"></span>מצב התחלה (חץ נכנס)</li>
+        <li><span class="tp-legend-mark tp-legend-mark--accept" aria-hidden="true"></span>מצב מקבל (טבעת ירוקה)</li>
+        <li><span class="tp-legend-mark tp-legend-mark--current" aria-hidden="true"></span>מצב נוכחי בסימולציה (כתוב גם בטקסט)</li>
+        {% if extra_legend %}<li>{{ extra_legend }}</li>{% endif %}
+      </ul>
+      {{ caller() if caller else "" }}
+      <div id="exportBar"></div>
+    </figure>
+  </section>
+{% endmacro %}
+
+{% macro runner(number=3) %}
+  <section class="tp-nfa-section" aria-labelledby="sec-run">
+    <h2 id="sec-run" class="tp-section-title">{{ number }}. בדיקת מילה וסימולציה</h2>
+    <div id="runner" class="lk-runner"></div>
+  </section>
+{% endmacro %}

@@ -27,11 +27,12 @@
     accept: '#22c55e', acceptFill: '#bbf7d0', acceptText: '#065f46',
     edge: '#6366f1', arrow: '#4338ca',
     highlight: '#facc15', highlightText: '#000000',
+    labelBg: '#ffffff',
   };
   const CSS_VARS = {
     node: '--graph-node', nodeText: '--graph-node-text', nodeBorder: '--graph-node-border', start: '--graph-start',
     accept: '--graph-accept', acceptFill: '--graph-accept-fill', acceptText: '--graph-accept-text',
-    edge: '--graph-edge', arrow: '--graph-arrow', highlight: '--graph-highlight', highlightText: '--graph-highlight-text',
+    edge: '--graph-edge', arrow: '--graph-arrow', highlight: '--graph-highlight', highlightText: '--graph-highlight-text', labelBg: '--graph-bg',
   };
 
   /** PALETTE with the values `read(cssVar)` returns (empty = keep the default). */
@@ -57,7 +58,10 @@
       { selector: 'node.highlight', style: { 'background-color': c.highlight, 'color': c.highlightText } },
       { selector: 'edge', style: {
         'curve-style': 'bezier', 'target-arrow-shape': 'triangle', 'label': 'data(label)', 'font-size': '14px',
-        'line-color': c.edge, 'target-arrow-color': c.arrow, 'text-margin-y': -10 } },
+        'line-color': c.edge, 'target-arrow-color': c.arrow, 'text-margin-y': -10,
+        // labels stay readable where arrows cross; multi-line labels (TM: one line per transition)
+        'text-wrap': 'wrap', 'text-background-color': c.labelBg, 'text-background-opacity': 0.9,
+        'text-background-padding': '2px', 'text-background-shape': 'roundrectangle' } },
       { selector: 'edge.highlight', style: {
         'line-color': c.highlight, 'target-arrow-color': c.highlight, 'font-weight': 'bold' } },
       // entry arrow into the start state

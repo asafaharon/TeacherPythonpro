@@ -1,8 +1,9 @@
 """
-NFA lab (/nfa) in the browser: presets, editor, step-by-step run (graph highlight + text),
-subset construction and the DFA graph, AI generation (fake model only), RTL, light only,
-and the links and quiz 2 of unit A2. No test here reaches OpenAI: the server runs with
-E2E_FAKE_OPENAI=1, and the "no key" test uses a server with no key at all.
+NFA lab (/nfa) in the browser, the NFA-specific parts: the opening example, the table editor
+and alphabet, active state SETS with ε-closure, the subset construction and its DFA graph,
+AI failures, the server without an API key, and the links and quiz 2 of unit A2.
+The contract shared with the other labs (structure, empty word, invalid symbol, stale results,
+manual stepping, export) is tested in tests/e2e/test_labs.py. No test reaches OpenAI.
 """
 import pytest
 from playwright.sync_api import expect
@@ -21,7 +22,7 @@ def server(browser_name):
     stop_server(proc)
 
 
-def wait_for_graph(page, box="nfaGraph"):
+def wait_for_graph(page, box="diagram"):
     """Cytoscape comes from unpkg (like on the other graph pages); under a full three-browser run it
     can be slow in WebKit, so the wait is longer than the default and a failure says what was missing."""
     try:
@@ -36,16 +37,20 @@ def open_lab(page, server, query=""):
     wait_for_graph(page)
 
 
-def graph(page, box="nfaGraph"):
+def graph(page, box="diagram"):
     return page.evaluate(f"() => document.getElementById('{box}').tpGraph.counts()")
 
 
 def highlighted(page):
-    return page.evaluate("() => document.getElementById('nfaGraph').tpGraph.highlighted()")
+    return page.evaluate("() => document.getElementById('diagram').tpGraph.highlighted()")
 
 
 def editor_states(page):
     return page.locator("#nfaEditor .dfa-states").input_value()
+
+
+def current(page):
+    return page.locator("#runner .lk-current")
 
 
 # ---------------- page, presets, editor ----------------
@@ -60,30 +65,33 @@ def test_page_loads_the_first_preset_rtl_and_light(page, server, console_errors)
     expect(page.locator("#presetSelect option")).to_have_count(5)
     assert editor_states(page) == "p, q, r"
     assert graph(page) == {"states": 3, "transitions": 4}
-    expect(page.locator("#nfaGraphCaption")).to_contain_text("NFA עם 3 מצבים ו-4 מעברים")
-    # headers of the editor: the alphabet and an ε column
+    expect(page.locator("#diagramCaption")).to_contain_text("NFA עם 3 מצבים ו-4 מעברים")
     expect(page.locator("#nfaEditor thead th")).to_have_text(["מצב", "התחלה", "מקבל", "עם 0", "עם 1", "עם ε"])
     # tables read left-to-right inside the RTL page, their Hebrew captions right-to-left
-    assert page.evaluate("getComputedStyle(document.querySelector('.tp-nfa-steps')).direction") == "ltr"
-    assert page.evaluate("getComputedStyle(document.querySelector('.tp-nfa-steps caption')).direction") == "rtl"
+    assert page.evaluate("getComputedStyle(document.querySelector('.lk-trace')).direction") == "ltr"
+    assert page.evaluate("getComputedStyle(document.querySelector('.lk-trace caption')).direction") == "rtl"
     expect(page.locator(".tp-lab-switch a[aria-current=page]")).to_have_attribute("href", "/nfa")
+    expect(page.locator("#nfa-word")).to_have_value("1101")  # the opening example comes with a word to try
     assert console_errors == []
 
 
 def test_loading_a_preset_and_editing_the_table_redraws(page, server, console_errors):
     open_lab(page, server)
+    page.locator("#tab-presets").click()
     page.locator("#presetSelect").select_option("eps-union")
     page.locator("#loadPreset").click()
     assert editor_states(page) == "s, a0, a1, b0, b1"
     expect(page.locator('#nfaEditor input[data-from="s"][data-symbol="ε"]')).to_have_value("a0 b0")
     assert graph(page)["states"] == 5
+    page.locator("#tab-manual").click()
     page.locator('#nfaEditor input[data-from="a1"][data-symbol="1"]').fill("b0")
-    page.wait_for_function("() => document.getElementById('nfaGraph').tpGraph.counts().transitions === 9")
+    page.wait_for_function("() => document.getElementById('diagram').tpGraph.counts().transitions === 9")
     assert console_errors == []
 
 
 def test_changing_the_alphabet(page, server, console_errors):
     open_lab(page, server)
+    page.locator("#tab-manual").click()
     page.locator("#alphabetInput").fill("a, b, c")
     page.locator("#applyAlphabet").click()
     expect(page.locator("#nfaEditor thead th")).to_have_text(["מצב", "התחלה", "מקבל", "עם a", "עם b", "עם c", "עם ε"])
@@ -94,61 +102,49 @@ def test_changing_the_alphabet(page, server, console_errors):
     assert console_errors == []
 
 
-# ---------------- the run ----------------
+# ---------------- active state sets ----------------
 
-def test_step_by_step_run_highlights_and_writes_the_active_states(page, server, console_errors):
-    open_lab(page, server)  # ends with 01
-    page.locator("#wordInput").fill("1101")
-    step = page.locator("#stepBtn")
-    step.click()
-    expect(page.locator("#activeStates")).to_have_text("מצבים פעילים: {p}")
-    expect(page.locator("#runStatus")).to_contain_text("התחלה")
+def test_active_state_sets_are_highlighted_and_written(page, server, console_errors):
+    open_lab(page, server)  # ends with 01, word 1101
+    nxt = page.locator("#runner .lk-next")
+    nxt.click()
+    expect(current(page)).to_have_text("צעד 0 מתוך 4. מצבים פעילים: {p}")
     assert highlighted(page) == {"states": ["p"], "edges": []}
     for _ in range(3):
-        step.click()
-    expect(page.locator("#activeStates")).to_have_text("מצבים פעילים: {p, q}")
+        nxt.click()
+    expect(current(page)).to_contain_text("{p, q}")
     assert highlighted(page) == {"states": ["p", "q"], "edges": ["p_p_0", "p_q_0"]}
-    step.click()
-    expect(page.locator("#activeStates")).to_have_text("מצבים פעילים: {p, r}")
-    expect(page.locator("#runStatus")).to_contain_text("המילה מתקבלת ✔")
+    nxt.click()
+    expect(current(page)).to_contain_text("{p, r}")
+    expect(page.locator("#runner .lk-verdict")).to_have_text("✔ המילה 1101 מתקבלת.")
     assert highlighted(page)["states"] == ["p", "r"]
-    # the steps table carries the same information, with the current row marked in text
-    rows = page.locator("#stepsBody tr")
-    expect(rows).to_have_count(5)
-    expect(rows.nth(4)).to_have_attribute("aria-current", "step")
-    expect(rows.nth(4).locator("td")).to_have_text(["4 ◀", "1", "{p, r}", "{p, r}"])
-    step.click()  # past the end: stays at the end
-    expect(rows).to_have_count(5)
-    page.locator("#resetBtn").click()
-    expect(page.locator("#activeStates")).to_have_text("מצבים פעילים: {p}")
+    row = page.locator("#runner tbody tr").last
+    expect(row.locator("td")).to_have_text(["4 ◀", "1", "{p, q}", "1: {p, r}", "{p, r}"])
     assert console_errors == []
 
 
-def test_run_with_epsilon_moves_and_a_stuck_run(page, server, console_errors):
+def test_epsilon_closure_and_a_run_that_dies(page, server, console_errors):
     open_lab(page, server, "?preset=a-star-b-star")
-    expect(page.locator("#runStatus")).to_contain_text("נטענה הדוגמה")
-    page.locator("#wordInput").fill("ab")
-    page.locator("#stepBtn").click()
-    expect(page.locator("#activeStates")).to_have_text("מצבים פעילים: {x, y}")  # E(x) before reading
-    page.locator("#stepBtn").click()
-    expect(page.locator("#runStatus")).to_contain_text("ואחרי סגור ε: {x, y}")
-    page.locator("#wordInput").fill("ba")
-    page.locator("#runBtn").click()
-    expect(page.locator("#activeStates")).to_have_text("מצבים פעילים: ∅")
-    expect(page.locator("#runStatus")).to_contain_text("כל הריצות נתקעו")
+    expect(page.locator("#presetInfo")).to_contain_text("נטענה הדוגמה")
+    page.locator("#nfa-word").fill("ab")
+    page.locator("#runner .lk-next").click()
+    expect(current(page)).to_contain_text("{x, y}")  # E(x) before reading
+    page.locator("#runner .lk-next").click()
+    expect(page.locator("#runner .lk-status")).to_contain_text("ואחרי סגור ε: {x, y}")
+    page.locator("#nfa-word").fill("ba")
+    page.locator("#runner .lk-end").click()
+    expect(current(page)).to_contain_text("∅")
+    expect(page.locator("#runner .lk-verdict")).to_contain_text("כל הריצות נתקעו")
     assert highlighted(page)["states"] == []
     assert console_errors == []
 
 
-def test_invalid_word_and_invalid_table_show_hebrew_errors(page, server):
+def test_an_invalid_table_shows_a_hebrew_error(page, server):
     open_lab(page, server)
-    page.locator("#wordInput").fill("012")
-    page.locator("#stepBtn").click()
-    expect(page.locator("#runStatus")).to_have_text("⚠️ התו 2 לא שייך לאלפבית {0,1}.")
-    page.locator("#wordInput").fill("01")
+    page.locator("#tab-manual").click()
     page.locator('#nfaEditor input[data-from="q"][data-symbol="1"]').fill("zz")
-    page.locator("#stepBtn").click()
-    expect(page.locator("#runStatus")).to_have_text("⚠️ מעבר למצב שלא הוגדר: zz")
+    page.locator("#runner .lk-check").click()
+    expect(page.locator("#runner .lk-verdict")).to_have_text("⚠️ מעבר למצב שלא הוגדר: zz")
     page.locator("#subsetAll").click()
     expect(page.locator("#subsetStatus")).to_have_text("⚠️ מעבר למצב שלא הוגדר: zz")
 
@@ -172,6 +168,7 @@ def test_subset_construction_row_by_row_then_the_dfa_graph(page, server, console
     wait_for_graph(page, "dfaGraph")
     assert graph(page, "dfaGraph") == {"states": 3, "transitions": 6}
     # editing the NFA makes the old table stale
+    page.locator("#tab-manual").click()
     page.locator('#nfaEditor input[data-from="q"][data-symbol="0"]').fill("r")
     expect(rows).to_have_count(0)
     expect(page.locator("#dfaFigure")).to_be_hidden()
@@ -191,13 +188,15 @@ def test_ai_generates_an_nfa_into_the_editor(page, server, console_errors):
     open_lab(page, server)
     page.locator("#description").fill("מילים מעל {0,1} שמסתיימות ב-01")
     page.locator("#aiButton").click()
-    expect(page.locator("#aiStatus")).to_contain_text("✔ נוצר NFA ונטען לעורך")
+    expect(page.locator("#aiStatus")).to_have_text("✔ נוצר NFA ונטען לעורך.")
+    expect(page.locator("#machineInfoText")).to_contain_text("מנחשים")  # the explanation, under the diagram like the DFA lab
     assert editor_states(page) == "s, p, q, r"
     expect(page.locator('#nfaEditor input[data-from="s"][data-symbol="ε"]')).to_have_value("p")
     assert graph(page) == {"states": 4, "transitions": 5}
-    page.locator("#wordInput").fill("1101")
-    page.locator("#runBtn").click()
-    expect(page.locator("#runStatus")).to_contain_text("המילה מתקבלת ✔")
+    expect(page.locator("#nfa-word")).to_have_value("")  # a new machine never inherits the old word
+    page.locator("#nfa-word").fill("1101")
+    page.locator("#runner .lk-check").click()
+    expect(page.locator("#runner .lk-verdict")).to_have_text("✔ המילה 1101 מתקבלת.")
     assert console_errors == []
 
 
@@ -215,6 +214,23 @@ def test_ai_failures_are_hebrew_and_the_lab_keeps_working(page, server, descript
     assert editor_states(page) == "p, q, r"  # the editor keeps the automaton it had
     page.locator("#subsetAll").click()
     expect(page.locator("#subsetTable tbody tr")).to_have_count(3)
+
+
+def test_ai_nfa_with_an_orphan_state_needs_checking(page, server, console_errors):
+    open_lab(page, server)
+    page.locator("#runner .lk-check").click()
+    expect(page.locator("#runner .lk-verdict")).to_contain_text("מתקבלת")
+    page.locator("#description").fill("האות השלישית מהסוף היא a e2e-nfa-orphan")
+    page.locator("#aiButton").click()
+    expect(page.locator("#aiStatus")).to_have_text("⚠️ נוצר NFA, אבל הוא דורש בדיקה.")
+    expect(page.locator("#aiCheck li")).to_have_text(["אי אפשר להגיע ממצב ההתחלה למצבים: orphan."])
+    expect(page.locator("#nfa-word")).to_have_value("")
+    expect(page.locator("#runner .lk-verdict")).to_have_text("")
+    expect(page.locator("#runner tbody tr")).to_have_count(0)
+    page.locator("#tab-presets").click()
+    page.locator("#loadPreset").click()
+    expect(page.locator("#aiCheck")).to_be_hidden()
+    assert console_errors == []
 
 
 def test_empty_description_is_not_sent(page, server):
@@ -244,8 +260,8 @@ def test_without_an_api_key_only_the_ai_part_is_unavailable(page, server_without
     page.locator("#description").fill("מסתיימות ב-01")
     page.locator("#aiButton").click()
     expect(page.locator("#aiStatus")).to_have_text("⚠️ " + SERVICE_UNAVAILABLE)
-    page.locator("#runBtn").click()
-    expect(page.locator("#runStatus")).to_contain_text("המילה מתקבלת ✔")
+    page.locator("#runner .lk-check").click()
+    expect(page.locator("#runner .lk-verdict")).to_have_text("✔ המילה 1101 מתקבלת.")
     page.locator("#subsetAll").click()
     expect(page.locator("#dfaFigure")).to_be_visible()
 
