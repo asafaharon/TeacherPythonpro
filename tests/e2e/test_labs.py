@@ -476,3 +476,45 @@ def test_tm_new_input_never_reuses_the_old_tape(page, server, console_errors):
     page.locator("#runner .lk-end").click()
     expect(verdict(page)).to_contain_text("✘ המילה b נדחית.")
     assert console_errors == []
+
+
+# ---------------- queue 3: safe table editing, numbered examples ----------------
+
+def test_nfa_cell_with_a_missing_state_is_an_error_not_a_silent_drop(page, server, console_errors):
+    page.goto(server + "/nfa")
+    page.wait_for_function("() => document.getElementById('diagram')?.tpGraph", timeout=30_000)
+    page.locator("#tab-manual").click()
+    cell = page.locator('#nfaEditor input[data-from="q"][data-symbol="1"]')
+    cell.fill("r z")
+    problems = page.locator("#nfaEditor .dfa-problems")
+    expect(problems).to_have_text("בתא של q עם 1 כתוב מצב שלא קיים: z. הוסיפו אותו לרשימת המצבים, או תקנו את התא.")
+    expect(cell).to_have_attribute("aria-invalid", "true")
+    check(page, NFA, "01")
+    expect(verdict(page)).to_have_text("⚠️ מעבר למצב שלא הוגדר: z")  # the run refuses too
+    cell.fill("r")
+    expect(problems).to_be_hidden()
+    expect(cell).not_to_have_attribute("aria-invalid", "true")
+    assert [e for e in console_errors if "400" not in e] == []
+
+
+def test_removing_a_dfa_state_says_which_transitions_went_with_it(page, server, console_errors):
+    page.goto(server + "/automaton")
+    page.wait_for_function("() => document.getElementById('diagram')?.tpGraph", timeout=30_000)
+    page.locator("#tab-manual").click()
+    page.locator("#dfaEditor .dfa-states").fill("q0")
+    page.locator("#dfaEditor .dfa-apply").click()
+    expect(page.locator("#dfaEditor .dfa-problems")).to_have_text(
+        "המעברים האלה הפנו למצב שהוסר מהרשימה, ולכן נמחקו: δ(q0, 1) = q1.")
+    page.locator('#dfaEditor select.dfa-target[data-from="q0"][data-symbol="1"]').select_option("q0")
+    expect(page.locator("#dfaEditor .dfa-problems")).to_be_hidden()
+    assert console_errors == []
+
+
+@pytest.mark.parametrize("lab", LABS, ids=IDS)
+def test_ready_examples_are_numbered_without_gaps(page, server, console_errors, lab):
+    open_lab(page, server, lab)
+    page.locator("#tab-presets").click()
+    page.locator("#presetSelect option").first.wait_for(state="attached")
+    numbers = [t.split(".", 1)[0] for t in page.locator("#presetSelect option").all_inner_texts()]
+    assert numbers == [str(i) for i in range(1, len(numbers) + 1)]
+    assert console_errors == []

@@ -226,12 +226,11 @@
       $('machineInfoText').textContent = info;
     }
 
-    const presetText = (p) => K.presetInfoText(`${p.label} (${p.example} ביחידה 2)`);
+    const presetText = (p) => K.presetInfoText(`${p.label} (כמו ${p.example} ביחידה 2)`);
 
     // ---- creation: ready examples ----
-    for (const p of presets) {
-      presetSelect.append(el('option', { value: p.id, text: `${p.label} (${p.example} ביחידה 2)` }));
-    }
+    // numbered 1, 2, 3… like the other labs; the example of unit 2 it comes from is named on loading
+    presets.forEach((p, i) => presetSelect.append(el('option', { value: p.id, text: `${i + 1}. ${p.label}` })));
     $('loadPreset').addEventListener('click', () => {
       const p = presets.find(x => x.id === presetSelect.value);
       if (p) { K.aiCheck($('aiCheck'), null); load(p.automaton, presetText(p)); }

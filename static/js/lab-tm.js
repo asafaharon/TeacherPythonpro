@@ -216,7 +216,7 @@
 
     // ---- ready examples ----
     const select = $('presetSelect');
-    for (const p of presets) select.append(K.el('option', { value: p.id, text: p.title }));
+    presets.forEach((p, i) => select.append(K.el('option', { value: p.id, text: `${i + 1}. ${p.title}` })));
     async function loadPreset(id, word) {
       const res = await fetch(`/tm/languages/${encodeURIComponent(id)}`).then(r => r.json()).catch(() => ({ ok: false }));
       if (!res.ok) { $('presetInfo').textContent = '⚠️ ' + (res.message || 'לא ניתן לטעון את הדוגמה.'); return; }

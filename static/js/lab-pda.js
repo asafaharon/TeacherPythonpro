@@ -337,7 +337,7 @@
 
     // ---- ready examples ----
     const select = $('presetSelect');
-    for (const p of presets) select.append(K.el('option', { value: p.id, text: p.label }));
+    presets.forEach((p, i) => select.append(K.el('option', { value: p.id, text: `${i + 1}. ${p.label}` })));
     $('loadPreset').addEventListener('click', () => {
       const p = presets.find(x => x.id === select.value);
       if (!p) return;

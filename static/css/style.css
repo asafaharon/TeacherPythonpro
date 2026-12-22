@@ -732,6 +732,8 @@ pre code{direction:ltr; text-align:left; background:none; border:0; padding:0; c
 .lk-current{font-weight:700; margin:var(--sp-2) 0 0;}
 .lk-status{min-height:1.5em; margin:4px 0 var(--sp-2);}
 .lk-graph--tall{height:480px;}
+.tp-input.is-invalid{border-color:var(--danger); box-shadow:0 0 0 2px var(--danger-soft);}
+.dfa-problems{margin-top:var(--sp-2);}
 .lk-compare{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap:var(--sp-3);}
 .lk-subset-pick{font:inherit; font-weight:700; background:none; border:0; padding:2px 4px; cursor:pointer; color:var(--primary-text); text-decoration:underline; text-underline-offset:3px;}
 .lk-trace-box{max-height:22rem; overflow:auto; position:relative;}

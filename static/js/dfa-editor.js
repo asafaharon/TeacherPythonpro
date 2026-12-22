@@ -129,6 +129,42 @@
     return Object.assign({}, a, { transitions });
   }
 
+  /** NFA cells that name states which do not exist: [{from, symbol, missing: [...]}]. */
+  function unknownTargets(model) {
+    const known = new Set(model.states);
+    const out = [];
+    for (const s of model.states) {
+      for (const [sym, text] of Object.entries((model.transitions || {})[s] || {})) {
+        const missing = parseStates(text).filter(t => !known.has(t));
+        if (missing.length) out.push({ from: s, symbol: sym, missing });
+      }
+    }
+    return out;
+  }
+
+  /** DFA transitions that pointed at states which are no longer in the list: [{from, symbol, to}]. */
+  function danglingTargets(model) {
+    const known = new Set(model.states);
+    const out = [];
+    for (const s of model.states) {
+      for (const [sym, dst] of Object.entries((model.transitions || {})[s] || {})) {
+        if (dst && !known.has(dst)) out.push({ from: s, symbol: sym, to: dst });
+      }
+    }
+    return out;
+  }
+
+  /** Hebrew messages for the editor: nothing is ever dropped silently. */
+  function problemText(unknown, removed) {
+    const lines = unknown.map(u => `בתא של ${u.from} עם ${u.symbol} כתוב מצב שלא קיים: ${u.missing.join(', ')}. ` +
+      'הוסיפו אותו לרשימת המצבים, או תקנו את התא.');
+    if (removed.length) {
+      lines.push('המעברים האלה הפנו למצב שהוסר מהרשימה, ולכן נמחקו: ' +
+        removed.map(r => `δ(${r.from}, ${r.symbol}) = ${r.to}`).join(', ') + '.');
+    }
+    return lines.join(' ');
+  }
+
   function showWord(w) {
     return w === '' ? 'ε (המילה הריקה)' : `"${w}"`;
   }
@@ -186,6 +222,9 @@
     const table = el('table', { class: 'tp-dfa-table dfa-edit-table' });
     const checkBtn = el('button', { class: 'tp-btn tp-btn--primary dfa-check', type: 'button', text: 'בדיקה' });
     const result = el('p', { class: 'tp-dfa-result', 'aria-live': 'polite' });
+    const problems = el('p', { class: 'tp-error dfa-problems', role: 'alert' });
+    problems.hidden = true;
+    let removedNote = [];
     const Graph = root.AutomatonGraph;
     const canPreview = withPreview && Boolean(Graph && root.cytoscape);
     const graphBox = el('div', { class: 'tp-graph tp-graph--preview', 'aria-hidden': 'true' });
@@ -202,6 +241,7 @@
       el('label', { for: `${uid}-states`, text: `מצבים (מופרדים בפסיקים), אלפבית: {${alphabet.join(',')}}` }),
       el('div', { class: 'tp-dfa-row' }, statesInput, applyBtn),
       el('div', { class: 'tp-dfa-scroll' }, table),
+      problems,
       ...(preview ? [preview] : []),
       el('p', { class: 'tp-muted', text: isNfa
         ? 'בכל תא כותבים את מצבי היעד מופרדים ברווח (למשל: q0 q1). תא ריק = אין מעבר.'
@@ -268,6 +308,8 @@
             inp.value = (model.transitions[s] || {})[a] || '';
             inp.addEventListener('input', () => {
               model.transitions[s] = { ...(model.transitions[s] || {}), [a]: inp.value };
+              removedNote = [];
+              showProblems();
               renderPreview();
             });
             return el('td', {}, inp);
@@ -279,6 +321,8 @@
           sel.value = (model.transitions[s] || {})[a] || '';
           sel.addEventListener('change', () => {
             model.transitions[s] = { ...(model.transitions[s] || {}), [a]: sel.value };
+            removedNote = [];
+            showProblems();
             renderPreview();
           });
           return el('td', {}, sel);
@@ -288,7 +332,22 @@
         return row;
       });
       table.replaceChildren(el('thead', {}, head), el('tbody', {}, ...rows));
+      showProblems();
       renderPreview();
+    }
+
+    /** Mark NFA cells that name missing states, and say what was removed with a state. */
+    function showProblems() {
+      const unknown = isNfa ? unknownTargets(model) : [];
+      const bad = new Set(unknown.map(u => `${u.from} ${u.symbol}`));
+      table.querySelectorAll('input.nfa-targets').forEach(inp => {
+        const on = bad.has(`${inp.dataset.from} ${inp.dataset.symbol}`);
+        inp.classList.toggle('is-invalid', on);
+        if (on) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid');
+      });
+      const text = problemText(unknown, removedNote);
+      problems.textContent = text;
+      problems.hidden = !text;
     }
 
     function applyStates() {
@@ -296,6 +355,10 @@
       model.states = states;
       if (!states.includes(model.start)) model.start = states[0] || null;
       model.accept = model.accept.filter(s => states.includes(s));
+      // DFA cells are lists of states: an arrow into a removed state cannot stay, so it is removed
+      // and the editor says which ones (NFA cells keep their text and are marked instead)
+      removedNote = isNfa ? [] : danglingTargets(model);
+      for (const r of removedNote) delete model.transitions[r.from][r.symbol];
       result.textContent = '';
       result.className = 'tp-dfa-result';
       renderTable();
@@ -321,10 +384,12 @@
     });
 
     applyStates();
-    return { model, applyStates, preview: () => (canPreview ? graphBox.tpGraph : null) };
+    return { model, applyStates, preview: () => (canPreview ? graphBox.tpGraph : null),
+      problems: () => problemText(isNfa ? unknownTargets(model) : [], removedNote) };
   }
 
-  const api = { parseStates, buildDfa, buildNfa, modelFrom, stablePositions, previewAutomaton, describeResult, resultTone, mount };
+  const api = { parseStates, buildDfa, buildNfa, modelFrom, stablePositions, previewAutomaton, describeResult, resultTone,
+    unknownTargets, danglingTargets, problemText, mount };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

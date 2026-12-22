@@ -193,3 +193,30 @@ def test_box_height_follows_the_rows_and_wide_nodes_fit_set_names():
     out = graph_js("return [G.fitHeightFor(1), G.fitHeightFor(2), G.fitHeightFor(9), "
                    "G.nodeWidthFor('q0'), G.nodeWidthFor('{a0, a1, b1}') > 100];")
     assert out == [215, 320, 440, 50, True]
+
+
+# ---------------- queue 3: the table editor never drops a transition silently ----------------
+
+def editor_js(body):
+    script = (f"const E = require({json.dumps(str(JS / 'dfa-editor.js'))});"
+              f"process.stdout.write(JSON.stringify((() => {{ {body} }})()));")
+    res = subprocess.run([NODE, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
+
+
+def test_unknown_states_in_nfa_cells_are_named():
+    out = editor_js("const m = {states: ['p', 'q'], transitions: {p: {'0': 'p zz', 'ε': 'q'}, q: {'1': 'x, p'}}};"
+                    " return [E.unknownTargets(m), E.problemText(E.unknownTargets(m), [])];")
+    unknown, text = out
+    assert unknown == [{"from": "p", "symbol": "0", "missing": ["zz"]}, {"from": "q", "symbol": "1", "missing": ["x"]}]
+    assert "בתא של p עם 0 כתוב מצב שלא קיים: zz." in text and "בתא של q עם 1" in text
+
+
+def test_transitions_into_a_removed_state_are_reported():
+    out = editor_js("const m = {states: ['q0', 'q1'], transitions: {q0: {'0': 'q0', '1': 'q2'}, q1: {'0': ''}}};"
+                    " const d = E.danglingTargets(m); return [d, E.problemText([], d), E.problemText([], [])];")
+    dangling, text, empty = out
+    assert dangling == [{"from": "q0", "symbol": "1", "to": "q2"}]
+    assert text == "המעברים האלה הפנו למצב שהוסר מהרשימה, ולכן נמחקו: δ(q0, 1) = q2."
+    assert empty == ""
