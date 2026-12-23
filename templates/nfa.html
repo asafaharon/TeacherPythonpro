@@ -10,94 +10,41 @@
   <script src="/static/js/automaton-view.js"></script>
   <script src="/static/js/formula-dir.js"></script>
   <script src="/static/js/dfa-editor.js"></script>
+  <script src="/static/js/word-input.js"></script>
+  <script src="/static/js/lab-kit.js"></script>
   <script src="/static/js/nfa-lab.js"></script>
 </head>
 <body class="tp-lab-page">
   {% set section = 'labs' %}
   {% include "_site_header.html" %}
+  {% import "_lab_kit.html" as kit %}
 
 <main id="main" class="tp-lab-card">
   {% include "_lab_nav.html" %}
-  <h1 class="tp-page-title tp-lab-title">🔀 מעבדת NFA: ריצה במקביל ובניית תת-הקבוצות</h1>
-  <p class="tp-muted tp-nfa-intro">
-    בונים NFA (אפשר עם מעברי ε), מריצים אותו על מילה תו אחר תו ורואים את כל המצבים הפעילים בבת אחת,
-    ואז הופכים אותו ל-DFA בבניית תת-הקבוצות, שורה אחר שורה.
-  </p>
+  {{ kit.lab_intro("🔀 מעבדת NFA: ריצה במקביל ובניית תת-הקבוצות",
+     "אוטומט סופי לא-דטרמיניסטי (NFA – Nondeterministic Finite Automaton) יכול להיות בכמה מצבים בבת אחת, ויש לו מעברי ε שלא קוראים תו. בונים NFA, מריצים אותו על מילה צעד אחר צעד ורואים את כל המצבים הפעילים, ואז הופכים אותו ל-DFA בבניית תת-הקבוצות.") }}
 
-  <!-- 1. the automaton -->
-  <section class="tp-nfa-section" aria-labelledby="sec-automaton">
-    <h2 id="sec-automaton" class="tp-section-title">1. האוטומט</h2>
-
-    <div class="tp-nfa-source">
-      <div class="tp-nfa-box">
-        <h3 class="tp-nfa-h3">דוגמה מוכנה</h3>
-        <label for="presetSelect">אוטומט מיחידה 2 (נכתב ונבדק ידנית, בלי AI)</label>
-        <div class="tp-dfa-row">
-          <select id="presetSelect" class="tp-select"></select>
-          <button id="loadPreset" type="button" class="tp-btn tp-btn--small">טען דוגמה</button>
-        </div>
-      </div>
-      <form id="aiForm" class="tp-nfa-box" novalidate>
-        <h3 class="tp-nfa-h3">יצירה מתיאור בעברית (AI)</h3>
-        <label for="description">תיאור השפה</label>
-        <textarea id="description" class="tp-input" maxlength="500"
-          placeholder="לדוגמה: מילים מעל {a,b} שהאות השלישית מהסוף שלהן היא a"></textarea>
-        <div class="tp-dfa-row">
-          <button id="aiButton" type="submit" class="tp-btn tp-btn--primary tp-btn--small">🪄 צור NFA</button>
-        </div>
-        <p id="aiStatus" class="tp-sim-status" aria-live="polite"></p>
-        <p class="tp-muted tp-nfa-note">ה-AI יכול לטעות: ה-NFA נטען לעורך כדי שתבדקו ותתקנו. העורך, הריצה ובניית תת-הקבוצות עובדים גם בלי AI.</p>
-      </form>
-    </div>
-
-    <div class="tp-nfa-box">
-      <h3 class="tp-nfa-h3">טבלת המעברים</h3>
-      <label for="alphabetInput">אלפבית (תווים בודדים, מופרדים בפסיקים; ε נכתב בעמודה משלו)</label>
-      <div class="tp-dfa-row">
-        <input id="alphabetInput" class="tp-input" dir="ltr" value="0, 1" autocomplete="off" />
-        <button id="applyAlphabet" type="button" class="tp-btn tp-btn--small">עדכן אלפבית</button>
-      </div>
-      <p id="automatonError" class="tp-error" role="alert" hidden></p>
-      <div id="nfaEditor" class="tp-dfa-editor"></div>
-    </div>
-  </section>
-
-  <!-- 2. the run -->
-  <section class="tp-nfa-section" aria-labelledby="sec-run">
-    <h2 id="sec-run" class="tp-section-title">2. ריצה על מילה, צעד אחר צעד</h2>
-    <figure class="tp-graph-figure" aria-labelledby="nfaGraphCaption">
-      <figcaption id="nfaGraphCaption" class="tp-graph-caption"></figcaption>
-      <div id="nfaGraph" class="tp-graph tp-graph--lab" aria-hidden="true"></div>
-      <ul class="tp-graph-legend" aria-label="מקרא">
-        <li><span class="tp-legend-mark tp-legend-mark--start" aria-hidden="true"></span>מצב התחלה (חץ נכנס)</li>
-        <li><span class="tp-legend-mark tp-legend-mark--accept" aria-hidden="true"></span>מצב מקבל (טבעת ירוקה)</li>
-        <li><span class="tp-legend-mark tp-legend-mark--current" aria-hidden="true"></span>מצב פעיל (רשום גם בטקסט מתחת לגרף)</li>
-      </ul>
-    </figure>
-
-    <label for="wordInput">מילה להרצה</label>
+  {% call kit.creation("NFA", "לדוגמה: מילים מעל {a,b} שהאות השלישית מהסוף שלהן היא a",
+     "קובעים אלפבית, ואז ממלאים את טבלת המעברים. בכל תא כותבים את מצבי היעד מופרדים ברווח. עמודת ε היא מעברים שלא קוראים תו. הדיאגרמה מתעדכנת מיד.") %}
+    <label for="alphabetInput">אלפבית (תווים בודדים, מופרדים בפסיקים; ε נכתב בעמודה משלו)</label>
     <div class="tp-dfa-row">
-      <input id="wordInput" class="tp-input" dir="ltr" value="1101" autocomplete="off" />
-      <button id="stepBtn" type="button" class="tp-btn tp-btn--primary">▶ צעד</button>
-      <button id="runBtn" type="button" class="tp-btn">⏩ עד הסוף</button>
-      <button id="resetBtn" type="button" class="tp-btn">↺ מההתחלה</button>
+      <input id="alphabetInput" class="tp-input" dir="ltr" value="0, 1" autocomplete="off" />
+      <button id="applyAlphabet" type="button" class="tp-btn tp-btn--small">עדכן אלפבית</button>
     </div>
-    <p id="activeStates" class="tp-nfa-active"></p>
-    <p id="runStatus" class="tp-sim-status" aria-live="polite"></p>
-    <div class="tp-dfa-scroll">
-      <table class="tp-dfa-table tp-nfa-steps">
-        <caption class="tp-sr-caption" dir="rtl">הריצה: אחרי כל תו, המצבים שמגיעים אליהם, ואחר כך הסגור שלהם במעברי ε</caption>
-        <thead>
-          <tr><th scope="col" dir="rtl">צעד</th><th scope="col" dir="rtl">תו</th><th scope="col" dir="rtl">אחרי המעבר</th><th scope="col" dir="rtl">מצבים פעילים (אחרי סגור ε)</th></tr>
-        </thead>
-        <tbody id="stepsBody"></tbody>
-      </table>
-    </div>
-  </section>
+    <p id="automatonError" class="tp-error" role="alert" hidden></p>
+    <div id="nfaEditor" class="tp-dfa-editor"></div>
+  {% endcall %}
 
-  <!-- 3. the subset construction -->
+  {% call kit.diagram(2, epsilon=true) %}
+    <div id="machineInfo" class="lk-section" hidden>
+      <p><strong>הסבר מה-AI:</strong> <span id="machineInfoText"></span></p>
+    </div>
+  {% endcall %}
+  {{ kit.runner(3) }}
+
+  <!-- 4. the subset construction (NFA only) -->
   <section class="tp-nfa-section" aria-labelledby="sec-subset">
-    <h2 id="sec-subset" class="tp-section-title">3. בניית תת-הקבוצות: מ-NFA ל-DFA</h2>
+    <h2 id="sec-subset" class="tp-section-title">4. בניית תת-הקבוצות: מ-NFA ל-DFA</h2>
     <p class="tp-muted">
       מתחילים מהסגור של מצב ההתחלה. לכל קבוצה חדשה ולכל תו מחשבים לאן מגיעים ואת הסגור, עד שלא נוספות קבוצות.
       קבוצה מקבלת אם יש בה מצב מקבל.
@@ -110,12 +57,21 @@
     <div class="tp-dfa-scroll">
       <table id="subsetTable" class="tp-dfa-table tp-graph-table"></table>
     </div>
-    <figure id="dfaFigure" class="tp-graph-figure" aria-labelledby="dfaCaption" hidden>
-      <figcaption id="dfaCaption" class="tp-graph-caption"></figcaption>
-      <div id="dfaGraph" class="tp-graph tp-graph--lab" aria-hidden="true"></div>
-    </figure>
+    <p id="subsetHint" class="tp-muted" hidden>לחיצה על קבוצה בטבלה מסמנת אותה בשני הגרפים: את המצבים שלה ב-NFA, ואת המצב שהיא יוצרת ב-DFA.</p>
+    <!-- the NFA next to the DFA it became, so the source is never lost -->
+    <div class="lk-compare">
+      <figure id="subsetNfaFigure" class="tp-graph-figure" aria-labelledby="subsetNfaCaption" hidden>
+        <figcaption id="subsetNfaCaption" class="tp-graph-caption">ה-NFA המקורי</figcaption>
+        <div id="subsetNfaGraph" class="tp-graph tp-graph--lab" aria-hidden="true"></div>
+      </figure>
+      <figure id="dfaFigure" class="tp-graph-figure" aria-labelledby="dfaCaption" hidden>
+        <figcaption id="dfaCaption" class="tp-graph-caption"></figcaption>
+        <div id="dfaGraph" class="tp-graph tp-graph--lab" aria-hidden="true"></div>
+      </figure>
+    </div>
   </section>
 </main>
+  {% include "_footer.html" %}
 
 <script type="application/json" id="nfaPresets">{{ presets | tojson }}</script>
 <script>

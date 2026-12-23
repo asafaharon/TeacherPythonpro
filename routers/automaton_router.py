@@ -1,20 +1,21 @@
 from fastapi import APIRouter, Request, Form
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.templating import Jinja2Templates
+from services.templating import make_templates
 from services.ai_errors import AIServiceError, ai_error_response
 from services.automaton_service import generate_automaton_html
+from services.dfa_presets import DFA_PRESETS
 from services.rate_limit import LIMIT_MESSAGE, request_limited
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates = make_templates()
 
 router = APIRouter()
 
 @router.get("/automaton", response_class=HTMLResponse)
 async def automaton_page(request: Request):
     # תוקן: request מועבר כפרמטר המיקומי הראשון כדי למנוע את שגיאת ה-dict ב-Render
-    return templates.TemplateResponse(request, "automaton.html")
+    return templates.TemplateResponse(request, "automaton.html", {"presets": DFA_PRESETS})
 
 @router.post("/generate_automaton", response_class=HTMLResponse)
 async def generate_automaton(request: Request, description: str = Form(...)):

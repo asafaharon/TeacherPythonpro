@@ -6,19 +6,21 @@ from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.templating import Jinja2Templates
+from services.templating import make_templates
 from pydantic import BaseModel, Field
 
 from services.ai_errors import AIServiceError, ai_error_response
 from services.rate_limit import LIMIT_MESSAGE, request_limited
 from services.tm_language_library import get_language, list_languages
 from services.tm_service import generate_tm_from_nl
+from services.tm_checks import check_tm_examples, hebrew_spec_error
 from services.tm_simulator import (
     init_config,
     snapshot_window,
     step_tm,
     run_tm,
     TMSpecError,
+    validate_tm_spec,
 )
 
 logger = logging.getLogger(__name__)
@@ -27,7 +29,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # חייב להיקרא router כדי שה-import ב-main.py יעבוד
 router = APIRouter(prefix="/tm", tags=["TM"])
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates = make_templates()
 
 
 class GenerateRequest(BaseModel):
@@ -56,7 +58,8 @@ class RunRequest(BaseModel):
 
 @router.get("", response_class=HTMLResponse)
 async def tm_page(request: Request):
-    return templates.TemplateResponse(request, "tm.html")
+    # the ready-made machines go into the page, like the presets of the other labs
+    return templates.TemplateResponse(request, "tm.html", {"presets": list_languages()})
 
 
 @router.get("/languages")
@@ -106,13 +109,16 @@ async def tm_generate(payload: GenerateRequest, request: Request):
         if spec.get("type") == "none":
             return {"ok": False, "type": "none", "message": spec.get("explanation_he", "לא ניתן לייצר TM"), "raw": spec}
 
-        # success
+        # created, but not presented as verified: run it on its own example words first
+        check = check_tm_examples(spec)
         return {
             "ok": True,
             "type": "TM",
             "spec": spec,
             "explanation_he": spec.get("explanation_he", ""),
             "examples": spec.get("examples", {}),
+            "verified": check["verified"],
+            "warnings": check["warnings"],
         }
 
     except AIServiceError as exc:
@@ -151,7 +157,7 @@ async def tm_init(payload: InitRequest):
 
     except TMSpecError as e:
         logger.warning("TM init failed: %s", e)
-        return {"ok": False, "message": str(e)}
+        return {"ok": False, "message": hebrew_spec_error(str(e))}
     except Exception:
         logger.exception("Unexpected TM init error")
         return {"ok": False, "message": "שגיאה לא צפויה באתחול"}
@@ -167,7 +173,7 @@ async def tm_step(payload: StepRequest):
         return {"ok": True, **res}
     except TMSpecError as e:
         logger.warning("TM step failed: %s", e)
-        return {"ok": False, "message": str(e)}
+        return {"ok": False, "message": hebrew_spec_error(str(e))}
     except Exception:
         logger.exception("Unexpected TM step error")
         return {"ok": False, "message": "שגיאה לא צפויה בצעד"}
@@ -188,7 +194,27 @@ async def tm_run(payload: RunRequest):
         return {"ok": True, **res}
     except TMSpecError as e:
         logger.warning("TM run failed: %s", e)
-        return {"ok": False, "message": str(e)}
+        return {"ok": False, "message": hebrew_spec_error(str(e))}
     except Exception:
         logger.exception("Unexpected TM run error")
         return {"ok": False, "message": "שגיאה לא צפויה בהרצה"}
+
+
+class ValidateRequest(BaseModel):
+    spec: Dict[str, Any]
+
+
+@router.post("/validate")
+async def tm_validate(payload: ValidateRequest):
+    """
+    A machine built in the manual editor: the same validation as every run, with a Hebrew
+    message (no AI). The page uses the machine only when ok is true.
+    """
+    spec = copy.deepcopy(payload.spec)
+    spec.setdefault("type", "TM")
+    spec.setdefault("blank", "_")
+    try:
+        validate_tm_spec(spec)
+    except TMSpecError as e:
+        return JSONResponse({"ok": False, "message": hebrew_spec_error(str(e))}, status_code=400)
+    return {"ok": True, "spec": spec}

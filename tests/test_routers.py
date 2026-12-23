@@ -1,3 +1,4 @@
+from pathlib import Path
 import copy
 import re
 import json
@@ -28,7 +29,7 @@ def test_module_page_passes_module_id(client):
 
 
 def test_module_page_rejects_non_int(client):
-    assert client.get("/module/abc").status_code == 422
+    assert client.get("/module/abc").status_code == 404  # the not-found page (tests/test_not_found.py)
 
 
 @pytest.mark.parametrize("path", ["/pda", "/tm"])
@@ -250,7 +251,7 @@ def test_tm_init_step_run(client, astar_spec):
 def test_tm_step_invalid_spec_reports_message(client, astar_spec):
     astar_spec["states"] = []
     body = client.post("/tm/step", json={"spec": astar_spec, "config": {"state": "q0"}}).json()
-    assert body["ok"] is False and "states" in body["message"]
+    assert body["ok"] is False and body["message"] == "צריך להגדיר לפחות מצב אחד."  # Hebrew (tm_checks)
 
 
 @pytest.mark.parametrize("payload", [
@@ -276,7 +277,8 @@ def test_pda_first_choice_endpoint_422(client):
 
 
 def test_pda_page_uses_first_choice_demo_and_boolean_selectors(client):
-    html = client.get("/pda").text
+    assert "/static/js/lab-pda.js" in client.get("/pda").text
+    html = (Path(__file__).resolve().parent.parent / "static" / "js" / "lab-pda.js").read_text(encoding="utf-8")
     assert "/pda/simulate/first-choice" in html
     # cytoscape [attr] matches false too; [?attr] matches only truthy values
     assert 'node[?accepting]' in html and 'node[?dead]' in html
@@ -321,8 +323,9 @@ def test_loaded_example_runs_through_api(client, lang_id):
 
 def test_tm_page_has_example_loader(client):
     html = client.get("/tm").text
-    for marker in ('id="exampleSelect"', 'id="loadExampleBtn"', "/tm/languages", 'id="exampleWords"'):
+    for marker in ('id="presetSelect"', 'id="loadPreset"', 'id="tmPresets"', "/static/js/lab-tm.js"):
         assert marker in html
+    assert "/tm/languages/" in (Path(__file__).resolve().parent.parent / "static" / "js" / "lab-tm.js").read_text(encoding="utf-8")
 
 
 # ================= lab pages: shared navigation and DFA quality box =================
@@ -351,9 +354,11 @@ def test_lab_pages_have_site_shell_and_lab_switcher(client, path, name):
 
 
 def test_automaton_page_shows_warnings_and_note(client):
-    html = client.get("/automaton").text
-    for marker in ('id="qualityBox"', 'id="warningsList"', 'id="noteText"', "renderQuality(data)", "false_accept"):
-        assert marker in html
+    # the SPEC check of an AI DFA goes to the shared AI box (lab-kit.js aiCheck)
+    assert 'id="aiCheck"' in client.get("/automaton").text
+    js = (Path(__file__).resolve().parent.parent / "static" / "js" / "lab-dfa.js").read_text(encoding="utf-8")
+    for marker in ("false_accept", "false_reject", "data.note", "K.aiCheck("):
+        assert marker in js
 
 
 def test_favicon_is_204(client):

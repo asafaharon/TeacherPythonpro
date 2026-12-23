@@ -65,12 +65,13 @@
   }
 
   /** How to read the drawing (same marks in the units, the editor preview and the lab). */
-  function legend(withSimulation) {
+  function legend(withSimulation, withEpsilon = false) {
     const item = (mark, text) => el('li', {}, el('span', { class: `tp-legend-mark tp-legend-mark--${mark}`, 'aria-hidden': 'true' }), text);
     return el('ul', { class: 'tp-graph-legend', 'aria-label': 'מקרא' },
       item('start', 'מצב התחלה (חץ נכנס)'),
       item('accept', 'מצב מקבל (טבעת ירוקה)'),
-      ...(withSimulation ? [item('current', 'המצב הנוכחי בסימולציה')] : []));
+      ...(withSimulation ? [item('current', 'המצב הנוכחי בסימולציה')] : []),
+      ...(withEpsilon ? [item('epsilon', 'מעבר ε (קו מקווקו, בלי לקרוא תו)')] : []));
   }
 
   function mount(host, automaton, { label = '' } = {}) {
@@ -90,7 +91,7 @@
       el('label', { for: `${uid}-word`, text: `מילה לסימולציה (מעל {${(automaton.alphabet || []).join(',')}})` }),
       el('div', { class: 'tp-dfa-row' }, input, stepBtn, resetBtn), status);
 
-    figure.append(caption, graphBox, legend(true), el('div', { class: 'tp-dfa-scroll' }, table), sim);
+    figure.append(caption, graphBox, legend(true, symbolsOf(automaton).includes('ε')), el('div', { class: 'tp-dfa-scroll' }, table), sim);
     host.replaceChildren(figure);
 
     const graph = G.render(graphBox, automaton, { layout: 'ltr', showStart: true, padding: 30 });

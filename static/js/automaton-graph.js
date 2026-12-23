@@ -27,11 +27,12 @@
     accept: '#22c55e', acceptFill: '#bbf7d0', acceptText: '#065f46',
     edge: '#6366f1', arrow: '#4338ca',
     highlight: '#facc15', highlightText: '#000000',
+    labelBg: '#ffffff', epsilon: '#c2410c',
   };
   const CSS_VARS = {
     node: '--graph-node', nodeText: '--graph-node-text', nodeBorder: '--graph-node-border', start: '--graph-start',
     accept: '--graph-accept', acceptFill: '--graph-accept-fill', acceptText: '--graph-accept-text',
-    edge: '--graph-edge', arrow: '--graph-arrow', highlight: '--graph-highlight', highlightText: '--graph-highlight-text',
+    edge: '--graph-edge', arrow: '--graph-arrow', highlight: '--graph-highlight', highlightText: '--graph-highlight-text', labelBg: '--graph-bg', epsilon: '--graph-epsilon',
   };
 
   /** PALETTE with the values `read(cssVar)` returns (empty = keep the default). */
@@ -57,7 +58,12 @@
       { selector: 'node.highlight', style: { 'background-color': c.highlight, 'color': c.highlightText } },
       { selector: 'edge', style: {
         'curve-style': 'bezier', 'target-arrow-shape': 'triangle', 'label': 'data(label)', 'font-size': '14px',
-        'line-color': c.edge, 'target-arrow-color': c.arrow, 'text-margin-y': -10 } },
+        'line-color': c.edge, 'target-arrow-color': c.arrow, 'text-margin-y': -10,
+        // labels stay readable where arrows cross; multi-line labels (TM: one line per transition)
+        'text-wrap': 'wrap', 'text-background-color': c.labelBg, 'text-background-opacity': 0.9,
+        'text-background-padding': '2px', 'text-background-shape': 'roundrectangle' } },
+      // ε moves: dashed and in their own color, the same in the labs, the units and the legend
+      { selector: 'edge.epsilon', style: { 'line-style': 'dashed', 'line-color': c.epsilon, 'target-arrow-color': c.epsilon, 'color': c.epsilon } },
       { selector: 'edge.highlight', style: {
         'line-color': c.highlight, 'target-arrow-color': c.highlight, 'font-weight': 'bold' } },
       // entry arrow into the start state
@@ -82,19 +88,38 @@
     return `${src}_${dst}_${symbol}`;
   }
 
-  /** Cytoscape elements: one node per state, one edge per (state, symbol, target). */
-  function toElements(automaton, { showStart = false } = {}) {
+  /**
+   * Cytoscape elements: one node per state, one edge per (state, symbol, target).
+   * merge: one arrow per pair of states with all their symbols in one label ("0, 1"), so
+   * parallel arrows and self-loops do not overlap; ε moves stay a separate (dashed) arrow.
+   * A merged arrow keeps the ids of its transitions in data.members (highlight uses them).
+   */
+  function toElements(automaton, { showStart = false, merge = false } = {}) {
     const accept = new Set(automaton.accept_states || []);
     const elements = (automaton.states || []).map(s => ({
       data: { id: s, label: s },
       classes: [s === automaton.start_state ? 'start' : '', accept.has(s) ? 'accept' : ''].filter(Boolean).join(' '),
     }));
+    const groups = new Map();
     for (const [src, row] of Object.entries(automaton.transitions || {})) {
       for (const [symbol, dst] of Object.entries(row || {})) {
         for (const t of targetsOf(dst)) {
-          elements.push({ data: { id: edgeId(src, t, symbol), source: src, target: t, label: symbol } });
+          const eps = symbol === EPSILON;
+          if (!merge) {
+            elements.push({ data: { id: edgeId(src, t, symbol), source: src, target: t, label: symbol }, classes: eps ? 'epsilon' : '' });
+            continue;
+          }
+          const key = `${src}\u0000${t}\u0000${eps}`;
+          if (!groups.has(key)) groups.set(key, { src, t, eps, symbols: [], members: [] });
+          const g = groups.get(key);
+          g.symbols.push(symbol);
+          g.members.push(edgeId(src, t, symbol));
         }
       }
+    }
+    for (const g of groups.values()) {
+      elements.push({ data: { id: g.members.join('|'), source: g.src, target: g.t, label: g.symbols.join(', '), members: g.members },
+        classes: g.eps ? 'epsilon' : '' });
     }
     if (showStart && automaton.start_state != null) {
       elements.push({ data: { id: START_ANCHOR, label: '' }, classes: 'start-anchor' });
@@ -201,9 +226,9 @@
 
   /** Everything handed to cytoscape() except the container (pure, for Node tests). */
   function graphOptions(automaton, { layout = 'circle', showStart = false, positions = null, interactive = true,
-                                     palette = PALETTE } = {}) {
+                                     palette = PALETTE, merge = false } = {}) {
     const spec = layoutSpec(automaton, { layout, positions });
-    const options = { elements: toElements(automaton, { showStart }), style: styleFor(palette), layout: spec };
+    const options = { elements: toElements(automaton, { showStart, merge }), style: styleFor(palette), layout: spec };
     return interactive ? options : Object.assign(options, READ_ONLY);
   }
 
@@ -218,10 +243,33 @@
     return paletteFrom(name => css.getPropertyValue(name));
   }
 
+  /** Box height for `rows` rows of states: no tall empty box around a small automaton. */
+  function fitHeightFor(rows, { min = 190, max = 440, perRow = 105, extra = 110 } = {}) {
+    return Math.max(min, Math.min(max, extra + rows * perRow));
+  }
+
+  /** Node width for a state name: set names such as "{a0, a1, b1}" get a wide node instead of overflowing. */
+  function nodeWidthFor(label) {
+    const n = String(label).length;
+    return n <= 3 ? 50 : Math.max(50, 9 * n + 18);
+  }
+
   function render(container, automaton, { layout = 'circle', showStart = false, padding = 0,
-                                           positions = null, interactive = true, maxZoom = 1.4 } = {}) {
+                                           positions = null, interactive = true, maxZoom = 1.4,
+                                           merge = false, fitHeight = false, fitLabels = false } = {}) {
     if (container.tpGraph) container.tpGraph.destroy();
-    const options = graphOptions(automaton, { layout, showStart, positions, interactive, palette: cssPalette() });
+    if (fitLabels && !positions && layout === 'ltr') {
+      // wide nodes need wider columns, so the arrows between them keep room for their labels
+      const widest = Math.max(50, ...(automaton.states || []).map(nodeWidthFor));
+      positions = ltrPositions(automaton, { dx: Math.max(150, widest + 100) });
+    }
+    const options = graphOptions(automaton, { layout, showStart, positions, interactive, palette: cssPalette(), merge });
+    if (fitHeight && options.layout.name === 'preset') {
+      // the box is as tall as the rows the states actually span (ltr rows are 110 apart)
+      const ys = Object.entries(options.layout.positions).filter(([k]) => k !== START_ANCHOR).map(([, p]) => p.y);
+      const rows = ys.length ? Math.round((Math.max(...ys) - Math.min(...ys)) / 110) + 1 : 1;
+      container.style.height = `${fitHeightFor(rows)}px`;
+    }
     let circleWithStart = false;
     if (options.layout.name === 'preset') {
       const pos = options.layout.positions;
@@ -232,6 +280,7 @@
       circleWithStart = true;
     }
     const cy = root.cytoscape(Object.assign({ container }, options));
+    if (fitLabels) cy.nodes().forEach(n => { if (n.id() !== START_ANCHOR) n.style('width', nodeWidthFor(n.data('label'))); });
     if (circleWithStart) {
       const anchor = cy.$id(START_ANCHOR);
       cy.elements().not(anchor).not(anchor.connectedEdges()).layout({ name: 'circle' }).run();
@@ -247,28 +296,35 @@
       if (maxZoom && cy.zoom() > maxZoom) { cy.zoom(maxZoom); cy.center(); }
     };
     fit();
+    // a transition id (src_dst_symbol) -> the arrow that draws it (itself, or a merged arrow)
+    const arrowOf = {};
+    cy.edges().forEach(e => (e.data('members') || [e.id()]).forEach(m => { arrowOf[m] = e.id(); }));
+    let litEdges = [];
     const controller = {
       cy,
       /** Fit the graph to the box again (after a resize), with the same padding and zoom cap. */
       fit() { cy.resize(); fit(); },
-      clear() { cy.elements().removeClass('highlight'); },
+      clear() { cy.elements().removeClass('highlight'); litEdges = []; },
       highlight(states = [], edges = []) {
         controller.clear();
         states.forEach(s => cy.$id(s).addClass('highlight'));
-        edges.forEach(e => cy.$id(e).addClass('highlight'));
+        litEdges = edges.filter(e => arrowOf[e]);
+        litEdges.forEach(e => cy.$id(arrowOf[e]).addClass('highlight'));
       },
+      /** The highlighted states, and the transitions (src_dst_symbol ids) whose arrows are lit. */
       highlighted() {
         return {
           states: cy.nodes('.highlight').map(n => n.id()).sort(),
-          edges: cy.edges('.highlight').map(e => e.id()).sort(),
+          edges: [...new Set(litEdges)].sort(),
         };
       },
       counts() {
-        return {
-          states: cy.nodes().filter(n => n.id() !== START_ANCHOR).length,
-          transitions: cy.edges().filter(e => !e.hasClass('start-edge')).length,
-        };
+        let transitions = 0;
+        cy.edges().filter(e => !e.hasClass('start-edge')).forEach(e => { transitions += (e.data('members') || [1]).length; });
+        return { states: cy.nodes().filter(n => n.id() !== START_ANCHOR).length, transitions };
       },
+      /** Arrows actually drawn (a merged arrow counts once). */
+      arrows() { return cy.edges().filter(e => !e.hasClass('start-edge')).length; },
       /** Model positions of the states (not the entry arrow), rounded: {state: {x, y}}. */
       positions() {
         const out = {};
@@ -286,7 +342,7 @@
   }
 
   const api = {
-    EPSILON, PALETTE, STYLE, paletteFrom, styleFor, edgeId, toElements, countElements, ltrPositions,
+    EPSILON, PALETTE, STYLE, paletteFrom, styleFor, edgeId, toElements, countElements, ltrPositions, fitHeightFor, nodeWidthFor,
     closure, startSet, step, isAccepting, READ_ONLY, layoutSpec, graphOptions, render,
   };
   if (typeof module !== 'undefined' && module.exports) {

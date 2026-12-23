@@ -129,7 +129,7 @@ def test_checker_catches_raw_model_text(tmp_path):
     assert _violations(bad) == ["bad.js:1: ${data.explanation}"]
 
 
-@pytest.mark.parametrize("page", ["pda.html", "module.html", "modules.html"])
+@pytest.mark.parametrize("page", ["module.html", "modules.html"])
 def test_pages_load_escaper_before_use(page):
     html = (ROOT / "templates" / page).read_text(encoding="utf-8")
     assert "/static/js/ai-format.js" in html
@@ -173,3 +173,14 @@ def test_checker_follows_callbacks_with_statements(tmp_path):
         encoding="utf-8",
     )
     assert _violations(f) == ["cb.js:3: ${read}"]
+
+
+@pytest.mark.parametrize("name", ["lab-kit.js", "lab-dfa.js", "nfa-lab.js", "lab-pda.js", "lab-tm.js"])
+def test_lab_scripts_never_use_innerhtml(name):
+    # model text, state names and words typed by the student reach the page through textContent only
+    assert "innerHTML" not in (ROOT / "static" / "js" / name).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", ["automaton.html", "nfa.html", "pda.html", "tm.html"])
+def test_lab_pages_have_no_alert(name):
+    assert "alert(" not in (ROOT / "templates" / name).read_text(encoding="utf-8")

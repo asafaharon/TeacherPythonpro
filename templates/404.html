@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TeacherPython • הדף לא נמצא</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  {% set section = '' %}
+  {% include "_site_header.html" %}
+
+  <main id="main" class="tp-container">
+    <div class="tp-page-head">
+      {% set crumbs = [("/", "דף הבית"), (None, "הדף לא נמצא")] %}
+      {% include "_breadcrumbs.html" %}
+      <div class="tp-page-head__row"><h1 class="tp-page-title">הדף לא נמצא (404)</h1></div>
+    </div>
+
+    <section class="tp-card tp-content">
+      <p>{{ message or "הכתובת שביקשת לא קיימת באתר. ייתכן שהקישור ישן או שנפלה טעות בהקלדה." }}</p>
+      <p>אפשר להמשיך מכאן:</p>
+      <ul class="tp-lab-links">
+        <li><a class="tp-btn tp-btn--primary" href="/">🏠 לדף הבית</a></li>
+        <li><a class="tp-btn" href="/modules">🐍 למודולי פייתון</a></li>
+        <li><a class="tp-btn" href="/automata">🤖 למסלול האוטומטים</a></li>
+      </ul>
+    </section>
+  </main>
+
+  {% include "_footer.html" %}
+</body>
+</html>

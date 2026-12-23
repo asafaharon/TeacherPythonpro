@@ -127,7 +127,7 @@ TeacherPythonpro/
 - **`automata-exercise.js`:** כרטיס תרגיל משותף לדף היחידה ולדף התרגילים: תגי סוג ורמה, השאלה, עד 3 רמזים שנפתחים אחד-אחד, העורך, והפתרון. כולל `filterExercises` (סינון וחיפוש) שנבדק ב-Node.
 - **`automata-home.js` / `automata-exercises-page.js`:** הדפים `/automata` ו-`/automata/exercises`.
 - **`nfa-lab.js`:** דף `/nfa`. משתמש בעורך המשותף (`dfa-editor.js`, עם האפשרויות החדשות `showCheck`, `preview` ו-`onChange`; ברירות המחדל לא השתנו) ובגרף המשותף (`automaton-graph.js`). פונקציות טהורות (`runView`, `setText`, `parseAlphabet`, `aiMessage`) נבדקות ב-Node.
-- **`_lab_nav.html`:** ניווט אחיד בשלושת דפי המעבדה: דף הבית, מסלול האוטומטים, ו-`?description=` שממלא מראש את תיאור השפה (בלי לשלוח עד שהתלמיד לוחץ).
+- **`_lab_nav.html`:** ניווט אחיד בארבעת דפי המעבדה: דף הבית, מסלול האוטומטים, ו-`?description=` שממלא מראש את תיאור השפה (בלי לשלוח עד שהתלמיד לוחץ).
 
 ---
 

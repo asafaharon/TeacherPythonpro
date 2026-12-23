@@ -1,4 +1,5 @@
-"""The lab pages use a locally built Tailwind file (tools/tailwind), not the play CDN."""
+"""No page uses the Tailwind play CDN. The four labs are built from the shared lab kit in
+static/css/style.css (templates/_lab_kit.html), so they no longer load Tailwind at all."""
 import re
 from pathlib import Path
 
@@ -22,26 +23,8 @@ def test_no_template_uses_the_play_cdn():
         assert "cdn.tailwindcss.com" not in path.read_text(encoding="utf-8"), path.name
 
 
-@pytest.mark.parametrize("name", LABS)
-def test_lab_links_the_built_file_last_in_head(name):
+@pytest.mark.parametrize("name", LABS + ["nfa.html"])
+def test_labs_use_the_shared_lab_kit_not_tailwind(name):
     html = (ROOT / "templates" / name).read_text(encoding="utf-8")
-    head = html[:html.index("</head>")]
-    link = '<link rel="stylesheet" href="/static/css/tailwind.css" />'
-    assert link in head
-    # after style.css and the inline styles, as the play CDN injected it
-    assert head.rindex(link) > head.index("/static/css/style.css") and head.rindex(link) > head.rindex("</style>")
-
-
-@pytest.mark.parametrize("name", LABS + ["_lab_nav.html"])
-def test_every_tailwind_class_in_the_labs_is_built(name):
-    html = (ROOT / "templates" / name).read_text(encoding="utf-8")
-    classes = set()
-    for attr in re.findall(r'class(?:Name)?\s*=\s*["\']([^"\'{}$]+)["\']', html):
-        classes |= set(attr.split())
-    for attr in re.findall(r"classList\.(?:add|remove|toggle)\(([^)]*)\)", html):
-        classes |= set(re.findall(r"['\"]([^'\"]+)['\"]", attr))
-    # a class is "built" when its selector is in the file (".md\:p-10", ".hover\:bg-x:hover", ...)
-    selector = re.compile(r"\.(%s)(?=[^a-zA-Z0-9_\\-])")
-    missing = sorted(c for c in classes
-                     if not NOT_TAILWIND.match(c) and not re.search(selector.pattern % re.escape(css_escape(c)), CSS))
-    assert classes and not missing, missing
+    assert "/static/css/tailwind.css" not in html and "cdn.tailwindcss.com" not in html
+    assert '{% import "_lab_kit.html" as kit %}' in html and "/static/js/lab-kit.js" in html

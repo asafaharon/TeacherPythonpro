@@ -34,7 +34,7 @@ def test_landing_for_a_new_visitor(page, server, console_errors):
     for bar in page.locator(".tp-track-progress").all():
         expect(bar).to_be_hidden()
     expect(page.locator("#track-python .tp-track-count")).to_have_text(f"{len(PY_INDEX)} מודולים")
-    expect(page.locator("#track-automata .tp-track-count")).to_have_text(f"{len(AUTOMATA_INDEX)} יחידות לימוד · 3 מעבדות")
+    expect(page.locator("#track-automata .tp-track-count")).to_have_text(f"{len(AUTOMATA_INDEX)} יחידות לימוד · 4 מעבדות")
     for href in ("/modules", "/automata", "/automata/exercises", "/automaton", "/pda", "/tm"):
         expect(page.locator(f'.tp-tracks a[href="{href}"]').first).to_be_visible()
     expect(page.get_by_role("heading", name="איך זה עובד")).to_be_visible()

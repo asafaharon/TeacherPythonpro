@@ -162,21 +162,21 @@ def _nfa(alphabet, states, start, accept, transitions):
 # Ready-made NFAs for the lab, the same automata as the examples of unit A2
 # (tests/test_nfa_lab.py checks each one against `regex` on every word up to length 8).
 PRESETS = [
-    {"id": "ends-01", "label": "מילים שמסתיימות ב-01", "example": "דוגמה 1", "regex": "[01]*01",
+    {"id": "ends-01", "sample": "1101", "label": "מילים שמסתיימות ב-01", "example": "דוגמה 1", "regex": "[01]*01",
      "automaton": _nfa(["0", "1"], ["p", "q", "r"], "p", ["r"],
                        {"p": {"0": ["p", "q"], "1": ["p"]}, "q": {"1": ["r"]}})},
-    {"id": "second-last-1", "label": "התו השני מהסוף הוא 1", "example": "דוגמה 2", "regex": "[01]*1[01]",
+    {"id": "second-last-1", "sample": "0110", "label": "התו השני מהסוף הוא 1", "example": "דוגמה 2", "regex": "[01]*1[01]",
      "automaton": _nfa(["0", "1"], ["p", "q", "r"], "p", ["r"],
                        {"p": {"0": ["p"], "1": ["p", "q"]}, "q": {"0": ["r"], "1": ["r"]}})},
-    {"id": "eps-union", "label": "מעברי ε: מסתיימות ב-0 או באורך אי-זוגי", "example": "דוגמה 3",
+    {"id": "eps-union", "sample": "0110", "label": "מעברי ε: מסתיימות ב-0 או באורך אי-זוגי", "example": "דוגמה 3",
      "regex": "[01]*0|[01]([01][01])*",
      "automaton": _nfa(["0", "1"], ["s", "a0", "a1", "b0", "b1"], "s", ["a1", "b1"],
                        {"s": {EPSILON: ["a0", "b0"]}, "a0": {"0": ["a0", "a1"], "1": ["a0"]},
                         "b0": {"0": ["b1"], "1": ["b1"]}, "b1": {"0": ["b0"], "1": ["b0"]}})},
-    {"id": "a-star-b-star", "label": "מעבר ε: a* ואחריו b*", "example": "דוגמה 5", "regex": "a*b*",
+    {"id": "a-star-b-star", "sample": "aab", "label": "מעבר ε: a* ואחריו b*", "example": "דוגמה 5", "regex": "a*b*",
      "automaton": _nfa(["a", "b"], ["x", "y"], "x", ["y"],
                        {"x": {"a": ["x"], EPSILON: ["y"]}, "y": {"b": ["y"]}})},
-    {"id": "contains-101", "label": "מילים שמכילות 101", "example": "דוגמה 6", "regex": "[01]*101[01]*",
+    {"id": "contains-101", "sample": "01011", "label": "מילים שמכילות 101", "example": "דוגמה 6", "regex": "[01]*101[01]*",
      "automaton": _nfa(["0", "1"], ["a", "b", "c", "d"], "a", ["d"],
                        {"a": {"0": ["a"], "1": ["a", "b"]}, "b": {"0": ["c"]}, "c": {"1": ["d"]},
                         "d": {"0": ["d"], "1": ["d"]}})},
@@ -188,3 +188,46 @@ def preset(preset_id: str) -> Dict[str, Any]:
         if p["id"] == preset_id:
             return p
     raise LookupError("אין דוגמה מוכנה בשם הזה.")
+
+
+def structure_problems(nfa: Dict[str, Any]) -> List[str]:
+    """
+    Structural problems of a (valid) NFA, in Hebrew. Used for AI-generated machines, which
+    must not be shown as working when one of these holds:
+      - no accepting state (the language is empty),
+      - states that cannot be reached from the start state (orphans),
+      - reachable states from which no accepting state can be reached (every run there dies),
+      - alphabet symbols that no transition reads at all.
+    A state without a move on some symbol is NOT reported: in an NFA that is normal (the run dies).
+    """
+    problems: List[str] = []
+    states, accept = nfa["states"], set(nfa["accept_states"])
+    edges = [(s, sym, t) for s, row in nfa["transitions"].items() for sym, ts in row.items() for t in ts]
+    if not accept:
+        problems.append("אין אף מצב מקבל, ולכן ה-NFA לא מקבל אף מילה.")
+
+    def reach(starts, forward=True):
+        seen, stack = set(starts), list(starts)
+        while stack:
+            cur = stack.pop()
+            for s, _, t in edges:
+                a, b = (s, t) if forward else (t, s)
+                if a == cur and b not in seen:
+                    seen.add(b)
+                    stack.append(b)
+        return seen
+
+    reachable = reach([nfa["start_state"]])
+    orphans = [s for s in states if s not in reachable]
+    if orphans:
+        problems.append(f"אי אפשר להגיע ממצב ההתחלה למצבים: {', '.join(orphans)}.")
+    if accept:
+        alive = reach(accept, forward=False)
+        dead = [s for s in states if s in reachable and s not in alive]
+        if dead:
+            problems.append(f"מהמצבים {', '.join(dead)} אי אפשר להגיע למצב מקבל, ולכן כל ריצה שמגיעה אליהם נכשלת.")
+    used = {sym for _, sym, _ in edges}
+    unused = [a for a in nfa["alphabet"] if a not in used]
+    if unused:
+        problems.append(f"אף מעבר לא קורא את התו {', '.join(unused)}, ולכן כל מילה שיש בה את התו הזה נדחית.")
+    return problems
